@@ -278,7 +278,7 @@ G.shapes={name:"Name these shapes",cat:"Shape",lv:[0,6],eg:"Triangle, octagon, t
   const k=r.sample(pool,4),cols=r.sample(FILLS,4);const pos=[[180,110],[560,110],[180,300],[560,300]];
   return {key:`sh${k.join()}`,html:s=>title("Name these shapes:")+`<div class="pic">${svg(760,400,k.map((x,i)=>T(pos[i][0]-120,pos[i][1],`${i+1})`,{size:28})+shapeSvg(x,pos[i][0],pos[i][1],70,cols[i])).join(""))}</div>`+ans(k.map((x,i)=>`${i+1}) ${cap(x)}`).join("<br>"),s,"side")};}};
 G.sides={name:"Sides and corners",cat:"Shape",lv:[1,5],eg:"How many sides does a hexagon have?",gen:(r,L)=>{const pool=L<=2?[["triangle",3],["square",4],["rectangle",4]]:[["triangle",3],["square",4],["pentagon",5],["hexagon",6],["octagon",8],["rhombus",4],["kite",4]];const [k,n]=r.pick(pool),what=r.pick(["sides","corners"]);
-  return {key:`sd${k}${what}`,html:s=>title(`How many ${what} does a ${k} have?`)+`<div class="pic">${svg(300,260,shapeSvg(k,150,130,105,r.pick(FILLS)))}</div>`+ans(n,s,"corner")};}};
+  return {key:`sd${k}${what}`,html:s=>title(`How many ${what} does ${/^[aeio]/.test(k)?"an":"a"} ${k} have?`)+`<div class="pic">${svg(300,260,shapeSvg(k,150,130,105,r.pick(FILLS)))}</div>`+ans(n,s,"corner")};}};
 G.lshapes={name:"Shape patterns",cat:"Shape",lv:[4,7],eg:"Count squares in L-shapes, predict the next",gen:(r,L)=>{const st=r.int(1,4),d=r.pick([1,2,3]);const sizes=[0,1,2].map(i=>st+i*d);const counts=sizes.map(k=>2*k+1);const c=34;let s0="",x=10;
   sizes.forEach(k=>{for(let i=0;i<=k;i++)s0+=`<rect x="${x}" y="${20+(6-k+i)*c}" width="${c}" height="${c}" fill="#7CB7E8" stroke="${INK}" stroke-width="2"/>`;for(let j=1;j<=k;j++)s0+=`<rect x="${x+j*c}" y="${20+6*c}" width="${c}" height="${c}" fill="#7CB7E8" stroke="${INK}" stroke-width="2"/>`;x+=(k+2)*c;});
   return {key:`ls${st}${d}`,html:s=>title("Count the squares in each L-shape. How many in the next one?")+`<div class="pic">${svg(x,7*c+30,s0)}</div>`+ans(`${counts.join(", ")} → next: ${counts[2]+2*d}`,s,"under big")};}};
@@ -296,6 +296,215 @@ const ORDER=["times","add","sub","div","doubles","bonds","recog","countObjects",
 const CATS=["Quick-fire","Number","Calculation","Fractions","Money & time","Measures","Shape","Data"];
 
 
+/* ================= Pop Quiz · upper-grade questions (Grade 5 and Grade 6 = L 6 and 7) =================
+   Each existing type gets a harder version from Grade 5 up, and several new types are added. */
+const dN=(x,n)=>(+(+x).toFixed(n)).toString();
+const neg=v=>String(v).replace("-","−");
+const bigFit=q=>big(q,q.length>20?"md":q.length>10?"lg":"xl");
+const isPrime=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true;};
+const lcm=(a,b)=>a*b/gcd(a,b);
+const perms4=a=>a.length<2?[a]:a.flatMap((x,i)=>perms4([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
+/* Grade 4 uses the first hard tier, Grade 6 the top tier, Grade 5 a mix of the two. */
+function wrapG(k,fn,lv){const old=G[k].gen;G[k].gen=(r,L,o)=>L>=5?fn(r,L===5?6:L===6?(r.f()<.5?6:7):7,o):old(r,L,o);G[k].hard=true;if(lv)G[k].lv=lv;}
+const hardTables=o=>{const t=(o.tables||[]).filter(x=>x>=3);return t.length?t:[6,7,8,9,12];};
+const qa=(q,a,pre)=>({key:(pre||"")+q,html:s=>bigFit(q)+ans(a,s,"under")});
+const wb=(q,a,cls)=>({key:q,html:s=>title("Answer on your whiteboard:")+big(q,cls||"md")+ans(a,s,"under big")});
+
+/* ---------- quick-fire ---------- */
+wrapG("add",(r,L)=>{const t=r.int(0,L===6?2:3);let q,a;
+  if(t===0){const x=r.int(120,890),y=r.int(25,99);q=`${x} + ${y}`;a=x+y;}
+  else if(t===1){const x=r.int(11,99),y=r.int(11,99);q=`${dN(x/10,1)} + ${dN(y/10,1)}`;a=dN((x+y)/10,1);}
+  else if(t===2){const x=r.int(15,99)*100,y=r.int(15,99)*100;q=`${fmtN(x)} + ${fmtN(y)}`;a=fmtN(x+y);}
+  else{const x=r.int(101,999),y=r.int(11,99)*10;q=`${dN(x/100,2)} + ${dN(y/100,1)}`;a=dN((x+y)/100,2);}
+  return qa(q,a,"add");});
+wrapG("sub",(r,L)=>{const t=r.int(0,L===6?2:4);let q,a;
+  if(t===0){const x=r.int(200,999),y=r.int(25,99);q=`${x} − ${y}`;a=x-y;}
+  else if(t===1){const y=r.int(11,89),x=r.int(y+5,99);q=`${dN(x/10,1)} − ${dN(y/10,1)}`;a=dN((x-y)/10,1);}
+  else if(t===2){const T0=r.pick([1000,1000,500,2000]),y=r.int(101,T0-101);q=`${T0} − ${y}`;a=T0-y;}
+  else if(t===3){const x=r.int(2,12),y=r.int(x+2,x+15);q=`${x} − ${y}`;a=neg(x-y);}
+  else{const x=r.int(3,10),y=r.int(101,x*100-101);q=`${x} − ${dN(y/100,2)}`;a=dN((x*100-y)/100,2);}
+  return qa(q,a,"sub");});
+wrapG("times",(r,L,o)=>{const tb=hardTables(o),a=r.pick(tb),b=r.int(3,12),t=r.int(0,L===6?3:6);let q,v;
+  if(t===0){const b2=r.int(6,12);q=r.f()<.5?`${a} × ${b2}`:`${b2} × ${a}`;v=a*b2;}
+  else if(t===1){q=`${a*10} × ${b*10}`;v=fmtN(a*b*100);}
+  else if(t===2){q=`${dN(a/10,1)} × ${b}`;v=dN(a*b/10,1);}
+  else if(t===3){const c=r.pick([15,25,50,20]),n=r.int(3,12);q=`${c} × ${n}`;v=c*n;}
+  else if(t===4){const n=r.int(13,20);q=`${n}²`;v=n*n;}
+  else if(t===5){q=`${dN(a/10,1)} × ${dN(b/10,1)}`;v=dN(a*b/100,2);}
+  else{const n=r.int(13,29),m=r.int(3,9);q=`${n} × ${m}`;v=n*m;}
+  return qa(q,v,"t");});
+wrapG("div",(r,L,o)=>{const tb=hardTables(o),a=r.pick(tb),b=r.int(3,12),t=r.int(0,L===6?2:4);let q,v;
+  if(t===0){q=`${a*b*10} ÷ ${a}`;v=b*10;}
+  else if(t===1){const b2=b===10?7:b;q=`${dN(a*b2/10,1)} ÷ ${a}`;v=dN(b2/10,1);}
+  else if(t===2){const d=r.int(3,9),k=r.int(13,25);q=`${d*k} ÷ ${d}`;v=k;}
+  else if(t===3){const d=r.int(6,9),qq=r.int(4,11),rem=r.int(1,d-1);q=`${d*qq+rem} ÷ ${d}`;v=`${qq} r ${rem}`;}
+  else{const n=r.int(3,12),d=r.pick([[0.5,2],[0.1,10],[0.25,4]]);q=`${n} ÷ ${d[0]}`;v=n*d[1];}
+  return qa(q,v,"d");});
+wrapG("doubles",(r,L)=>{const t=r.int(0,L===6?3:5);let q,v;
+  if(t===0){const n=r.int(15,495);q=`Double ${dN(n/10,1)}`;v=dN(n/5,1);}
+  else if(t===1){const n=r.int(125,975);q=`Double ${n}`;v=2*n;}
+  else if(t===2){const n=2*r.int(10,99)+1;q=`Half of ${n}`;v=dN(n/2,1);}
+  else if(t===3){const n=2*r.int(6,49);q=`Half of ${dN(n/10,1)}`;v=dN(n/20,2);}
+  else if(t===4){const n=r.int(105,995);q=`Double ${dN(n/100,2)}`;v=dN(n/50,2);}
+  else{const n=2*r.int(3,48)+1;q=`Half of ${dN(n/10,1)}`;v=dN(n/20,2);}
+  return {key:"dh"+q,html:s=>big(q,"lg")+ans(v,s,"under")};});
+
+/* ---------- number ---------- */
+const decWords=(i,ds)=>`${words(i)} point ${ds.map(d=>ONES[d]).join(" ")}`;
+function bigNum(r,L){const mil=L===7&&r.f()<.6?r.int(1,9)*1e6:0;const th=r.pick([r.int(1,99),r.int(100,999),r.int(1,9)*100+r.int(0,9)])*1000;const lo=r.pick([r.int(1,9),r.int(10,99),r.int(100,999),r.int(1,9)*100,0]);return mil+th+lo;}
+function decNum(r){const i=r.int(0,29),ds=[r.int(0,9),r.int(0,9),r.int(1,9)].slice(0,r.int(2,3));if(ds[ds.length-1]===0)ds[ds.length-1]=7;return {i,ds,str:`${i}.${ds.join("")}`};}
+wrapG("wordsToNum",(r,L)=>{if(L===7&&r.f()<.35){const d=decNum(r);return {key:"w2n"+d.str,html:s=>title("Write the number on your whiteboard:")+big(cap(decWords(d.i,d.ds)),"md")+ans(d.str,s,"under big")};}
+  const n=bigNum(r,L);return {key:"w2n"+n,html:s=>title("Write the number on your whiteboard:")+big(cap(words(n)),"md")+ans(n.toLocaleString("en-GB"),s,"under big")};});
+wrapG("numToWords",(r,L)=>{if(L===7&&r.f()<.35){const d=decNum(r);return {key:"n2w"+d.str,html:s=>title("Write this number in words:")+big(d.str,"xl")+ans(cap(decWords(d.i,d.ds)),s,"small")};}
+  const n=bigNum(r,L);return {key:"n2w"+n,html:s=>title("Write this number in words:")+big(n.toLocaleString("en-GB"),n>=1e6?"lg":"xl")+ans(cap(words(n)),s,"small")};});
+wrapG("moreLess",(r,L)=>{const opts=[[1000,"One thousand",1],[10000,"Ten thousand",1],[100,"One hundred",1],[100,"One tenth",1000],[10,"One hundredth",1000]].concat(L===7?[[100000,"One hundred thousand",1],[1,"One thousandth",1000]]:[]);
+  const [u,word,S]=r.pick(opts),more=r.f()<.5,base=r.int(2,95)*10*u,junk=u>1?r.int(0,u-1):0;const n=more?base-u+junk:base+junk,a=more?n+u:n-u;const disp=v=>S===1?v.toLocaleString("en-GB"):dN(v/1000,3);
+  return wb(`${word} ${more?"more":"less"} than ${disp(n)}`,disp(a));},[0,7]);
+wrapG("oddEven",(r,L)=>{const k=r.pick([6,7,8,9]),N=r.pick([36,48,60,72]);
+  const [name,f,lo,hi]=r.pick([["prime numbers",isPrime,2,60],["square numbers",n=>Number.isInteger(Math.sqrt(n)),1,150],[`multiples of ${k}`,n=>n%k===0,k,k*12+5],[`factors of ${N}`,n=>N%n===0,1,N]]);
+  const all=Array.from({length:hi-lo+1},(_,i)=>lo+i);let yes=all.filter(f),no=all.filter(n=>!f(n));if(name==="prime numbers")no=no.filter(n=>n%2===1&&n>1);
+  const w=r.int(3,4),W=r.sample(yes,w),nums=r.shuffle([...W,...r.sample(no,10-w)]);
+  const pos=r.shuffle([[150,220],[420,180],[700,240],[980,170],[1250,230],[230,420],[560,380],[860,440],[1130,390],[1400,420]]);
+  return {key:"oe"+name+nums.join(),html:s=>title(`Write the ${name} you see.`)+`<div class="scatter">${nums.map((v,i)=>`<span style="left:${pos[i][0]}px;top:${pos[i][1]}px">${v}</span>`).join("")}</div>`+ans(W.slice().sort((a,b)=>a-b).join("&nbsp;&nbsp; "),s,"bottom")};},[2,7]);
+wrapG("multLess",(r,L)=>{const t=r.int(0,3);let q,list;
+  if(t===0){const [a,b]=r.pick([[4,6],[6,8],[3,5],[4,10],[6,9],[8,12],[3,7],[5,6]]),m=lcm(a,b),lim=m*r.int(2,3)+r.int(1,m-1);list=[];for(let v=m;v<lim;v+=m)list.push(v);q=`A common multiple of ${a} and ${b} that is less than ${lim}`;}
+  else if(t===1){const lo=10*r.int(2,9);list=[];for(let v=lo+1;v<lo+10;v++)if(isPrime(v))list.push(v);q=`A prime number between ${lo} and ${lo+10}`;}
+  else if(t===2){const N=r.pick([36,48,60,72,84,96]),g=r.int(6,12);list=[];for(let v=g+1;v<N;v++)if(N%v===0)list.push(v);q=`A factor of ${N} that is between ${g} and ${N}`;}
+  else{const lo=r.int(20,90),hi=lo+60;list=[];for(let v=1;v*v<hi;v++)if(v*v>lo)list.push(v*v);q=`A square number between ${lo} and ${hi}`;}
+  return {key:"mlt"+q,html:s=>title("Answer on your whiteboard:")+big(q,"md")+ans(list.join("&nbsp;&nbsp; "),s,"under big")+(list.length>1?ans("Any one of these",s,"note"):"")};});
+wrapG("oddOne",(r,L)=>{const t=r.int(0,L===6?2:3);let cards,bi,why;
+  if(t===0){const comp=r.pick([[21,"3 × 7"],[27,"3 × 9"],[33,"3 × 11"],[39,"3 × 13"],[49,"7 × 7"],[51,"3 × 17"],[57,"3 × 19"],[63,"7 × 9"],[77,"7 × 11"],[87,"3 × 29"],[91,"7 × 13"]]);
+    const ps=[];for(let v=comp[0]-20;ps.length<40&&v<comp[0]+22;v++)if(isPrime(v)&&v>10)ps.push(v);const four=r.sample(ps,4);cards=[...four,comp[0]].sort((a,b)=>a-b);bi=cards.indexOf(comp[0]);why=`${comp[0]} is not a prime number (${comp[1]})`;}
+  else if(t===1){const k=r.int(4,9),sq=[0,1,2,3,4].map(i=>(k+i)*(k+i));bi=r.int(0,4);const bad=sq[bi]+r.pick([-1,1,2,-2]);cards=sq.slice();cards[bi]=bad;why=`${bad} is not a square number`;}
+  else if(t===2){const k=r.pick([7,8,9,12,15]),st=r.int(3,9),seq=[0,1,2,3,4].map(i=>k*(st+i));bi=r.int(0,4);let bad=seq[bi]+r.pick([1,2,-1,-2]);cards=seq.slice();cards[bi]=bad;why=`${bad} is not a multiple of ${k}`;}
+  else{const cu=[1,8,27,64,125];bi=r.int(1,4);const bad=cu[bi]+r.pick([1,-1,2,9]);cards=cu.slice();cards[bi]=bad;why=`${bad} is not a cube number`;}
+  const W=150;return {key:"oo"+cards.join(),html:s=>title("Which is the odd one out?")+`<div class="pic">${svg(5*W+20,130,cards.map((v,i)=>card(10+i*W,20,v,{w:120,h:96,size:44,stroke:s&&i===bi?RED:INK,col:s&&i===bi?RED:INK,sw:s&&i===bi?6:3})).join(""))}</div>`+ans(why,s,"under")};});
+wrapG("digitCards",(r,L)=>{const d=r.distinct(4,1,9),mode=r.pick(L===6?["prod","sdiff","c100"]:["prod","sdiff","c100","minprod"]);let best=null;
+  perms4(d).forEach(([a,b,c,e])=>{const x=10*a+b,y=10*c+e;if(x<y)return;const v=mode==="prod"||mode==="minprod"?x*y:mode==="sdiff"?x-y:x+y;const score=mode==="prod"?-v:mode==="c100"?Math.abs(v-100):v;if(!best||score<best.score)best={score,v,x,y};});
+  const task={prod:"the largest product",minprod:"the smallest product",sdiff:"the smallest difference",c100:"the total closest to 100"}[mode],op={prod:"×",minprod:"×",sdiff:"−",c100:"+"}[mode];
+  return {key:"dc"+mode+d.join(),html:s=>title(`Make two 2-digit numbers with ${task}.`)+`<div class="row">${svg(110,4*92,d.map((v,i)=>card(20,8+i*92,v,{w:70,h:80,size:44})).join(""))}<div class="giant${s?" on":""}"${best.v>999?' style="font-size:200px"':""}>${best.v}</div></div>`+ans(`${best.x} ${op} ${best.y} = ${best.v}`,s,"note")};});
+wrapG("placeValue",(r,L)=>{if(r.f()<.5){const ds=r.shuffle([1,2,3,4,5,6,7,8,9]).slice(0,5),str=`${ds[0]}${ds[1]}.${ds[2]}${ds[3]}${ds[4]}`,i=r.pick([2,2,3,3,4,1]),dg=ds[i];
+    const val=["","","tenths","hundredths","thousandths"][i],a=i===1?`${dg} (${dg} ones)`:`${dN(dg/10**(i-1),3)} (${dg} ${val})`;
+    return {key:"pv"+str+i,html:s=>title(`What is the value of the <b class="hl">${dg}</b>?`)+big(str.replace(String(dg),`<u>${dg}</u>`),"xl")+ans(a,s,"under big")};}
+  const digs=L===6?6:7,ds=r.shuffle([1,2,3,4,5,6,7,8,9]).slice(0,digs),n=+ds.join(""),i=r.int(0,digs-3),dg=ds[i],val=dg*10**(digs-1-i);
+  return {key:"pv"+n+i,html:s=>title(`What is the value of the <b class="hl">${dg}</b>?`)+big(n.toLocaleString("en-GB").replace(String(dg),`<u>${dg}</u>`),digs>6?"lg":"xl")+ans(val.toLocaleString("en-GB"),s,"under big")};});
+wrapG("rounding",(r,L)=>{const t=r.int(0,L===6?3:5);let q,a;
+  if(t===0||t===1||t===5){const to=t===0?1000:t===1?10000:100000;let n;do{n=r.int(to*2,to*90)+r.int(1,to-1);}while(n%to===0);q=`Round ${n.toLocaleString("en-GB")} to the nearest ${to.toLocaleString("en-GB")}`;a=(Math.round(n/to)*to).toLocaleString("en-GB");}
+  else{const m=r.int(1001,99999);if(m%10===0||m%100===50||m%1000===500)return G.rounding.gen(r,L);const v=(m/1000).toFixed(3);
+    if(t===2){q=`Round ${v} to the nearest whole number`;a=String(Math.round(m/1000));}else if(t===3){q=`Round ${v} to 1 decimal place`;a=(Math.round(m/100)/10).toFixed(1);}else{q=`Round ${v} to 2 decimal places`;a=(Math.round(m/10)/100).toFixed(2);}}
+  return wb(q,a);});
+G.negatives={name:"Negative numbers",cat:"Number",lv:[5,7],eg:"−3 + 8",gen:(r,L)=>{const a=r.int(2,12),b=r.int(2,15),t=r.int(0,L>=7?5:L===6?4:2);let q,v,text=false;
+  if(t===0){q=`−${a} + ${b}`;v=b-a;}else if(t===1){q=`${a} − ${a+b}`;v=-b;}else if(t===2){q=`The temperature is −${a}°C. It rises by ${b} degrees. What is the temperature now?`;v=`${b-a}°C`;text=true;}
+  else if(t===3){q=`−${a} − ${b}`;v=-a-b;}else if(t===4){q=`What is the difference between −${a}°C and ${b}°C?`;v=`${a+b} degrees`;text=true;}else{q=`−${a} × ${r.int(2,9)}`;v=-a*(+q.split("× ")[1]);}
+  return text?wb(q,neg(v)):qa(q,neg(v),"neg");}};
+
+/* ---------- calculation ---------- */
+wrapG("addThree",(r,L)=>{let v,a;const t=r.int(0,L===6?1:2);
+  if(t===0){const x=r.int(11,99),y=r.int(11,99),z=r.int(11,99);v=[x,y,z].map(n=>dN(n/10,1));a=dN((x+y+z)/10,1);}
+  else if(t===1){const x=r.int(120,480),y=r.int(26,99),z=r.int(120,480);v=[x,y,z];a=x+y+z;}
+  else{const x=r.int(5,39)*25,y=r.int(11,99)*10,z=r.int(5,39)*25;v=[x,y,z].map(n=>dN(n/100,2));a=dN((x+y+z)/100,2);}
+  return {key:"a3"+v.join(),html:s=>title("Add these numbers:")+big(v.join(" + "),"lg")+ans(a,s,"under big")};});
+wrapG("wordCalc",(r,L)=>{const a=r.int(6,12),b=r.int(2,9),c=r.int(2,9),w=words;const T0=[
+  ()=>[`the square of ${w(a)}`,a*a],()=>[`${w(a)} squared plus ${w(b)}`,a*a+b],()=>{const x=Math.max(a,b+1),y=Math.min(a,b);return [`the difference between ${w(x)} squared and ${w(y===x?y-1:y)} squared`,x*x-(y===x?y-1:y)**2];},
+  ()=>{const x=2*r.int(2,6);return [`half of the product of ${w(x)} and ${w(b)}`,x*b/2];},()=>[`the sum of ${w(a)} and ${w(b)}, multiplied by ${w(c)}`,(a+b)*c],
+  ()=>{const k=r.int(c+1,12);return [`${w(a*k)} divided by ${w(a)}, then subtract ${w(c)}`,k-c];},()=>{const d=r.int(6,9),n=d*r.int(3,9)+r.int(1,d-1);return [`the remainder when ${w(n)} is divided by ${w(d)}`,n%d];},
+  ()=>{const x=r.int(2,5);return [`${w(x)} cubed`,x**3];},()=>{const p=r.pick([5,15,20,30,40,60,75]),n=20*r.int(2,10);return [`${w(p)} percent of ${w(n)}`,p*n/100];},()=>[`the square root of ${w(a*a)}`,a]];
+  const [p,v]=r.pick(L===6?T0.slice(0,7):T0)();return wb(p,v);});
+wrapG("missing",(r,L)=>{const a=r.int(3,9),b=r.int(3,12),c=r.int(2,15),t=r.int(0,L===6?5:8);let q,v;
+  if(t===0){q=`${a} × ____ + ${c} = ${a*b+c}`;v=b;}else if(t===1){q=`(____ − ${c}) ÷ ${a} = ${b}`;v=a*b+c;}else if(t===2){const k=r.int(6,15);q=`____² = ${k*k}`;v=k;}
+  else if(t===3){const W=r.int(4,10),x=r.int(105,W*100-105);q=`____ + ${dN(x/100,2)} = ${W}`;v=dN((W*100-x)/100,2);}else if(t===4){let n=r.int(11,99);if(n%10===0)n+=3;q=`____ × 100 = ${n}`;v=dN(n/100,2);}
+  else if(t===5){q=`${a*b*10} ÷ ____ = ${b}`;v=a*10;}else if(t===6){const k=r.int(6,12),m=r.int(5,k*k-5);q=`${k}² − ____ = ${k*k-m}`;v=m;}else if(t===7){const n=r.int(6,30);q=`____ ÷ 0.5 = ${n}`;v=dN(n/2,1);}else{const n=r.int(7,45);q=`½ × ____ = ${n}`;v=2*n;}
+  return {key:"ms"+q,html:s=>title("Answer on your whiteboard:")+big(q,"lg")+ans(v,s,"under big")};});
+function friendSet(r,L){if(L===6){const left=r.distinct(4,21,179).map(v=>v*5);return {T:"1000",left,other:v=>1000-v,d:v=>String(v)};}const left=r.distinct(4,7,93);return {T:"1",left,other:v=>100-v,d:v=>dN(v/100,2)};}
+function friendsHard(missing){return (r,L)=>{const F=friendSet(r,L),left=F.left,mi=r.int(0,3),rightAll=left.map(F.other),right=r.shuffle(missing?rightAll.filter((v,i)=>i!==mi):rightAll);let st="";
+  left.forEach((v,i)=>st+=`<rect x="40" y="${12+i*90}" width="130" height="56" fill="#fff" stroke="${INK}" stroke-width="3"/>`+T(105,42+i*90,F.d(v),{size:30}));
+  right.forEach((v,i)=>st+=`<rect x="630" y="${12+i*90}" width="130" height="56" fill="#fff" stroke="${BLUE}" stroke-width="3"/>`+T(695,42+i*90,F.d(v),{size:30,fill:BLUE}));
+  const lines=left.map((v,i)=>`<line x1="170" y1="${40+i*90}" x2="630" y2="${40+right.indexOf(F.other(v))*90}" stroke="${RED}" stroke-width="4"/>`).join("");
+  return missing?{key:"fm"+left.join()+mi,html:s=>title(`Which friend of ${F.T} is missing?`)+`<div class="pic">${svg(800,380,st)}</div>`+ans(`${F.d(F.other(left[mi]))} &nbsp;<small>(${F.d(left[mi])} + ${F.d(F.other(left[mi]))} = ${F.T})</small>`,s,"under big")}
+    :{key:"fr"+left.join(),html:s=>title(`Match the pairs that make ${F.T}.`)+`<div class="pic">${svg(800,380,st+(s?lines:""))}</div>`};};}
+wrapG("friends",friendsHard(false),[1,7]);wrapG("friendMissing",friendsHard(true),[2,7]);
+G.bodmas={name:"Order of operations",cat:"Calculation",lv:[5,7],eg:"3 + 4 × 5",gen:(r,L)=>{const a=r.int(2,9),b=r.int(2,9),c=r.int(2,9),d=r.int(2,9),t=r.int(0,L>=6?7:3);let q,v;
+  if(t===0){q=`${a} + ${b} × ${c}`;v=a+b*c;}else if(t===1){q=`${a} × ${b} − ${c}`;v=a*b-c;}else if(t===2){q=`(${a} + ${b}) × ${c}`;v=(a+b)*c;}else if(t===3){q=`${a+20} − ${b*c} ÷ ${c}`;v=a+20-b;}
+  else if(t===4){q=`${a} + ${b}²`;v=a+b*b;}else if(t===5){const x=Math.max(a,b)+2,y=Math.min(a,b);q=`(${x} − ${y})²`;v=(x-y)**2;}else if(t===6){q=`${a} × (${b} + ${c}) − ${d}`;v=a*(b+c)-d;}else{const x=Math.max(a,b)+1,y=Math.min(a,b);q=`${x}² − ${y}²`;v=x*x-y*y;}
+  return qa(q,neg(v),"bod");}};
+G.ratio={name:"Ratio and proportion",cat:"Calculation",lv:[6,7],eg:"Share 35 in the ratio 2:3",gen:(r,L)=>{const [a,b]=r.pick([[1,2],[1,3],[2,3],[3,4],[2,5],[3,5],[1,4],[4,5]]),k=r.int(3,12),t=r.int(0,L===6?2:3);let q,v;
+  if(t===0){q=`Share ${(a+b)*k} in the ratio ${a}:${b}`;v=`${a*k} and ${b*k}`;}else if(t===1){const m=r.int(2,6);q=`Write ${a*m}:${b*m} in its simplest form`;v=`${a}:${b}`;}
+  else if(t===2){const n=r.int(3,6),p=r.int(3,12)*5,m=r.int(7,12);q=`${n} pens cost £${(n*p/100).toFixed(2)}. How much do ${m} pens cost?`;v=`£${(m*p/100).toFixed(2)}`;}
+  else{const cm=r.int(2,5),per=r.pick([5,20,25,50]),m=r.int(6,12);q=`On a map, ${cm} cm shows ${cm*per} km. How far is ${m} cm?`;v=`${m*per} km`;}
+  return wb(q,v);}};
+G.algebra={name:"Algebra",cat:"Calculation",lv:[6,7],eg:"If n = 4, what is 3n + 5?",gen:(r,L)=>{const m=r.int(2,9),x=r.int(2,12),c=r.int(1,15),t=r.int(0,L===6?2:4);let q,v;
+  if(t===0){q=`If n = ${x}, what is ${m}n + ${c}?`;v=m*x+c;}else if(t===1){q=`Solve: ${m}x + ${c} = ${m*x+c}`;v=`x = ${x}`;}else if(t===2){const n=r.pick([10,20,50]);q=`What is the ${n}th term of the sequence ${m}n + ${c}?`;v=m*n+c;}
+  else if(t===3){q=`Solve: ${m}x − ${c} = ${m*x-c}`;v=`x = ${x}`;}else{const k=r.int(2,5);q=`If a = ${x} and b = ${k}, what is ${m}a − b²?`;v=neg(m*x-k*k);}
+  return wb(q,v);}};
+
+/* ---------- fractions ---------- */
+const FDP=[[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,10],[3,10],[7,10],[9,10],[1,2],[1,8],[3,8],[5,8],[7,8],[1,20],[3,20],[1,25]];
+wrapG("whichFrac",(r,L)=>{const pool=FDP.filter(([n,d])=>d<=10&&!(n===1&&d===2));const pick=r.sample(pool,3),wi=r.int(0,2),w=pick[wi];
+  const ds=pick.map(([n,d])=>{const k=d<=6&&r.f()<.6?2:1;return [n*k,d*k];});const lab=r.f()<.5?`${dN(100*w[0]/w[1],1)}%`:dN(w[0]/w[1],3);
+  const body=s=>svg(900,320,ds.map(([n,d],i)=>pie(150+i*300,140,100,d,n)+T(150+i*300,295,["A)","B)","C)"][i],{size:26})+(s&&i===wi?`<circle cx="${150+i*300}" cy="140" r="125" fill="none" stroke="${RED}" stroke-width="7"/>`:"")).join(""));
+  return {key:"wf"+JSON.stringify(ds)+lab,html:s=>title(`Which pie shows ${lab}?`)+`<div class="pic">${body(s)}</div>`+ans(`${"ABC"[wi]} &nbsp;<small>(${ds[wi][0]}/${ds[wi][1]} = ${lab})</small>`,s,"under")};},[1,7]);
+wrapG("equivFrac",(r,L)=>{const [n,d,k]=r.pick([[2,3,2],[2,3,4],[3,4,2],[3,4,3],[2,5,2],[3,5,2],[5,6,2],[1,6,2],[1,3,4],[3,8,1.5]].filter(x=>Number.isInteger(x[2])));const eq=[[n,d],[n*k,d*k]],other=[n*k+r.pick([1,-1]),d*k];
+  const all=r.shuffle([eq[0],eq[1],other]),ia=all.indexOf(eq[0]),ib=all.indexOf(eq[1]),lo=Math.min(ia,ib),hi=Math.max(ia,ib);
+  const body=s=>svg(900,320,all.map(([n2,d2],i)=>pie(150+i*300,140,100,d2,n2)+T(150+i*300,295,["A)","B)","C)"][i],{size:26})).join("")+(s?[ia,ib].map(i=>`<circle cx="${150+i*300}" cy="140" r="125" fill="none" stroke="${RED}" stroke-width="7"/>`).join(""):""));
+  return {key:"ef"+JSON.stringify(all),html:s=>title("Which two fractions are equivalent?")+`<div class="pic">${body(s)}</div>`+ans(`${"ABC"[lo]} and ${"ABC"[hi]} &nbsp;<small>(${all[lo].join("/")} = ${all[hi].join("/")})</small>`,s,"under")};});
+wrapG("fracOf",(r,L)=>{if(r.f()<.5){const d=r.pick([6,7,8,9,12]),k=r.int(5,12);let n;do{n=r.int(2,d-1);}while(gcd(n,d)>1);return qa(`${n}/${d} of ${d*k}`,n*k,"fo");}
+  const p=r.pick(L===6?[5,10,20,25,30,40,60,75]:[5,15,35,45,65,85,95,12]),n=(p===12?25:20)*r.int(2,10);return qa(`${p}% of ${n}`,dN(p*n/100,1),"fo");});
+G.fdp={name:"Fractions, decimals, percentages",cat:"Fractions",lv:[5,7],eg:"Write 3/5 as a percentage",gen:(r,L)=>{const [n,d]=r.pick(L<=5?FDP.slice(0,11):FDP),forms={fraction:`${n}/${d}`,decimal:dN(n/d,3),percentage:`${dN(100*n/d,1)}%`};
+  const [from,to]=r.sample(["fraction","decimal","percentage"],2);return {key:"fdp"+n+d+from+to,html:s=>title("Answer on your whiteboard:")+big(`Write ${forms[from]} as a ${to}`+(to==="fraction"?" in its simplest form":""),"md")+ans(forms[to],s,"under big")};}};
+
+/* ---------- money, time, measures ---------- */
+wrapG("money",(r,L)=>{const set=[1,2,5,10,20,50,100,200,200,100],cs=Array.from({length:9},()=>r.pick(set)).sort((a,b)=>b-a),tot=sum(cs),P=p=>`£${(p/100).toFixed(2)}`;
+  const pos=r.shuffle([[110,110],[260,90],[420,120],[580,95],[740,115],[180,250],[340,260],[500,240],[660,255]]),body=svg(840,340,cs.map((v,i)=>coin(pos[i][0],pos[i][1],v)).join(""));let q,a;
+  if(L===6||r.f()<.4){const goal=(Math.floor(tot/500)+1)*500;q=`How much more is needed to make ${P(goal)}?`;a=`${P(goal-tot)} &nbsp;<small>(there is ${P(tot)})</small>`;}
+  else{const k=r.int(2,4),price=Math.floor(tot/k/5)*5-5*r.int(1,6);if(price<=10)return G.money.gen(r,L);q=`Buy ${k} comics at ${P(price)} each. How much money is left?`;a=`${P(tot-k*price)} &nbsp;<small>(${P(tot)} − ${P(k*price)})</small>`;}
+  return {key:"mo"+cs.join()+q,html:s=>title(q)+`<div class="pic">${body}</div>`+ans(a,s,"under")};},[1,7]);
+wrapG("timeConv",(r,L)=>{const n=r.int(2,5);const list=[[`Minutes in ${n}¾ hours?`,`${60*n+45} minutes`],[`Seconds in ${n}½ minutes?`,`${60*n+30} seconds`],[`Hours in ${r.int(1,2)===1?"1 week":"2 weeks"}?`,null],[`Days in ${n+7} weeks?`,`${7*(n+7)} days`],[`Months in ${n}½ years?`,`${12*n+6} months`],
+    [`How many hours is ${60*n+30} minutes?`,`${n}½ hours`],[`Weeks in ${7*(n+10)} days?`,`${n+10} weeks`],[`Minutes in a day?`,"1440 minutes"]].concat(L===7?[[`Seconds in ${n-1} hours?`,`${3600*(n-1)} seconds`],[`Hours in ${n}½ days?`,`${24*n+12} hours`],[`Days in ${n} years (no leap years)?`,`${365*n} days`]]:[]);
+  let [q,a]=r.pick(list);if(a===null)a=q.includes("1 week")?"168 hours":"336 hours";return {key:"tc"+q,html:s=>title("Answer on your whiteboard:")+big(q,"lg")+ans(a,s,"under big")};});
+wrapG("clock",(r,L)=>{const h=r.int(1,12),m=L===6?5*r.int(0,11):r.int(0,59),d=L===6?r.pick([25,35,45,50,75,95,110,135]):r.int(40,200),hh=Math.floor(d/60),mm=d%60,txt=(hh?`${hh} hour${hh>1?"s":""} `:"")+(mm?`${mm} minutes`:"");
+  const t=((h%12)*60+m+d);let q,a;if(L===6){const e=t%720;q=`What time will it be in ${txt.trim()}?`;a=`${Math.floor(e/60)||12}:${String(e%60).padStart(2,"0")}`;}
+  else{const pm=r.f()<.6,e=(t+(pm?720:0))%1440;q=`It is the ${pm?(h===12||h<=5?"afternoon":"evening"):(h===12?"middle of the night":"morning")}. What will the 24-hour time be in ${txt.trim()}?`;a=`${String(Math.floor(e/60)).padStart(2,"0")}:${String(e%60).padStart(2,"0")}`;}
+  return {key:"ck"+h+m+d,html:s=>title(q)+`<div class="pic">${clockSvg(h,m,170)}</div><div class="s-ans side${s?" on":""}" style="font-size:90px">${a}</div>`};});
+wrapG("lengths",(r,L)=>{const top=r.pick([120,150,200,240,180]),fr=r.sample([.75,.6,.5,.4,.25,.3,.8,.2,.9,.1].filter(f=>Math.round(top*f*100)%500===0),3).sort((a,b)=>b-a),lens=[top,...fr.map(f=>Math.round(top*f))],W=700;let st="";
+  lens.forEach((l,i)=>{const y=40+i*80;st+=`<rect x="20" y="${y-18}" width="54" height="36" fill="#fff" stroke="${INK}" stroke-width="3"/>`+`<rect x="100" y="${y-11}" width="${W*l/top}" height="22" rx="11" fill="${["#E07A1F","#F2A33A","#F2B65A","#F7C977"][i]}"/>`+(i===0?T(100+W/2,y-30,`${dN(top/100,2)} m`,{size:22,bold:1}):"");});
+  const box=s=>lens.map((l,i)=>s?T(47,42+i*80,l,{size:18,bold:1,fill:RED}):"").join("");
+  return {key:"ln"+lens.join(),html:s=>title(`The top rope is ${dN(top/100,2)} m. <mark>Estimate the other lengths in cm.</mark>`)+`<div class="pic">${svg(830,340,st+box(s))}</div>`+ans(lens.slice(1).map(l=>`${l} cm`).join("&nbsp;&nbsp; "),s,"under")};});
+G.areaPerim={name:"Area and perimeter",cat:"Measures",lv:[4,7],eg:"Area of a 7 cm by 4 cm rectangle",gen:(r,L)=>{const l=r.int(5,L>=6?15:12),w=r.int(2,l-1),t=L>=6?r.int(0,L===6?3:5):r.int(0,1);
+  const rect=(a,b)=>{const sc=Math.min(420/a,230/b),W=a*sc,H=b*sc,x=(700-W)/2,y=40;return svg(700,330,`<rect x="${x}" y="${y}" width="${W}" height="${H}" fill="#DCEBF7" stroke="${INK}" stroke-width="3"/>`+T(x+W/2,y+H+28,`${a} cm`,{size:26})+T(x+W+50,y+H/2,`${b} cm`,{size:26}));};
+  if(t===0)return {key:`ap0${l}${w}`,html:s=>title("What is the area of this rectangle?")+`<div class="pic">${rect(l,w)}</div>`+ans(`${l*w} cm²`,s,"under big")};
+  if(t===1)return {key:`ap1${l}${w}`,html:s=>title("What is the perimeter of this rectangle?")+`<div class="pic">${rect(l,w)}</div>`+ans(`${2*(l+w)} cm`,s,"under big")};
+  if(t===2||t===5){const W0=r.int(8,14),H0=r.int(6,10),cw=r.int(3,W0-3),ch=r.int(2,H0-2),sc=Math.min(420/W0,230/H0),x=140,y=40,P2=[[x,y],[x+(W0-cw)*sc,y],[x+(W0-cw)*sc,y+ch*sc],[x+W0*sc,y+ch*sc],[x+W0*sc,y+H0*sc],[x,y+H0*sc]];
+    const pic=svg(700,330,`<polygon points="${P2.map(p=>p.join(",")).join(" ")}" fill="#DCEBF7" stroke="${INK}" stroke-width="3"/>`+T(x+(W0-cw)*sc/2,y-16,`${W0-cw} cm`,{size:24})+T(x-48,y+H0*sc/2,`${H0} cm`,{size:24})+T(x+W0*sc/2,y+H0*sc+26,`${W0} cm`,{size:24})+T(x+W0*sc+50,y+(ch+H0)*sc/2,`${H0-ch} cm`,{size:24}));
+    return t===2?{key:`ap2${W0}${H0}${cw}${ch}`,html:s=>title("What is the area of this shape?")+`<div class="pic">${pic}</div>`+ans(`${W0*H0-cw*ch} cm²`,s,"under big")}:{key:`ap5${W0}${H0}${cw}${ch}`,html:s=>title("What is the perimeter of this shape?")+`<div class="pic">${pic}</div>`+ans(`${2*(W0+H0)} cm`,s,"under big")};}
+  if(t===3){const k=r.int(4,12),area=r.f()<.5;return wb(area?`A square has a perimeter of ${4*k} cm. What is its area?`:`A square has an area of ${k*k} cm². What is its perimeter?`,area?`${k*k} cm²`:`${4*k} cm`);}
+  const b=2*r.int(3,8),h=r.int(4,12);return wb(`A triangle has a base of ${b} cm and a height of ${h} cm. What is its area?`,`${b*h/2} cm²`);}};
+/* ---------- shape and data ---------- */
+function shape2(k,x,y,s,fill){const P=pts=>`<polygon points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="${fill}" stroke="#333" stroke-width="2"/>`,ng=n=>Array.from({length:n},(_,i)=>[x+s*Math.cos(-Math.PI/2+2*Math.PI*i/n),y+s*Math.sin(-Math.PI/2+2*Math.PI*i/n)]);
+  if(k==="heptagon")return P(ng(7));if(k==="nonagon")return P(ng(9));if(k==="decagon")return P(ng(10));if(k==="right-angled triangle")return P([[x-s*.8,y-s*.8],[x-s*.8,y+s*.8],[x+s,y+s*.8]])+`<rect x="${x-s*.8}" y="${y+s*.8-14}" width="14" height="14" fill="none" stroke="#333" stroke-width="2"/>`;
+  if(k==="isosceles triangle")return P([[x,y-s],[x+s*.5,y+s*.8],[x-s*.5,y+s*.8]]);if(k==="scalene triangle")return P([[x-s,y+s*.6],[x+s,y+s*.6],[x+s*.55,y-s*.7]]);if(k==="equilateral triangle")return shapeSvg("triangle",x,y,s,fill);return shapeSvg(k,x,y,s,fill);}
+wrapG("shapes",(r,L)=>{const k=r.sample(["heptagon","nonagon","decagon","rhombus","trapezium","parallelogram","kite","right-angled triangle","isosceles triangle","scalene triangle","equilateral triangle","octagon","hexagon","pentagon"],4),cols=r.sample(FILLS,4),pos=[[200,95],[590,95],[200,300],[590,300]];
+  return {key:"sh"+k.join(),html:s=>title("Name these shapes:")+`<div class="pic">${svg(790,410,k.map((x,i)=>T(pos[i][0]-130,pos[i][1],`${i+1})`,{size:28})+shape2(x,pos[i][0],pos[i][1],66,cols[i])+(s?T(pos[i][0],pos[i][1]+92,cap(x),{size:24,bold:1,fill:RED}):"")).join(""))}</div>`};},[0,7]);
+G.angles={name:"Missing angles",cat:"Shape",lv:[5,7],eg:"Angles in a triangle",gen:(r,L)=>{const t=r.int(0,L>=7?4:L===6?3:1);let q,v;const a=r.int(25,85),b=r.int(30,80);
+  if(t===0){q=`Two angles in a triangle are ${a}° and ${b}°. What is the third angle?`;v=180-a-b;}else if(t===1){const x=r.int(25,155);q=`Two angles on a straight line. One is ${x}°. What is the other?`;v=180-x;}
+  else if(t===2){const x=r.int(95,160),y=r.int(60,130);q=`Three angles meet at a point. Two are ${x}° and ${y}°. What is the third?`;v=360-x-y;}else if(t===3){const x=r.int(35,80);q=`An isosceles triangle has two angles of ${x}°. What is the third angle?`;v=180-2*x;}
+  else{const x=r.int(70,110),y=r.int(60,100),z=r.int(80,120);q=`Three angles in a quadrilateral are ${x}°, ${y}° and ${z}°. What is the fourth?`;v=360-x-y-z;}
+  return wb(q,`${v}°`);}};
+wrapG("lshapes",(r,L)=>{const st=r.int(1,4),d=r.pick([1,2,3]),sizes=[0,1,2].map(i=>st+i*d),counts=sizes.map(k=>2*k+1),n=r.pick(L===6?[10]:[10,20,50]),c=34;let s0="",x=10;const mx=sizes[2];
+  sizes.forEach(k=>{for(let i=0;i<=k;i++)s0+=`<rect x="${x}" y="${20+(mx-k+i)*c}" width="${c}" height="${c}" fill="#7CB7E8" stroke="${INK}" stroke-width="2"/>`;for(let j=1;j<=k;j++)s0+=`<rect x="${x+j*c}" y="${20+mx*c}" width="${c}" height="${c}" fill="#7CB7E8" stroke="${INK}" stroke-width="2"/>`;x+=(k+2)*c;});
+  return {key:"ls"+st+d+n,html:s=>title(`Count the squares in each L-shape. How many squares in the ${n}th one?`)+`<div class="pic">${svg(x,(mx+1)*c+30,s0)}</div>`+ans(`${counts.join(", ")} … ${n}th: ${2*(st+(n-1)*d)+1}`,s,"under big")};});
+wrapG("chart",(r,L)=>{const teams=r.sample(["Lions","Tigers","Eagles","Sharks","Wolves","Bears","Hawks","Foxes"],8);let wins;do{wins=teams.map(()=>r.int(0,4));}while(sum(wins)%4);const freq=[0,1,2,3,4].map(w=>wins.filter(x=>x===w).length),rh=44,tot=sum(wins);
+  let a=`<rect x="0" y="0" width="560" height="${rh}" fill="#EEF1F3"/>`+T(85,22,"Team",{size:22,bold:1})+T(225,22,"Wins",{size:22,bold:1})+T(365,22,"Team",{size:22,bold:1})+T(505,22,"Wins",{size:22,bold:1});
+  teams.forEach((t,i)=>{const x=(i<4?0:1)*280,y=rh*(i%4+1);a+=`<rect x="${x}" y="${y}" width="170" height="${rh}" fill="#fff" stroke="#999"/><rect x="${x+170}" y="${y}" width="110" height="${rh}" fill="#fff" stroke="#999"/>`+T(x+85,y+22,t,{size:22})+T(x+225,y+22,wins[i],{size:22});});
+  const b=s=>`<g transform="translate(640,0)"><rect x="0" y="0" width="420" height="${rh}" fill="#EEF1F3"/>`+T(110,22,"Number of wins",{size:20,bold:1})+T(320,22,"Number of teams",{size:20,bold:1})+[0,1,2,3,4].map(w=>`<rect x="0" y="${rh*(w+1)}" width="220" height="${rh}" fill="#fff" stroke="#999"/><rect x="220" y="${rh*(w+1)}" width="200" height="${rh}" fill="#fff" stroke="#999"/>`+T(110,rh*(w+1)+22,w,{size:22})+(s?T(320,rh*(w+1)+22,freq[w],{size:24,bold:1,fill:RED}):"")).join("")+`</g>`;
+  return {key:"chart"+wins.join(),html:s=>title("Complete the chart. What is the mean number of wins?")+`<div class="pic">${svg(1070,6*rh+4,a+b(s))}</div>`+ans(`${tot} wins ÷ 8 teams = mean of ${dN(tot/8,1)}`,s,"under")};});
+G.mean={name:"Mean average",cat:"Data",lv:[6,7],eg:"Mean of 4, 7, 9, 12",gen:(r,L)=>{const k=r.int(4,5),m=r.int(5,L===6?15:30);let v;do{v=Array.from({length:k-1},()=>r.int(Math.max(1,m-8),m+8));v.push(m*k-sum(v));}while(v[k-1]<1||v[k-1]>m+12);v=r.shuffle(v);
+  if(L===7&&r.f()<.4){const hid=v[k-1];return wb(`The mean of ${k} numbers is ${m}. ${k-1===3?"Three":"Four"} of them are ${v.slice(0,k-1).join(", ")}. What is the other number?`,hid);}
+  return {key:"mean"+v.join(),html:s=>title("What is the mean of these numbers?")+`<div class="pic">${svg(k*130+10,110,v.map((x,i)=>card(10+i*130,10,x,{w:110,h:90,size:44})).join(""))}</div>`+ans(`${m} &nbsp;<small>(${sum(v)} ÷ ${k})</small>`,s,"under big")};}};
+/* place the new types in the menu order */
+[["negatives","rounding"],["bodmas","friendMissing"],["ratio","bodmas"],["algebra","ratio"],["fdp","fracOf"],["areaPerim","lengths"],["angles","sides"],["mean","chart"]].forEach(([k,after])=>ORDER.splice(ORDER.indexOf(after)+1,0,k));
+
+G.sides.lv=[1,4];
+
 /* ================= Pop Quiz · app ================= */
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
@@ -303,7 +512,8 @@ let tt;const toast=m=>{const t=$("toast");t.textContent=m;t.hidden=false;clearTi
 const QUICK=["times","add","sub","div","doubles","bonds"];
 const recommended=L=>ORDER.filter(k=>L>=G[k].lv[0]&&L<=G[k].lv[1]);
 const DEF={L:3,count:20,secs:20,alt:true,auto:false,beep:false,tables:[2,3,4,5,10],on:null};
-const C=Object.assign({},DEF,store.get("popquiz-settings",{}));if(!C.on)C.on=recommended(C.L);
+const gradeTables=L=>L<=2?[2,5,10]:L===3?[2,3,4,5,10]:L===4?[2,3,4,5,6,7,8,9,10]:[6,7,8,9,11,12];
+const C=Object.assign({},DEF,store.get("popquiz-settings",{}));if(!C.on||C.v!==2){C.on=recommended(C.L);C.tables=gradeTables(C.L);C.v=2;}
 const save=()=>store.set("popquiz-settings",C);
 
 /* ---------- menu ---------- */
@@ -314,7 +524,7 @@ function renderMenu(){
   $("tables").innerHTML=Array.from({length:12},(_,i)=>i+1).map(n=>`<button class="chip" type="button" data-t="${n}" aria-pressed="${C.tables.includes(n)}">${n}</button>`).join("");
   $("optAlt").checked=C.alt;$("optAuto").checked=C.auto;$("optBeep").checked=C.beep;
   $("types").innerHTML=CATS.map(cat=>{const ks=ORDER.filter(k=>G[k].cat===cat);if(!ks.length)return "";
-    return `<div class="cat"><div class="cath"><h3>${cat}</h3><button type="button" data-catOn="${cat}">all on</button><button type="button" data-catOff="${cat}">off</button></div><div class="tiles">${ks.map(k=>{const g=G[k],lo=C.L<g.lv[0],hi=C.L>g.lv[1];
+    return `<div class="cat"><div class="cath"><h3>${cat}</h3><button type="button" data-catOn="${cat}">all on</button><button type="button" data-catOff="${cat}">off</button></div><div class="tiles">${ks.map(k=>{const g=G[k],lo=C.L<g.lv[0],hi=C.L>g.lv[1]&&!(g.hard&&C.L>=5);
       return `<button class="tile" type="button" data-type="${k}" aria-pressed="${C.on.includes(k)}"><b>${g.name}</b><span>${g.eg}</span>${lo?`<em>stretch</em>`:hi?`<em class="easy">easy</em>`:""}</button>`;}).join("")}</div></div>`;}).join("");
   const usesTables=["times","div","wordCalc","missing"].some(k=>C.on.includes(k));$("tblPanel").style.opacity=usesTables?1:.45;
   $("onCount").textContent=`${C.on.length} of ${ORDER.length} on`;
@@ -322,7 +532,7 @@ function renderMenu(){
   save();
 }
 document.addEventListener("click",e=>{if(!$("show").hidden)return;const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-  if(d.l!=null||b.hasAttribute("data-L")){const L=+b.getAttribute("data-L");if(L!==C.L){C.L=L;C.on=recommended(L);toast(`Questions set for ${GRADES[L][0]}`);}}
+  if(d.l!=null||b.hasAttribute("data-L")){const L=+b.getAttribute("data-L");if(L!==C.L){C.L=L;C.on=recommended(L);C.tables=gradeTables(L);toast(`Questions set for ${GRADES[L][0]}`);}}
   else if(d.count!=null)C.count=+d.count;else if(d.secs!=null)C.secs=+d.secs;
   else if(d.t){const n=+d.t;C.tables=C.tables.includes(n)?C.tables.filter(x=>x!==n):[...C.tables,n].sort((a,b)=>a-b);}
   else if(d.tbl)C.tables=d.tbl==="all"?[1,2,3,4,5,6,7,8,9,10,11,12]:d.tbl==="easy"?[2,5,10]:[];
