@@ -3561,6 +3561,7 @@ function labGoOpen(i) {
   lab.pid = "u" + i; lab.theme = OPEN[i].theme; lab.hint = 0;
   lab.page = Math.floor(OPEN.filter(p => p.theme === lab.theme).indexOf(OPEN[i]) / PER);
 }
+function labClear() { lab.fns = {}; lab.name = ""; lab.nameOwn = false; lab.savedId = null; } // a new problem starts with no functions chosen
 function labShuffleProblem() { // prefers problems this student hasn't solved yet
   const cur = openIdx(), all = OPEN.map((p, i) => i).filter(i => i !== cur), fresh = all.filter(i => !labSolved.has(i));
   labGoOpen(pick(fresh.length ? fresh : all));
@@ -3632,7 +3633,7 @@ function renderLabProblems() {
   const list = OPEN.map((p, i) => [p, i]).filter(([p]) => p.theme === lab.theme), pages = Math.ceil(list.length / PER);
   lab.page = clamp(lab.page, 0, Math.max(0, pages - 1));
   const shown = list.slice(lab.page * PER, lab.page * PER + PER);
-  c.innerHTML = `<div class="lstep"><i>1</i><h3>Pick a problem</h3><button class="btn small" id="lab-p-shuf" title="Keep your functions and try them on a different problem">Another problem</button></div>
+  c.innerHTML = `<div class="lstep"><i>1</i><h3>Pick a problem</h3><button class="btn small" id="lab-p-shuf" title="Jump to a problem you haven't solved yet">Another problem</button></div>
     <p class="lnote">Nobody has solved these yet. You have solved <b>${labSolved.size} of ${OPEN.length}</b>.</p>
     ${d ? `<div class="spark"><span>Remixing <b>${d.name}</b>. The inventor used</span>${ideaFns(d).map(fnChip).join("")}<span>Can you make it better?</span></div>` : ""}
     <div class="tchips" role="group" aria-label="Topics">${LAB_THEMES.map(t => `<button class="tchip" data-t="${t.id}" aria-pressed="${t.id === lab.theme}">${t.name}</button>`).join("")}<button class="tchip" data-t="own" aria-pressed="${lab.theme === "own"}">My own</button></div>
@@ -3644,11 +3645,11 @@ function renderLabProblems() {
       <div class="pager"><button class="btn small" id="lab-prev" ${lab.page <= 0 ? "disabled" : ""} aria-label="Earlier problems">‹</button><span>${lab.page * PER + 1}–${lab.page * PER + shown.length} of ${list.length}</span><button class="btn small" id="lab-more" ${lab.page >= pages - 1 ? "disabled" : ""} aria-label="More problems">›</button></div>`}`;
   c.querySelectorAll(".tchip").forEach(b => b.onclick = () => {
     lab.theme = b.dataset.t; lab.page = 0;
-    if (lab.theme === "own") { lab.pid = "own"; lab.hint = 0; labChanged(); } else { renderLab(); storeLab(); }
+    if (lab.theme === "own") { if (lab.pid !== "own") labClear(); lab.pid = "own"; lab.hint = 0; labChanged(); } else { renderLab(); storeLab(); }
   });
-  c.querySelectorAll(".pbtn").forEach(b => b.onclick = () => { labGoOpen(+b.dataset.u); labChanged(); });
+  c.querySelectorAll(".pbtn").forEach(b => b.onclick = () => { if (lab.pid === "u" + b.dataset.u) return; labGoOpen(+b.dataset.u); labClear(); labChanged(); });
   const on2 = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
-  on2("lab-p-shuf", () => { labShuffleProblem(); labChanged(); });
+  on2("lab-p-shuf", () => { labShuffleProblem(); labClear(); labChanged(); });
   on2("lab-prev", () => { lab.page--; renderLab(); storeLab(); });
   on2("lab-more", () => { lab.page++; renderLab(); storeLab(); });
   const own = document.getElementById("lab-own");
@@ -4362,8 +4363,8 @@ function openHome() {
   closeGame(); closeLab(); modalEl.hidden = true; homeEl.hidden = false;
   homeEl.querySelectorAll("canvas").forEach(c => drawHomeArt(c, c.dataset.art, 3400, 0.5));
 }
-function closeHome() { homeEl.hidden = true; try { localStorage.setItem("circuit-workbench-welcomed", "1"); } catch (e) {} }
-function firstVisit() { let seen = false; try { seen = !!localStorage.getItem("circuit-workbench-welcomed"); } catch (e) {} if (!seen) openHome(); }
+function closeHome() { homeEl.hidden = true; }
+function firstVisit() { openHome(); } // the workbench always opens on the menu
 homeEl.querySelectorAll(".hcard").forEach(b => b.onclick = () => {
   closeHome(); const k = b.dataset.go;
   if (k === "build") openHub("chal"); else if (k === "invent") openLab(); else if (k === "play") openHub("games");
