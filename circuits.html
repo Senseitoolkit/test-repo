@@ -463,6 +463,42 @@ kbd { font-family: var(--f-mono); font-size: 10.5px; border: 1px solid currentCo
 .mitem .bitem { flex: 1; min-width: 0; }
 .mitem .del { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 0 9px; font-size: 12px; color: var(--muted); }
 .mitem .del.armed { background: var(--danger); border-color: var(--danger); color: var(--panel); font-weight: 600; }
+/* ---------- polish: start screen, build thumbnails, tips, undo, small motion ---------- */
+.brand { cursor: pointer; border-radius: 8px; }
+.zoom button:disabled { opacity: 0.4; cursor: default; }
+.zoom .gap { width: 6px; }
+.tip { position: absolute; left: 10px; top: 10px; z-index: 1; max-width: min(340px, calc(100% - 20px)); display: flex; align-items: flex-start; gap: 8px; background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line); border-left: 4px solid var(--flow); border-radius: 8px; padding: 7px 6px 7px 10px; font-size: 12.5px; line-height: 1.4; animation: tin 0.25s ease-out; }
+.tip b { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); display: block; }
+.tip button { border: 0; background: transparent; color: var(--muted); font-size: 17px; line-height: 1; padding: 0 4px; margin-left: auto; }
+#modal .sheet { width: min(980px, 100%); }
+.prog { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--muted); }
+.prog .xpline { flex: 1; height: 8px; border-radius: 4px; }
+.prog .xpline i { background: var(--ok); border-radius: 4px; transition: width 0.6s; }
+.prog b { color: var(--ink); font-family: var(--f-mono); font-weight: 500; }
+.thumb, .hcard canvas { display: block; width: 100%; height: auto; aspect-ratio: 520 / 146; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+.thumb { cursor: pointer; }
+.ccard { position: relative; transition: transform 0.15s, border-color 0.15s; }
+.ccard:hover { transform: translateY(-2px); border-color: var(--accent); }
+.ccard.done { border-color: var(--ok); }
+.ccard .tick { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px var(--panel-2); display: grid; place-items: center; }
+.ccard .tick::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 3px 3px 0; transform: translateY(-1.5px) rotate(45deg); }
+.hgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hcard { text-align: left; border: 1px solid var(--line); background: var(--panel-2); border-radius: 12px; padding: 10px; display: grid; gap: 4px; align-content: start; color: var(--ink); transition: transform 0.15s, border-color 0.15s; }
+.hcard:hover { border-color: var(--accent); transform: translateY(-2px); }
+.hcard b { font-family: var(--f-display); font-size: 23px; line-height: 1.1; margin-top: 4px; }
+.hcard span { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.tile, .fnb, .pbtn, .tchip, .bitem { transition: transform 0.12s, background-color 0.12s, border-color 0.12s; }
+.tile:active, .fnb:active, .hcard:active { transform: scale(0.96); }
+.fnb.roll { transform: scale(1.07); background: color-mix(in srgb, var(--c) 45%, var(--panel)); }
+.icard { animation: tin 0.25s ease-out; }
+@media (max-width: 760px) {
+  .bar .actions { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; padding-bottom: 1px; }
+  .bar .actions::-webkit-scrollbar { display: none; }
+  .bar .actions > * { flex: none; }
+  .tip { left: 8px; right: 8px; top: 8px; max-width: none; }
+}
+@media (max-width: 560px) { .hgrid { grid-template-columns: 1fr; } .hcard b { font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 
@@ -470,7 +506,7 @@ kbd { font-family: var(--f-mono); font-size: 10.5px; border: 1px solid currentCo
 <body>
 <div class="app">
   <header class="bar">
-    <div class="brand">
+    <div class="brand" id="b-home" role="button" tabindex="0" title="Start screen" aria-label="Circuit Workbench: open the start screen">
       <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
         <rect x="1" y="1" width="28" height="28" rx="7" fill="var(--copper)"/>
         <path d="M7 15h4l2-5 4 10 2-5h4" fill="none" stroke="var(--panel)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -540,11 +576,15 @@ kbd { font-family: var(--f-mono); font-size: 10.5px; border: 1px solid currentCo
         <button id="z-in" aria-label="Zoom in">+</button>
         <button id="z-out" aria-label="Zoom out">−</button>
         <button id="z-fit" aria-label="Fit circuit to view">⤢</button>
+        <span class="gap"></span>
+        <button id="z-undo" aria-label="Undo" title="Undo (Ctrl+Z)" disabled>↶</button>
+        <button id="z-redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
       </div>
       <div class="legend" aria-label="Key">
         <span><svg width="26" height="12" aria-hidden="true"><line x1="0" y1="6" x2="26" y2="6" stroke="var(--copper)" stroke-width="3"/><rect x="7" y="1" width="12" height="10" rx="2" fill="var(--panel)" stroke="var(--c-sense)" stroke-width="1.5" stroke-dasharray="3 2"/></svg>Component: builds and controls the circuit (dashed)</span>
         <span><svg width="26" height="16" aria-hidden="true"><line x1="0" y1="8" x2="26" y2="8" stroke="var(--copper)" stroke-width="3"/><rect x="5" y="1" width="16" height="14" rx="3" fill="var(--panel)" stroke="var(--c-spin)" stroke-width="2"/></svg>Powered device: uses the power to do a job (solid)</span>
       </div>
+      <div class="tip" id="tip" hidden><span><b>Tip</b><span id="tip-t"></span></span><button id="tip-x" aria-label="Hide tips">×</button></div>
       <div class="alert" id="alert" hidden><span id="alert-t"></span><button id="alert-fix" hidden>Replace all</button></div>
       <div class="insp" id="insp" hidden></div>
     </section>
@@ -557,6 +597,17 @@ kbd { font-family: var(--f-mono); font-size: 10.5px; border: 1px solid currentCo
       <button role="tab" data-tab="chal">Build challenges</button><button role="tab" data-tab="games">Games &amp; quiz</button><button role="tab" data-tab="lab">Idea Lab</button>
     </div>
     <div id="hub-body"></div>
+  </div>
+</div>
+<div class="modal" id="home" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="home-h">
+    <div class="sheet-head"><h2 id="home-h">What do you want to do?</h2><button class="x" id="home-x" aria-label="Close">×</button></div>
+    <div class="hgrid">
+      <button class="hcard" data-go="tinker"><canvas width="520" height="146" data-art="tinker"></canvas><b>Tinker</b><span>Drag parts onto the bench, join them up and see what happens.</span></button>
+      <button class="hcard" data-go="build"><canvas width="520" height="146" data-art="build"></canvas><b>Build a machine</b><span>Pick the devices a car, a robot or a Ferris wheel needs, then watch it run.</span></button>
+      <button class="hcard" data-go="invent"><canvas width="520" height="146" data-art="invent"></canvas><b>Invent</b><span>Pick a problem, mix the functions and design your own invention.</span></button>
+      <button class="hcard" data-go="play"><canvas width="520" height="146" data-art="play"></canvas><b>Play</b><span>A quiz and quick games about voltage, circuits and devices.</span></button>
+    </div>
   </div>
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -755,7 +806,7 @@ function step(dt) {
     if (st.status === "over") {
       const excess = c.type === "led" ? (Math.abs(c.I) - LED_MAX) / 0.1 : (Math.abs(c.V) / RATED - HIGH) / 0.3;
       st.stress = (st.stress || 0) + (0.08 + Math.max(0, excess) * 0.2) * dt;
-      if (st.stress >= 1) { st.broken = true; st.stress = 1; st.status = "broken"; st.on = false; st.vol = 0; stats.burnouts++; }
+      if (st.stress >= 1) { st.broken = true; st.stress = 1; st.status = "broken"; st.on = false; st.vol = 0; stats.burnouts++; const G = geo(c); fxBurst(G.mx, G.my, ["#ffb21e", "#ff5a1e", "#8a8a8a"], 18, 170); }
     } else if (!st.broken) st.stress = Math.max(0, (st.stress || 0) - 0.06 * dt);
     const broken = !!st.broken, over = st.status === "over";
     const l = broken ? 0 : level(c), m = Math.abs(l);
@@ -898,7 +949,8 @@ function geo(c) {
   return { a, b, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, ang: Math.atan2(dy, dx), len, ux: dx / len, uy: dy / len };
 }
 function card(g, w, h, col) {
-  rr(g, -w / 2, -h / 2, w, h, 9); g.fillStyle = K.panel; g.fill();
+  rr(g, -w / 2, -h / 2, w, h, 9); g.shadowColor = "rgba(8,20,16,0.22)"; g.shadowBlur = 9; g.shadowOffsetY = 3; // a soft shadow lifts the card off the mat
+  g.fillStyle = K.panel; g.fill(); g.shadowColor = "transparent"; g.shadowBlur = 0; g.shadowOffsetY = 0;
   g.lineWidth = 2; g.strokeStyle = col;
   if (col === K["c-sense"]) g.setLineDash([5, 4]); // components (sensors) get a dashed outline, powered devices a solid one
   g.stroke(); g.setLineDash([]);
@@ -1303,6 +1355,9 @@ function burnt(g, w, h) {
 }
 function drawPart(g, c) {
   const T = TYPES[c.type], G = geo(c), st = c.st, s = st.status;
+  let pop = 1; // a newly placed part pops in with a little bounce
+  if (st.born) { const a = (performance.now() - st.born) / 280; if (a < 0) return; if (a < 1) pop = 1 + 2.70158 * Math.pow(a - 1, 3) + 1.70158 * Math.pow(a - 1, 2); else st.born = 0; }
+  if (pop !== 1) { g.save(); g.translate(G.mx, G.my); g.scale(pop, pop); g.translate(-G.mx, -G.my); }
   let jx = 0, jy = 0;
   if (s === "over") { const k = 1.2 + 2.5 * (st.stress || 0); jx = (Math.random() - 0.5) * k; jy = (Math.random() - 0.5) * k; }
   else if (st.stall || st.weakPush) jx = Math.sin(st.t * 70) * 0.7;          // humming but not turning
@@ -1324,6 +1379,7 @@ function drawPart(g, c) {
     pip(g, s, bw / 2 - 3, -bh / 2 + 3, st.t);
     g.restore();
   }
+  if (pop !== 1) g.restore();
 }
 
 function render() {
@@ -1384,6 +1440,7 @@ function render() {
     }
     if (ui.selV === id) { g.strokeStyle = K.accent; g.lineWidth = 2.5; g.beginPath(); g.arc(v.x, v.y, 12, 0, 7); g.stroke(); }
   }
+  drawFx(g);
   // 6. values
   if (ui.values) {
     g.font = "500 11px " + getComputedStyle(document.documentElement).getPropertyValue("--f-mono");
@@ -1412,6 +1469,7 @@ function render() {
   }
   g.globalCompositeOperation = "source-over";
   drawCelebration(g);
+  drawConfetti(g);
 }
 
 // ======================================================================
@@ -1458,9 +1516,9 @@ function trySnap(vids) {
   for (const vid of vids) {
     if (!verts[vid]) continue;
     const s = findSnap(vid, vids);
-    if (s) { merge(vid, s); did = true; }
+    if (s) { merge(vid, s); did = true; fxRing(verts[s].x, verts[s].y); }
   }
-  if (did) save();
+  if (did) { playNotes([1175], "sine", 0.05, 0.04); save(); }
 }
 function splitVertex(id) {
   const attached = comps.filter(c => c.a === id || c.b === id);
@@ -1486,6 +1544,7 @@ function detachComp(c) {
   save();
 }
 function deleteComp(c) {
+  if (verts[c.a] && verts[c.b]) { const G = geo(c); fxBurst(G.mx, G.my, [K.muted, K.line, K["mat-major"]], 10, 90); }
   comps = comps.filter(k => k !== c);
   for (const id of [c.a, c.b]) if (degree(id) === 0) delete verts[id];
   if (ui.sel === c.id) select(null);
@@ -1551,7 +1610,7 @@ function endPointer(e) {
     } else select(null);
     return;
   }
-  if (d.mode === "vertex") trySnap([d.vid]);
+  if (d.mode === "vertex") { trySnap([d.vid]); save(); }
   if (d.mode === "comp") { trySnap([d.c.a, d.c.b]); save(); }
 }
 cv.addEventListener("pointerup", endPointer);
@@ -1579,8 +1638,9 @@ document.getElementById("z-out").onclick = () => zoomAt(cv.getBoundingClientRect
 document.getElementById("z-fit").onclick = fit;
 window.addEventListener("keydown", e => {
   if (e.target.matches("input, select, textarea")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
   if ((e.key === "Delete" || e.key === "Backspace") && ui.sel) { const c = comps.find(k => k.id === ui.sel); if (c) deleteComp(c); e.preventDefault(); }
-  if (e.key === "Escape") { if (!arenaEl.hidden) closeGame(); else if (!modalEl.hidden) closeChallenges(); else if (!labEl.hidden) closeLab(); else select(null); }
+  if (e.key === "Escape") { if (!homeEl.hidden) closeHome(); else if (!arenaEl.hidden) closeGame(); else if (!modalEl.hidden) closeChallenges(); else if (!labEl.hidden) closeLab(); else select(null); }
 });
 
 // ======================================================================
@@ -1620,17 +1680,19 @@ function buildTiles() {
   }
   drawTiles();
 }
-function drawPreview(cvs, type) {
+function drawPreview(cvs, type, live) {
   const T = TYPES[type], g = cvs.getContext("2d");
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvs.width, cvs.height);
-  const fake = { type, p: Object.assign({}, T.p || {}), st: { ang: 0.3, w: 0, h: 0.3, ext: 0.4, glow: 0, t: 0, vol: 0 }, I: 0, V: 0 };
+  const fake = live || { type, p: Object.assign({}, T.p || {}), st: { ang: 0.3, w: 0, h: 0.3, ext: 0.4, glow: 0, t: 0, vol: 0 }, I: 0, V: 0 };
   if (type === "wire") { g.translate(76, 54); g.scale(1.4, 1.4); wireStroke(g, -38, 10, 38, -10, 5); return; }
   if (T.kind === "inline") {
     const s = Math.min(1.5, 120 / (T.half * 2 + 30)); g.translate(76, 56); g.scale(s, s);
     wireStroke(g, -T.half - 14, 0, -T.half, 0, 4); wireStroke(g, T.half, 0, T.half + 14, 0, 4);
     INLINE[type](g, fake);
   } else {
-    const s = Math.min(100 / T.h, 140 / T.w); g.translate(76, 54); g.scale(s, s); MACHINE[type](g, fake);
+    const s = Math.min(100 / T.h, 140 / T.w); g.translate(76, 54); g.scale(s, s);
+    if (live && type === "bulb" && fake.st.glow > 0.02) radGlow(g, 0, -8, 30 + 40 * Math.min(1.2, fake.st.glow), "255,226,140", 0.6 * Math.min(1, fake.st.glow));
+    MACHINE[type](g, fake);
   }
 }
 function drawTiles() {
@@ -1639,12 +1701,25 @@ function drawTiles() {
   document.querySelectorAll("#lab-pvs canvas").forEach(k => drawPreview(k, k.dataset.type));
 }
 let placeCount = 0;
+// the clear spot nearest the middle of the view, so a tapped part doesn't land on top of another
+function freeSpot(type) {
+  const T = TYPES[type], L = T.len, hh = T.kind === "machine" ? T.h / 2 + 18 : 22;
+  const boxes = comps.map(c => { const U = TYPES[c.type], G = geo(c), hw = U.kind === "machine" ? U.w / 2 : 14, h2 = U.kind === "machine" ? U.h / 2 + 18 : 18;
+    return [Math.min(G.a.x, G.b.x, G.mx - hw) - 14, Math.min(G.a.y, G.b.y, G.my - h2) - 14, Math.max(G.a.x, G.b.x, G.mx + hw) + 14, Math.max(G.a.y, G.b.y, G.my + h2) + 14]; });
+  const x0 = -view.x / view.s, y0 = -view.y / view.s, x1 = x0 + W / view.s, y1 = y0 + H / view.s, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  let best = null, bd = 1e9;
+  for (let y = y0 + hh + 16; y <= y1 - hh - 16; y += 26) for (let x = x0 + L / 2 + 16; x <= x1 - L / 2 - 16; x += 26) {
+    if (boxes.some(b => x - L / 2 < b[2] && x + L / 2 > b[0] && y - hh < b[3] && y + hh > b[1])) continue;
+    const d = Math.hypot(x - cx, (y - cy) * 1.4); if (d < bd) { bd = d; best = { x, y }; }
+  }
+  return best;
+}
 function tileDrag(tile, type) {
   let st = null;
   const spawnAt = (wx, wy) => {
     const T = TYPES[type], L = T.len;
     const a = addVert(wx - L / 2, wy), b = addVert(wx + L / 2, wy);
-    return addComp(type, a, b);
+    const c = addComp(type, a, b); bornAt(c); return c;
   };
   tile.addEventListener("pointerdown", e => { tile.setPointerCapture(e.pointerId); st = { x: e.clientX, y: e.clientY, c: null }; });
   tile.addEventListener("pointermove", e => {
@@ -1668,7 +1743,7 @@ function tileDrag(tile, type) {
       drag = null;
       if (!inside) deleteComp(st.c); else { trySnap([st.c.a, st.c.b]); save(); }
     } else if (e.type === "pointerup") {
-      const k = (placeCount++ % 6) * 24, p = toWorld(cv.getBoundingClientRect().left + W / 2 + k, cv.getBoundingClientRect().top + H / 2 + k - 40);
+      const k = (placeCount++ % 6) * 24, p = freeSpot(type) || toWorld(cv.getBoundingClientRect().left + W / 2 + k, cv.getBoundingClientRect().top + H / 2 + k - 40);
       const c = spawnAt(p.x, p.y); select(c.id); save();
     }
     st = null;
@@ -1827,6 +1902,8 @@ function refreshRoom() {
   document.getElementById("alert").hidden = !fire && !broken;
   set("alert-t", fire ? "Short circuit: a battery is overheating" : `${broken} part${broken > 1 ? "s" : ""} burnt out from too much power`);
   document.getElementById("alert-fix").hidden = fire || !broken;
+  const tip = fire || broken ? "" : benchTip();
+  document.getElementById("tip").hidden = !tip; if (tip) set("tip-t", tip);
 }
 
 // ======================================================================
@@ -1904,6 +1981,7 @@ function restore(d) {
 function save() {
   ui.touched = true; // the player changed something (examples reset this)
   if (game.active) return; // challenge benches don't overwrite your own bench
+  histNote();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try { localStorage.setItem("circuit-workbench-v1", JSON.stringify(Object.assign(serialize(), { flow: ui.flow, values: ui.values }))); } catch (e) {}
@@ -2026,8 +2104,92 @@ const MORE_BUILDS = [
     ],
     offer: ["piston", "wheel", "bulb", "buzzer", "lift", "fan", "heater", "cooler"] },
 ];
-const BUILD_ORDER = ["dryer", "toaster", "car", "crossing", "house", "washer", "fridge", "garage", "elevator", "drone", "digger", "factory"]; // easiest first
-CHALLENGES.push(...MORE_BUILDS);
+const BUILDS_3 = [
+  { id: "microwave", name: "Microwave oven", noun: "microwave", story: "A microwave heats food on a turning plate, lights up inside and beeps when it's done.",
+    slots: [
+      { label: "Heat the food", fn: "temp", count: 1, accept: { heater: "heater" } },
+      { label: "Turn the plate", fn: "spin", count: 1, accept: { wheel: "wheel" } },
+      { label: "Light inside", fn: "light", count: 1, accept: { bulb: "bulb", led: LED_SAFE } },
+      { label: "Beep when done", fn: "sound", count: 1, accept: { buzzer: "buzzer" } },
+    ],
+    offer: ["heater", "wheel", "bulb", "buzzer", "cooler", "fan", "piston", "tx"] },
+  { id: "vacuum", name: "Robot vacuum", noun: "robot vacuum", story: "A robot vacuum drives itself around the floor, sucks up the dust and shows a light while it works.",
+    slots: [
+      { label: "Drive the wheels", fn: "spin", count: 2, accept: { wheel: "wheel" } },
+      { label: "Suck up the dust", fn: "spin", count: 1, accept: { fan: "fan" } },
+      { label: "Working light", fn: "light", count: 1, accept: { led: LEDC("green") } },
+    ],
+    offer: ["wheel", "fan", "led", "heater", "belt", "bell", "piston", "cooler"] },
+  { id: "icecream", name: "Ice cream truck", noun: "ice cream truck", story: "An ice cream truck drives down the street, keeps the ice cream frozen and plays a tune so everyone knows it's coming.",
+    slots: [
+      { label: "Turn the wheels", fn: "spin", count: 2, accept: { wheel: "wheel" } },
+      { label: "Keep the ice cream frozen", fn: "temp", count: 1, accept: { cooler: "cooler" } },
+      { label: "Play the tune", fn: "sound", count: 1, accept: { speaker: "speaker" } },
+      { label: "Headlights", fn: "light", count: 2, accept: { bulb: "bulb", led: LED_SAFE } },
+    ],
+    offer: ["wheel", "cooler", "speaker", "bulb", "heater", "fan", "piston", "buzzer"] },
+  { id: "lighthouse", name: "Lighthouse", noun: "lighthouse", story: "A lighthouse sweeps a bright beam across the sea, sounds a foghorn and radios the ships.",
+    slots: [
+      { label: "The big lamp", fn: "light", count: 1, accept: { bulb: "bulb" } },
+      { label: "Turn the lamp round", fn: "spin", count: 1, accept: { wheel: "wheel" } },
+      { label: "Foghorn", fn: "sound", count: 1, accept: { speaker: "speaker", buzzer: "buzzer" } },
+      { label: "Radio the ships", fn: "signal", count: 1, accept: { tx: "tx" } },
+    ],
+    offer: ["bulb", "wheel", "speaker", "tx", "led", "heater", "fan", "lift"] },
+  { id: "vending", name: "Vending machine", noun: "vending machine", story: "A vending machine shows the price, keeps the drinks cold, lights its window and pushes your snack out.",
+    slots: [
+      { label: "Show the price", fn: "light", count: 1, accept: { screen: ["screen", { mode: "message", text: "SNACK 50" }] } },
+      { label: "Keep the drinks cold", fn: "temp", count: 1, accept: { cooler: "cooler" } },
+      { label: "Light the window", fn: "light", count: 1, accept: { bulb: "bulb", led: LED_SAFE } },
+      { label: "Push the snack out", fn: "move", count: 1, accept: { piston: "piston" } },
+    ],
+    offer: ["screen", "cooler", "bulb", "piston", "heater", "wheel", "bell", "fan"] },
+  { id: "firetruck", name: "Fire truck", noun: "fire truck", story: "A fire truck races to the fire with flashing lights and a siren, then raises its ladder.",
+    slots: [
+      { label: "Turn the wheels", fn: "spin", count: 2, accept: { wheel: "wheel" } },
+      { label: "Red flashing light", fn: "light", count: 1, accept: { led: LEDC("red") }, note: "It's red, with a resistor in front so it doesn't burn out." },
+      { label: "Blue flashing light", fn: "light", count: 1, accept: { led: LEDC("blue") }, note: "This one is blue." },
+      { label: "Siren", fn: "sound", count: 1, accept: { speaker: ["speaker", { melody: "siren" }] } },
+      { label: "Raise the ladder", fn: "move", count: 1, accept: { lift: "lift", piston: "piston" } },
+    ],
+    offer: ["wheel", "led", "speaker", "lift", "cooler", "heater", "fan", "bell"] },
+  { id: "ferris", name: "Ferris wheel", noun: "Ferris wheel", story: "A Ferris wheel turns slowly, sparkles with coloured lights and plays fairground music.",
+    slots: [
+      { label: "Turn the big wheel", fn: "spin", count: 1, accept: { wheel: "wheel" } },
+      { label: "Red lights", fn: "light", count: 1, accept: { led: LEDC("red") }, note: "It's red, with a resistor in front so it doesn't burn out." },
+      { label: "Green lights", fn: "light", count: 1, accept: { led: LEDC("green") }, note: "This one is green." },
+      { label: "Blue lights", fn: "light", count: 1, accept: { led: LEDC("blue") }, note: "This one is blue." },
+      { label: "Fairground music", fn: "sound", count: 1, accept: { speaker: "speaker" } },
+    ],
+    offer: ["wheel", "led", "speaker", "fan", "heater", "piston", "buzzer", "cooler"] },
+  { id: "greenhouse", name: "Greenhouse", noun: "greenhouse", story: "A greenhouse keeps plants warm, gives them light on dark days, moves fresh air and shows the temperature.",
+    slots: [
+      { label: "Keep the plants warm", fn: "temp", count: 1, accept: { heater: "heater" } },
+      { label: "Grow lamp", fn: "light", count: 1, accept: { bulb: "bulb" } },
+      { label: "Fresh air", fn: "spin", count: 1, accept: { fan: "fan" } },
+      { label: "Temperature display", fn: "light", count: 1, accept: { screen: ["screen", { mode: "meter" }] } },
+    ],
+    offer: ["heater", "bulb", "fan", "screen", "cooler", "wheel", "bell", "piston"] },
+  { id: "rover", name: "Mars rover", noun: "rover", story: "A Mars rover drives over the rocks, digs with its robot arm, lights the ground and sends pictures back to Earth.",
+    slots: [
+      { label: "Drive the wheels", fn: "spin", count: 2, accept: { wheel: "wheel" } },
+      { label: "Robot arm", fn: "move", count: 1, accept: { piston: "piston" } },
+      { label: "Headlight", fn: "light", count: 1, accept: { bulb: "bulb", led: LED_SAFE } },
+      { label: "Send pictures to Earth", fn: "signal", count: 1, accept: { tx: "tx" } },
+    ],
+    offer: ["wheel", "piston", "bulb", "tx", "fan", "heater", "bell", "belt"] },
+  { id: "robot", name: "Dancing robot", noun: "robot", story: "A dancing robot smiles with its screen face, waves its arms, rolls around and sings.",
+    slots: [
+      { label: "Smiley face", fn: "light", count: 1, accept: { screen: ["screen", { mode: "face" }] } },
+      { label: "Wave the arms", fn: "move", count: 2, accept: { piston: "piston" } },
+      { label: "Roll around", fn: "spin", count: 1, accept: { wheel: "wheel" } },
+      { label: "Sing a song", fn: "sound", count: 1, accept: { speaker: "speaker" } },
+    ],
+    offer: ["screen", "piston", "wheel", "speaker", "heater", "cooler", "fan", "bell"] },
+];
+const BUILD_ORDER = ["dryer", "toaster", "microwave", "car", "crossing", "house", "vacuum", "washer", "greenhouse", "fridge", "icecream", "garage",
+  "lighthouse", "elevator", "vending", "ferris", "drone", "firetruck", "digger", "rover", "robot", "factory"]; // easiest first
+CHALLENGES.push(...MORE_BUILDS, ...BUILDS_3);
 CHALLENGES.sort((a, b) => BUILD_ORDER.indexOf(a.id) - BUILD_ORDER.indexOf(b.id));
 CHALLENGES.forEach(ch => ch.needs = [...new Set(ch.slots.map(s => s.fn))]);
 const rungsOf = a => a && a.rungs ? a.rungs : [a];
@@ -2063,7 +2225,7 @@ function startChallenge(id) {
   if (!game.active) game.freeSnap = serialize();
   ui.touched = false; game.fix = null;
   game.active = CHALLENGES.find(c => c.id === id); game.done = false; game.celebrate = null; // also stops a clip that's still playing
-  game.fill = {}; game.picks = []; game.msg = null; game.goodSince = 0;
+  game.fill = {}; game.picks = []; game.msg = null; game.goodSince = 0; game.popFrom = 0;
   room.temp = 20; room.lights = true; syncLights();
   closeChallenges(); rebuildJob(); renderGoal();
 }
@@ -2073,6 +2235,8 @@ function rebuildJob() {
   for (let i = 0; i < Math.max(1, game.picks.length); i += per) groups.push(game.picks.slice(i, i + per));
   let x = 0;
   groups.forEach(rs => { ladder(x, 0, 320, "battery", rs); x += 130 * (rs.length + 1) + 110; });
+  if (game.popFrom) comps.slice(game.popFrom).forEach((c, i) => bornAt(c, i * 40)); // the device you just picked pops in
+  game.popFrom = comps.length;
   ui.sel = null; ui.selV = null; buildInspector(); fit();
 }
 function pickDevice(type, tile) {
@@ -2106,7 +2270,7 @@ function previewTile(type, extraClass = "") {
 }
 function renderGoal() {
   const ch = game.active;
-  drawerEl.classList.toggle("job-mode", !!ch);
+  drawerEl.classList.toggle("job-mode", !!ch); syncHist();
   if (!ch) { goalEl.hidden = true; return; }
   goalEl.hidden = false;
   if (ch.fix) { renderFix(); return; }
@@ -2149,7 +2313,7 @@ function updateGoal() {
   try { localStorage.setItem("circuit-workbench-stars", JSON.stringify(game.stars)); } catch (e) {}
   playNotes([523, 659, 784], "triangle", 0.1, 0.07);
   renderGoal();
-  celebrate();
+  celebrate(); party();
 }
 // ---------- Finished-build clips: a short animation of each machine in action ----------
 const CLIP_LEN = 6.5;
@@ -2158,7 +2322,10 @@ function celebrate() {
   game.celebrate = { t0: performance.now(), scene: id };
   const cues = { car: [1.5, [440, 0, 440], "square"], house: [2.7, [659, 523], "sine"], factory: [0.6, [880, 0, 880, 0, 880], "square"], dryer: [0.3, [196, 220], "sawtooth"], fridge: [0.4, [1047], "triangle"],
     toaster: [2.7, [1319], "sine"], crossing: [3.2, [880, 0, 880, 0, 880, 0, 880], "square"], washer: [5.1, [880, 0, 880], "square"],
-    garage: [1.6, [660, 0, 660], "sine"], elevator: [3.9, [1047, 784], "sine"], digger: [4.2, [700, 0, 700, 0, 700], "square"] };
+    garage: [1.6, [660, 0, 660], "sine"], elevator: [3.9, [1047, 784], "sine"], digger: [4.2, [700, 0, 700, 0, 700], "square"],
+    microwave: [4.6, [880, 0, 880], "square"], vacuum: [1, [1047, 1319], "sine"], icecream: [0.3, [523, 659, 784, 659, 698, 880, 784], "triangle"], lighthouse: [1.2, [147, 147, 0, 147, 147], "sawtooth"],
+    vending: [3.1, [330, 220], "square"], firetruck: [0.2, [660, 880, 660, 880, 660, 880, 660, 880], "square"], ferris: [0.3, [523, 659, 784, 1047, 784, 659, 523], "triangle"],
+    greenhouse: [4.6, [784, 1047], "triangle"], rover: [2.5, [988, 1319, 1568], "sine"], robot: [0.3, [523, 587, 659, 523, 659, 784, 659], "square"] };
   const q = cues[id]; if (q) setTimeout(() => playNotes(q[1], q[2], 0.16, 0.05), q[0] * 1000);
 }
 function drawCelebration(g) {
@@ -2181,7 +2348,9 @@ function drawCelebration(g) {
 }
 const sceneFont = (w, px) => `${w} ${px}px ` + getComputedStyle(document.documentElement).getPropertyValue("--f-body");
 // little labels saying which device does which job
+let THUMB = false; // true while a clip is drawn as a small thumbnail, which skips the labels
 function chips(g, x, y, list, maxX = 510) {
+  if (THUMB) return;
   g.font = sceneFont(700, 10.5); g.textBaseline = "middle"; g.textAlign = "left";
   for (const [cat, text] of list) {
     const w = g.measureText(text).width + 14;
@@ -2544,12 +2713,12 @@ Object.assign(SCENES, {
   },
 });
 
-function drawCar(g, t) {
-  const roadY = H - 64, x = -200 + (t / 5.5) * (W + 400), y = roadY + 18;
-  g.fillStyle = "rgba(34,38,44,0.92)"; g.fillRect(0, roadY, W, 64);
+function drawCar(g, t, cw = W, chh = H) {
+  const roadY = chh - 64, x = -200 + (t / 5.5) * (cw + 400), y = roadY + 18;
+  g.fillStyle = "rgba(34,38,44,0.92)"; g.fillRect(0, roadY, cw, 64);
   g.strokeStyle = "#f2d16b"; g.lineWidth = 3; g.setLineDash([22, 18]); g.lineDashOffset = t * 120;
-  g.beginPath(); g.moveTo(0, roadY + 50); g.lineTo(W, roadY + 50); g.stroke(); g.setLineDash([]);
-  chips(g, 12, roadY + 12, [["spin", "Spin: wheels"], ["light", "Light: headlights"], ["sound", "Sound: horn"], ["light", "Light: dashboard"]], W - 12);
+  g.beginPath(); g.moveTo(0, roadY + 50); g.lineTo(cw, roadY + 50); g.stroke(); g.setLineDash([]);
+  chips(g, 12, roadY + 12, [["spin", "Spin: wheels"], ["light", "Light: headlights"], ["sound", "Sound: horn"], ["light", "Light: dashboard"]], cw - 12);
   // headlight beam
   const beam = g.createLinearGradient(x + 72, 0, x + 260, 0);
   beam.addColorStop(0, "rgba(255,236,150,0.75)"); beam.addColorStop(1, "rgba(255,236,150,0)");
@@ -2606,12 +2775,14 @@ function openHub(tab) {
   const body = document.getElementById("hub-body");
   if (hubTab === "chal") {
     body.innerHTML = `<p class="sheet-intro">Pick the devices each machine needs. Each one you pick is wired to a battery for you, so you can watch it power up and see how it works.</p>
-      <div class="clist">${CHALLENGES.map(ch => `
-      <article class="ccard"><h3>${ch.name}</h3><p>${ch.story}</p>
+      <div class="prog"><div class="xpline"><i style="width: ${Math.round(CHALLENGES.filter(ch => game.stars[ch.id]).length / CHALLENGES.length * 100)}%"></i></div><span><b>${CHALLENGES.filter(ch => game.stars[ch.id]).length}/${CHALLENGES.length}</b> built</span></div>
+      <div class="clist">${CHALLENGES.map((ch, i) => `
+      <article class="ccard ${game.stars[ch.id] ? "done" : ""}"><canvas class="thumb" width="520" height="146" data-scene="${ch.id}" data-off="${i}" aria-hidden="true"></canvas>${game.stars[ch.id] ? `<span class="tick" title="Built"></span>` : ""}<h3>${ch.name}</h3><p>${ch.story}</p>
         <div class="needs">${ch.needs.map(n => `<span style="--c: var(--c-${n})">${CATS.find(k => k.id === n).name}</span>`).join("")}</div>
-        <div class="row"><span class="best">${game.stars[ch.id] ? "Completed" : ""}</span><button class="btn primary" data-start="${ch.id}">Start</button></div>
+        <div class="row"><span class="best">${game.stars[ch.id] ? "Built" : ch.slots.reduce((n, s) => n + s.count, 0) + " devices"}</span><button class="btn primary" data-start="${ch.id}">Start</button></div>
       </article>`).join("")}</div>`;
     body.querySelectorAll("[data-start]").forEach(bt => bt.onclick = () => startChallenge(bt.dataset.start));
+    body.querySelectorAll(".thumb").forEach(c => { drawThumb(c, c.dataset.scene, 3.4); c.onclick = () => startChallenge(c.dataset.scene); });
   } else {
     body.innerHTML = `<div class="clist">${Object.entries(GAMES).map(([id, G]) => `
       <article class="ccard"><div class="gtag" style="--c: var(--c-${G.cat})">${G.kind}</div><h3>${G.name}</h3><p>${G.blurb}</p>
@@ -2665,7 +2836,15 @@ function simFake(c, volts, dt) {
   if (["wheel", "fan", "belt", "pulley"].includes(c.type)) { st.w = approach(st.w, on && m >= 0.3 ? m * 600 * (m < LOW ? 0.7 + 0.3 * Math.sin(st.t * 8) : 1) : 0, 4, dt); st.ang += st.w / 60 * Math.PI * 2 * dt * 0.35; st.h = 0.5; }
   if (c.type === "bulb" || c.type === "heater") st.glow = approach(st.glow, on ? clamp(Math.pow(m, 1.5), 0, 1.6) : 0, 12, dt);
   if (c.type === "screen") st.glow = on ? clamp(m, 0, 1.3) : 0;
-  if (c.type === "buzzer") st.vol = on && m > 0.08 ? m : 0;
+  if (c.type === "buzzer" || c.type === "speaker" || c.type === "bell") st.vol = on && m > 0.08 ? m : 0;
+  // the rest only matter for live previews
+  if (c.type === "pulley") st.h = 0.5 - 0.5 * Math.cos(st.t * 1.5);
+  if (c.type === "cooler") st.glow = approach(st.glow, on ? clamp(m * m, 0, 1.6) : 0, 2, dt);
+  if (c.type === "led") { st.on = on && m > 0.3; st.glow = st.on ? clamp(m, 0, 1.2) : 0; }
+  if (c.type === "piston" && on && m >= 0.35) { st.ext = 0.5 - 0.5 * Math.cos(st.t * 2.4); st.moving = true; c.V = Math.sin(st.t * 2.4) > 0 ? volts : -volts; }
+  if (c.type === "lift" && on && m >= 0.4) st.h = 0.5 - 0.5 * Math.cos(st.t * 1.8);
+  if (c.type === "tx") st.on = on && volts >= 3;
+  if (c.type === "motion" || c.type === "mic" || c.type === "rx") st.closed = Math.sin(st.t * 2) > 0;
 }
 function drawFake(g, c, x, y, s) {
   g.save(); g.translate(x, y); g.scale(s, s);
@@ -3057,7 +3236,7 @@ function chooseFix(k) {
   const F = FIXES[game.fix.i], [label, right, why, apply] = F.options[k];
   if (game.fix.solved) return;
   game.fix.tried[k] = true; game.fix.msg = [right ? "ok" : "bad", why];
-  if (right) { game.fix.solved = true; apply(); fit(); playNotes([659, 880], "triangle", 0.08, 0.07); }
+  if (right) { game.fix.solved = true; apply(); fit(); party(); playNotes([659, 880], "triangle", 0.08, 0.07); }
   else playNotes([220], "square", 0.12, 0.04);
   renderGoal();
 }
@@ -3318,7 +3497,7 @@ function renderLabFns() {
     s.k = (Math.max(0, pool.indexOf(s.text)) + 1) % pool.length; s.text = pool[s.k]; s.src = "gen";
     c.querySelector(`[data-say="${f}"]`).value = s.text; refreshLabCard(); storeLab();
   });
-  document.getElementById("lab-f-shuf").onclick = () => { labShuffleFns(); labChanged(); };
+  document.getElementById("lab-f-shuf").onclick = () => labRoll(() => { labShuffleFns(); labChanged(); });
 }
 
 function renderLabCard() {
@@ -3432,6 +3611,7 @@ function buildIdea() {
     else ids = rung([s.part]);
     I.rows.push({ fn: f, text: s.text, ids, note: s.part === "tx" });
   }
+  comps.forEach((c, i) => bornAt(c, i * 30)); // the parts pop in one after another
   ui.sel = null; ui.selV = null; buildInspector(); closeLab(); renderGoal(); resize(); fit(); ui.touched = false;
 }
 function ideaState() {
@@ -3460,34 +3640,527 @@ function renderIdea() {
 }
 function updateIdea() {
   const I = game.active, S = ideaState();
-  if (S.all && !I.won) { I.won = true; playNotes([523, 659, 784], "triangle", 0.1, 0.07); toast("It works!", I.name, "xp"); }
+  if (S.all && !I.won) { I.won = true; party(); playNotes([523, 659, 784], "triangle", 0.1, 0.07); toast("It works!", I.name, "xp"); }
   if (S.rows.join() + S.swOn + S.burnt !== I.sig) renderGoal();
 }
 
 document.getElementById("b-lab").onclick = openLab;
 document.getElementById("lab-x").onclick = closeLab;
-document.getElementById("lab-dice").onclick = () => { labShuffleProblem(); labShuffleFns(); lab.nameOwn = false; lab.savedId = null; labChanged(); };
+document.getElementById("lab-dice").onclick = () => labRoll(() => { labShuffleProblem(); labShuffleFns(); lab.nameOwn = false; lab.savedId = null; labChanged(); });
 document.getElementById("lab-new").onclick = () => { lab.fns = {}; lab.pid = lab.theme === "own" ? "own" : null; lab.own = ""; lab.name = ""; lab.nameOwn = false; lab.savedId = null; labChanged(); };
 try { const d = JSON.parse(localStorage.getItem("circuit-workbench-ideas") || "[]"); if (Array.isArray(d)) labIdeas = d.filter(r => r && typeof r.id === "string" && r.fns).slice(0, 30); } catch (e) {}
 try { const d = JSON.parse(localStorage.getItem("circuit-workbench-lab") || "null"); if (d && d.fns) labApply(d); else labUseIdea(0); } catch (e) { labUseIdea(0); }
+
+// ---------- Clips for the newer builds ----------
+function walker(g, x, y, col, swing = 0) { // a little person standing with their feet at y
+  g.fillStyle = "#e3b48a"; g.beginPath(); g.arc(x, y - 38, 7, 0, 7); g.fill();
+  g.strokeStyle = col; g.lineWidth = 5; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y - 29); g.lineTo(x, y - 12); g.stroke();
+  g.strokeStyle = "#333"; g.lineWidth = 3.5; g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x - 4 + swing, y); g.moveTo(x, y - 12); g.lineTo(x + 4 - swing, y); g.stroke();
+}
+function notes(g, x, y, t, col) { // music notes floating up
+  g.fillStyle = col; g.font = "16px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  for (let i = 0; i < 3; i++) { const p = (t * 0.6 + i / 3) % 1; g.save(); g.globalAlpha *= 1 - p; g.fillText(i % 2 ? "♪" : "♫", x + Math.sin(p * 6 + i * 2) * 8 + i * 10, y - p * 34); g.restore(); }
+}
+function wisps(g, x, y, t, col, n = 3, gap = 12) { // wavy lines rising: steam or heat
+  g.strokeStyle = col; g.lineWidth = 2; g.lineCap = "round";
+  for (let i = 0; i < n; i++) { g.beginPath(); for (let k = 0; k < 7; k++) g.lineTo(x + i * gap + Math.sin(t * 5 + k + i) * 3, y - k * 4); g.stroke(); }
+}
+const mono = px => `500 ${px}px ` + getComputedStyle(document.documentElement).getPropertyValue("--f-mono");
+Object.assign(SCENES, {
+  microwave(g, t) {
+    chips(g, 12, 16, [["temp", "Temp: heats the food"], ["spin", "Spin: turns the plate"], ["light", "Light: lamp inside"], ["sound", "Sound: beeps"]]);
+    g.fillStyle = "#c9a37a"; g.fillRect(0, 152, 520, 18);
+    const on = t < 4.6, a = Math.min(t, 4.6) * 2.2;
+    g.fillStyle = "#d8dee4"; rr(g, 140, 42, 240, 110, 10); g.fill(); g.strokeStyle = "#aab4be"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = on ? "#4a3c16" : "#1d2328"; rr(g, 152, 54, 150, 86, 6); g.fill();
+    if (on) radGlow(g, 227, 62, 90, "255,226,140", 0.6);
+    // the plate turns, carrying a bowl of soup round
+    g.fillStyle = "rgba(220,235,240,0.55)"; g.beginPath(); g.ellipse(227, 128, 56, 8, 0, 0, 7); g.fill();
+    const bx = 227 + Math.cos(a) * 26, by = 122 + Math.sin(a) * 3;
+    g.fillStyle = "#f2f2f2"; g.beginPath(); g.arc(bx, by - 8, 18, 0, Math.PI); g.fill();
+    g.fillStyle = "#e0752a"; g.beginPath(); g.ellipse(bx, by - 8, 18, 4, 0, 0, 7); g.fill();
+    if (t > 1.4) wisps(g, bx - 10, by - 14, t, "rgba(255,255,255,0.7)", 3, 10);
+    if (on) { // microwaves crossing the oven
+      g.strokeStyle = "rgba(255,150,90,0.8)"; g.lineWidth = 2;
+      for (let i = 0; i < 3; i++) { const off = (t * 50 + i * 16) % 48; g.beginPath(); for (let k = 0; k <= 6; k++) g.lineTo(296 - off - (k % 2) * 5, 62 + i * 20 + k * 3); g.stroke(); }
+    }
+    g.fillStyle = "rgba(0,0,0,0.22)"; for (let x = 158; x < 298; x += 8) for (let y = 60; y < 136; y += 8) g.fillRect(x, y, 1.5, 1.5); // door mesh
+    g.fillStyle = "#0b1114"; g.fillRect(316, 56, 52, 20);
+    g.fillStyle = "#96ffd8"; g.font = mono(11); g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(on ? "0:" + String(Math.ceil((4.6 - t) / 4.6 * 30)).padStart(2, "0") : "DONE", 342, 66.5);
+    g.fillStyle = "#9aa2aa"; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { g.beginPath(); g.arc(326 + c * 16, 90 + r * 14, 4, 0, 7); g.fill(); }
+    g.fillStyle = on ? "#2c8a4b" : "#59626a"; rr(g, 318, 132, 48, 10, 4); g.fill();
+    if (!on) bubble(g, 446, 72, "BEEP BEEP");
+  },
+
+  vacuum(g, t) {
+    g.fillStyle = K.dark ? "#22302c" : "#e8efe9"; g.fillRect(0, 0, 520, 126);
+    chips(g, 12, 16, [["spin", "Spin: wheels drive it"], ["spin", "Spin: fan sucks up the dust"], ["light", "Light: working LED"]]);
+    g.fillStyle = "#b98d5e"; g.fillRect(0, 126, 520, 44);
+    g.strokeStyle = "rgba(0,0,0,0.12)"; g.lineWidth = 1; for (let x = 30; x < 520; x += 70) { g.beginPath(); g.moveTo(x, 126); g.lineTo(x - 14, 170); g.stroke(); }
+    g.fillStyle = "#6d8fb5"; rr(g, 340, 66, 150, 54, 12); g.fill(); g.fillStyle = "#5a7ba0"; rr(g, 330, 92, 170, 32, 8); g.fill(); // sofa
+    g.fillStyle = "#4a3a2a"; g.fillRect(340, 122, 6, 8); g.fillRect(484, 122, 6, 8);
+    g.fillStyle = "#b0602a"; g.beginPath(); g.moveTo(34, 100); g.lineTo(66, 100); g.lineTo(62, 128); g.lineTo(38, 128); g.fill();        // plant
+    g.fillStyle = "#3b9a5a"; for (const [dx, dy, r] of [[-12, -16, -0.7], [0, -24, 0], [12, -16, 0.7]]) { g.beginPath(); g.ellipse(50 + dx, 100 + dy, 7, 16, r, 0, 7); g.fill(); }
+    const far = 70 + 380 * ease(t / 3.4), x = far - 300 * ease((t - 3.6) / 2.9), dir = t < 3.5 ? 1 : -1;
+    for (let i = 0; i < 11; i++) { // dust the robot hasn't reached yet
+      const dx = 120 + i * 32; if (far + 24 > dx) continue;
+      g.fillStyle = "#6b5a45"; g.beginPath(); g.arc(dx, 146 + (i % 3) * 5, 2.2, 0, 7); g.arc(dx + 7, 153 - (i % 2) * 6, 1.6, 0, 7); g.fill();
+    }
+    g.fillStyle = "rgba(0,0,0,0.18)"; g.beginPath(); g.ellipse(x, 162, 46, 4, 0, 0, 7); g.fill();
+    for (let i = 0; i < 3; i++) { const p = (t * 2 + i / 3) % 1; g.fillStyle = `rgba(107,90,69,${1 - p})`; g.beginPath(); g.arc(x + dir * (64 - p * 24), 158 - p * 5, 1.8, 0, 7); g.fill(); }
+    spokeWheel(g, x - 22, 156, 6, t * 10 * dir); spokeWheel(g, x + 22, 156, 6, t * 10 * dir);
+    g.fillStyle = "#3a3f46"; rr(g, x - 42, 136, 84, 20, 10); g.fill();
+    g.fillStyle = "#59626a"; rr(g, x - 30, 130, 60, 10, 5); g.fill();
+    g.fillStyle = K["c-spin"]; rr(g, dir > 0 ? x + 30 : x - 42, 138, 12, 16, 6); g.fill();
+    const blink = Math.sin(t * 8) > 0; if (blink) radGlow(g, x - dir * 20, 141, 12, "51,224,106", 0.8);
+    g.fillStyle = blink ? "#33e06a" : "#1c5a30"; g.beginPath(); g.arc(x - dir * 20, 141, 3, 0, 7); g.fill();
+    // a cat along for the ride
+    g.strokeStyle = "#e8a04a"; g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.moveTo(x - dir * 14, 124); g.quadraticCurveTo(x - dir * 28, 118, x - dir * 24, 104 + Math.sin(t * 4) * 4); g.stroke();
+    g.fillStyle = "#e8a04a"; g.beginPath(); g.ellipse(x - dir * 2, 122, 15, 9, 0, 0, 7); g.fill();
+    g.beginPath(); g.arc(x + dir * 12, 112, 8, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(x + dir * 6, 107); g.lineTo(x + dir * 7, 98); g.lineTo(x + dir * 12, 105); g.moveTo(x + dir * 13, 105); g.lineTo(x + dir * 18, 98); g.lineTo(x + dir * 19, 108); g.fill();
+    g.fillStyle = "#222"; g.beginPath(); g.arc(x + dir * 10, 111, 1.3, 0, 7); g.arc(x + dir * 16, 111, 1.3, 0, 7); g.fill();
+    if (t > 1 && t < 3) bubble(g, x, 80, "MEOW?");
+  },
+
+  icecream(g, t) {
+    g.fillStyle = K.dark ? "#1d2f3d" : "#cfe9f7"; g.fillRect(0, 0, 520, 140);
+    chips(g, 12, 16, [["spin", "Spin: wheels"], ["temp", "Temp: cooler keeps it frozen"], ["sound", "Sound: plays the tune"], ["light", "Light: headlights"]]);
+    g.fillStyle = "#ffd75a"; g.beginPath(); g.arc(476, 54, 15, 0, 7); g.fill();
+    for (const [hx, col] of [[36, "#e6b8a2"], [330, "#b8d4a8"], [424, "#d9c2e0"]]) {
+      g.fillStyle = col; g.fillRect(hx, 86, 70, 54);
+      g.fillStyle = "#8a5a44"; g.beginPath(); g.moveTo(hx - 6, 86); g.lineTo(hx + 35, 62); g.lineTo(hx + 76, 86); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.6)"; g.fillRect(hx + 12, 100, 14, 14); g.fillRect(hx + 44, 100, 14, 14);
+    }
+    g.fillStyle = "#5a6068"; g.fillRect(0, 140, 520, 30);
+    g.strokeStyle = "#f2d16b"; g.lineWidth = 2; g.setLineDash([16, 14]); g.beginPath(); g.moveTo(0, 164); g.lineTo(520, 164); g.stroke(); g.setLineDash([]);
+    const moving = t < 2, x = -140 + ease(t / 2) * 380, spin = Math.min(t, 2) * 9;
+    const beam = g.createLinearGradient(x + 84, 0, x + 190, 0); beam.addColorStop(0, "rgba(255,236,150,0.7)"); beam.addColorStop(1, "rgba(255,236,150,0)");
+    g.fillStyle = beam; g.beginPath(); g.moveTo(x + 84, 126); g.lineTo(x + 190, 112); g.lineTo(x + 190, 148); g.closePath(); g.fill();
+    g.fillStyle = "#fff5f8"; rr(g, x - 70, 76, 112, 64, 8); g.fill(); g.strokeStyle = "#e58fb0"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = "#f29bbd"; rr(g, x + 40, 98, 46, 42, 8); g.fill(); g.fillRect(x - 70, 126, 112, 8);
+    g.fillStyle = "#bfe3ef"; g.fillRect(x + 52, 104, 24, 16); rr(g, x - 56, 90, 46, 28, 4); g.fill();
+    for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#fff" : "#f29bbd"; g.fillRect(x - 60 + i * 13.5, 84, 13.5, 8); }
+    g.save(); g.translate(x + 18, 106); g.strokeStyle = "#3a8bff"; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(-9, 0); g.lineTo(9, 0); g.stroke(); } g.restore(); // frozen inside
+    g.fillStyle = "#d9a85c"; g.beginPath(); g.moveTo(x - 26, 60); g.lineTo(x - 2, 60); g.lineTo(x - 14, 82); g.fill();                   // giant cone on the roof
+    g.fillStyle = "#f7a8c4"; g.beginPath(); g.arc(x - 14, 54, 12, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(x - 18, 50, 3, 0, 7); g.fill();
+    g.fillStyle = "#59626a"; g.beginPath(); g.moveTo(x + 14, 76); g.lineTo(x + 32, 64); g.lineTo(x + 32, 80); g.fill();                   // loudspeaker
+    notes(g, x + 46, 62, t, K["c-sound"]);
+    spokeWheel(g, x - 44, 142, 11, spin); spokeWheel(g, x + 58, 142, 11, spin);
+    g.fillStyle = "#ffe98a"; g.beginPath(); g.arc(x + 85, 128, 4, 0, 7); g.fill();
+    if (t > 2.2) { // a customer walks up for a cone
+      const walk = ease((t - 2.2) / 1.8), kx = -10 + walk * 164;
+      walker(g, kx, 166, "#3b9a5a", walk < 1 ? Math.sin(t * 12) * 5 : 0);
+      if (t > 4.2) { g.fillStyle = "#d9a85c"; g.beginPath(); g.moveTo(kx + 8, 140); g.lineTo(kx + 16, 140); g.lineTo(kx + 12, 152); g.fill(); g.fillStyle = "#f7a8c4"; g.beginPath(); g.arc(kx + 12, 137, 5.5, 0, 7); g.fill(); }
+      if (t > 4.3) bubble(g, kx - 40, 106, "YUM!");
+    }
+  },
+
+  lighthouse(g, t) {
+    const sky = g.createLinearGradient(0, 0, 0, 170); sky.addColorStop(0, "#0c1630"); sky.addColorStop(1, "#27406b"); g.fillStyle = sky; g.fillRect(0, 0, 520, 170);
+    g.fillStyle = "#fff"; for (let i = 0; i < 22; i++) g.fillRect((i * 89) % 510 + 5, (i * 37) % 70 + 30, 1.6, 1.6);
+    chips(g, 12, 16, [["light", "Light: the big lamp"], ["spin", "Spin: motor turns it"], ["sound", "Sound: foghorn"], ["signal", "Signal: radio to ships"]]);
+    const sw = Math.cos(t * 1.5), lx = 120, ly = 57; // the lamp turns, so the beam swings from side to side
+    if (Math.abs(sw) > 0.1) {
+      const ex = lx + sw * 440, grd = g.createLinearGradient(lx, 0, ex, 0); grd.addColorStop(0, "rgba(255,240,170,0.85)"); grd.addColorStop(1, "rgba(255,240,170,0)");
+      g.fillStyle = grd; g.beginPath(); g.moveTo(lx, ly - 3); g.lineTo(ex, ly - 30); g.lineTo(ex, ly + 50); g.lineTo(lx, ly + 3); g.fill();
+    } else radGlow(g, lx, ly, 60, "255,240,170", 0.9);
+    g.fillStyle = "#16335c"; g.fillRect(0, 128, 520, 42);
+    const sx = 548 - t * 42, bob = Math.sin(t * 2) * 1.5;                              // a ship passing safely
+    g.fillStyle = "#e9edf1"; g.fillRect(sx - 12, 112 + bob, 24, 16); g.fillStyle = "#c2362b"; g.fillRect(sx + 1, 101 + bob, 8, 11);
+    g.fillStyle = "#ffe38a"; g.fillRect(sx - 8, 116 + bob, 5, 5); g.fillRect(sx + 2, 116 + bob, 5, 5);
+    g.fillStyle = "#7a3d14"; g.beginPath(); g.moveTo(sx - 36, 126 + bob); g.lineTo(sx + 36, 126 + bob); g.lineTo(sx + 26, 140 + bob); g.lineTo(sx - 26, 140 + bob); g.fill();
+    for (let i = 0; i < 3; i++) { const p = (t * 0.8 + i / 3) % 1; g.fillStyle = `rgba(200,200,210,${0.5 * (1 - p)})`; g.beginPath(); g.arc(sx + 5 + p * 18, 98 + bob - p * 16, 3 + p * 5, 0, 7); g.fill(); }
+    g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 1.5;
+    for (let r = 0; r < 3; r++) { g.beginPath(); for (let x = 0; x <= 520; x += 10) g.lineTo(x, 138 + r * 11 + Math.sin(x * 0.05 + t * 2 + r) * 2); g.stroke(); }
+    g.fillStyle = "#3a3f46"; g.beginPath(); g.ellipse(120, 138, 72, 18, 0, Math.PI, 0); g.fill();   // rock
+    for (let i = 0; i < 4; i++) {                                                          // striped tower
+      const y0 = 70 + i * 14.5, y1 = y0 + 14.5, w0 = 16 + i * 1.6, w1 = 16 + (i + 1) * 1.6;
+      g.fillStyle = i % 2 ? "#f2f2f2" : "#d1352b"; g.beginPath(); g.moveTo(120 - w0, y0); g.lineTo(120 + w0, y0); g.lineTo(120 + w1, y1); g.lineTo(120 - w1, y1); g.fill();
+    }
+    g.fillStyle = "#2a2e33"; g.fillRect(98, 66, 44, 5); g.fillRect(115, 114, 10, 14);
+    g.fillStyle = "#ffe98a"; g.fillRect(108, 47, 24, 19);
+    g.fillStyle = "#c2362b"; g.beginPath(); g.moveTo(103, 47); g.lineTo(120, 33); g.lineTo(137, 47); g.fill();
+    radGlow(g, lx, ly, 24, "255,240,170", 0.85);
+    g.strokeStyle = "#c9ced3"; g.lineWidth = 2; g.beginPath(); g.moveTo(120, 33); g.lineTo(120, 23); g.stroke();
+    waves(g, 122, 23, t, K["c-signal"]); waves(g, 118, 23, t, K["c-signal"], -1);
+    if ((t > 1.2 && t < 2.6) || (t > 4 && t < 5.3)) bubble(g, 214, 100, "HOOOONK");
+  },
+
+  vending(g, t) {
+    chips(g, 12, 16, [["light", "Light: screen and lamp"], ["temp", "Temp: cooler chills drinks"], ["move", "Move: piston pushes snack"]]);
+    g.fillStyle = "#9aa2aa"; g.fillRect(0, 158, 520, 12);
+    g.fillStyle = "#c2362b"; rr(g, 180, 32, 172, 128, 8); g.fill();
+    g.fillStyle = "#fdf6dc"; rr(g, 190, 42, 106, 88, 4); g.fill(); radGlow(g, 243, 46, 70, "255,246,200", 0.55);
+    const cols = ["#f0c93a", "#3b9a5a", "#e0752a", "#6d4cb0"];
+    const push = ease((t - 1.6) / 1), fall = ease((t - 2.6) / 0.5);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+      let x = 196 + c * 24, y = 50 + r * 28;
+      const mine = r === 1 && c === 2;
+      if (mine) { x += push * 28; y += fall * 60; }
+      g.fillStyle = cols[(c + r * 2) % 4]; rr(g, x, y, 18, 18, 3); g.fill(); g.fillStyle = "rgba(255,255,255,0.7)"; g.fillRect(x + 3, y + 7, 12, 4);
+    }
+    g.fillStyle = "#c9ced3"; g.fillRect(196, 93, 46 + push * 28, 2.5);                    // piston rod and push plate
+    g.fillStyle = K["c-move"]; g.fillRect(240 + push * 28, 76, 4, 20);
+    for (let c = 0; c < 4; c++) { g.fillStyle = ["#3a8bff", "#d63b2f", "#33a06a", "#3a8bff"][c]; rr(g, 196 + c * 19, 106, 13, 20, 3); g.fill(); g.fillStyle = "rgba(255,255,255,0.75)"; g.fillRect(196 + c * 19, 112, 13, 4); }
+    for (let i = 0; i < 6; i++) { const p = (t * 0.5 + i / 6) % 1; g.fillStyle = `rgba(150,205,245,${0.9 * (1 - p)})`; g.beginPath(); g.arc(198 + i * 13 + Math.sin(t * 2 + i) * 2, 104 + p * 22, 1.7, 0, 7); g.fill(); } // cold mist
+    g.fillStyle = "#b8c4cf"; g.fillRect(190, 70, 82, 3); g.fillRect(190, 98, 82, 3); g.fillRect(190, 127, 106, 3);
+    g.fillStyle = "#2a2e33"; rr(g, 196, 136, 96, 18, 4); g.fill();
+    if (fall >= 1) { g.fillStyle = cols[0]; rr(g, 272, 138, 18, 14, 3); g.fill(); g.fillStyle = "rgba(255,255,255,0.7)"; g.fillRect(275, 143, 12, 4); }
+    g.fillStyle = "#0b1114"; g.fillRect(306, 46, 38, 20);
+    g.fillStyle = "#96ffd8"; g.font = mono(11); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t < 0.9 ? "50" : t < 3.1 ? "OK" : "YUM", 325, 56.5);
+    g.fillStyle = "#f2f2f2"; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g.fillRect(308 + c * 12, 74 + r * 12, 8, 8);
+    g.fillStyle = "#1d2125"; g.fillRect(319, 120, 12, 3);
+    if (t < 0.8) { const p = ease(t / 0.8); g.fillStyle = "#e6b422"; g.beginPath(); g.arc(378 - p * 53, 121 - Math.sin(p * Math.PI) * 16, 4, 0, 7); g.fill(); }
+    walker(g, 396, 164, "#3b6fb5");
+    g.strokeStyle = "#3b6fb5"; g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.moveTo(396, 138); g.lineTo(t < 0.9 ? 380 : 386, t < 0.9 ? 124 : 146); g.stroke();
+    if (t > 3.1 && t < 4.5) bubble(g, 116, 140, "CLUNK!");
+    if (t > 4.5) bubble(g, 452, 100, "Thanks!");
+  },
+
+  firetruck(g, t) {
+    chips(g, 12, 16, [["spin", "Spin: wheels"], ["light", "Light: flashing LEDs"], ["sound", "Sound: siren"], ["move", "Move: lift raises the ladder"]]);
+    g.fillStyle = "#5a6068"; g.fillRect(0, 148, 520, 22);
+    g.fillStyle = "#b9a58a"; g.fillRect(400, 36, 110, 112);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) { g.fillStyle = "#2a3550"; g.fillRect(414 + c * 48, 48 + r * 34, 30, 22); }
+    const spray = t > 4.2, fire = spray ? Math.max(0, 1 - (t - 4.2) / 1.4) : 1;
+    if (fire > 0) { // flames in the top window
+      radGlow(g, 429, 56, 34 * fire + 6, "255,120,40", 0.7 * fire);
+      for (let i = 0; i < 4; i++) { const fx0 = 418 + i * 7.5, fh = (14 + 6 * Math.sin(t * 13 + i * 2)) * fire; g.fillStyle = i % 2 ? "rgba(255,170,40,0.95)" : "rgba(255,80,30,0.9)"; g.beginPath(); g.moveTo(fx0 - 5, 70); g.quadraticCurveTo(fx0, 70 - fh * 1.6, fx0 + 5, 70); g.fill(); }
+      for (let i = 0; i < 3; i++) { const p = (t * 0.7 + i / 3) % 1; g.fillStyle = `rgba(90,90,90,${0.5 * (1 - p) * fire})`; g.beginPath(); g.arc(429 + Math.sin(t + i) * 5, 44 - p * 22, 4 + p * 7, 0, 7); g.fill(); }
+    }
+    const moving = t < 2.2, x = -120 + ease(t / 2.2) * 330, spin = Math.min(t, 2.2) * 9;
+    g.fillStyle = "#d1352b"; rr(g, x - 84, 108, 150, 34, 6); g.fill(); rr(g, x + 40, 96, 50, 46, 8); g.fill();
+    g.fillStyle = "#bfe3ef"; g.fillRect(x + 58, 102, 24, 16);
+    g.fillStyle = "#fff"; g.fillRect(x - 84, 126, 174, 4);
+    const fl = Math.sin(t * 14) > 0;
+    g.fillStyle = fl ? "#ff3b2f" : "#6a1a16"; rr(g, x + 48, 89, 12, 8, 3); g.fill(); g.fillStyle = fl ? "#16306a" : "#3a8bff"; rr(g, x + 64, 89, 12, 8, 3); g.fill();
+    radGlow(g, fl ? x + 54 : x + 70, 92, 20, fl ? "255,59,47" : "58,139,255", 0.75);
+    spokeWheel(g, x - 54, 144, 11, spin); spokeWheel(g, x + 60, 144, 11, spin);
+    const rise = ease((t - 2.4) / 1.6), ang = -0.06 - rise * 0.74, px = x - 46, py = 106, L = 92; // ladder on its lift
+    const tipX = px + Math.cos(ang) * L, tipY = py + Math.sin(ang) * L;
+    g.strokeStyle = K["c-move"]; g.lineWidth = 5; g.lineCap = "round"; g.beginPath(); g.moveTo(x - 6, 108); g.lineTo(px + Math.cos(ang) * 44, py + Math.sin(ang) * 44); g.stroke();
+    g.save(); g.translate(px, py); g.rotate(ang); g.strokeStyle = "#c9ced3"; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(0, -4); g.lineTo(L, -4); g.moveTo(0, 4); g.lineTo(L, 4); for (let r = 6; r < L; r += 9) { g.moveTo(r, -4); g.lineTo(r, 4); } g.stroke(); g.restore();
+    if (rise > 0.95) { g.fillStyle = "#f0c93a"; g.beginPath(); g.arc(tipX, tipY - 6, 5, 0, 7); g.fill(); }
+    if (spray) { g.strokeStyle = "rgba(120,190,255,0.92)"; g.lineWidth = 4; g.setLineDash([9, 6]); g.lineDashOffset = -t * 90; g.beginPath(); g.moveTo(tipX + 4, tipY - 4); g.quadraticCurveTo((tipX + 429) / 2, tipY - 46, 429, 58); g.stroke(); g.setLineDash([]); }
+    if (moving) bubble(g, Math.max(70, x + 10), 66, "NEE-NAW!");
+    if (t > 5.6) bubble(g, 330, 40, "Fire's out!");
+  },
+
+  ferris(g, t) {
+    const sky = g.createLinearGradient(0, 0, 0, 170); sky.addColorStop(0, "#2a1a4a"); sky.addColorStop(1, "#d9705a"); g.fillStyle = sky; g.fillRect(0, 0, 520, 170);
+    chips(g, 12, 16, [["spin", "Spin: motor turns the wheel"], ["light", "Light: coloured LEDs"], ["sound", "Sound: fairground music"]]);
+    for (const [fxx, fy, t0, rgb] of [[84, 66, 2.6, "255,220,120"], [440, 60, 3.8, "150,220,255"], [392, 96, 4.8, "255,150,200"]]) { // fireworks
+      const p = (t - t0) / 1.3; if (p < 0 || p > 1) continue;
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.fillStyle = `rgba(${rgb},${1 - p})`; g.beginPath(); g.arc(fxx + Math.cos(a) * p * 30, fy + Math.sin(a) * p * 30 + p * p * 8, 2.2, 0, 7); g.fill(); }
+    }
+    g.fillStyle = "#2f4a2c"; g.fillRect(0, 156, 520, 14);
+    const cx = 260, cy = 92, R = 50, a = t * 0.7, lit = ["255,59,47", "51,224,106", "58,139,255", "255,170,28"];
+    g.strokeStyle = "#59626a"; g.lineWidth = 5; g.lineCap = "round"; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx - 32, 158); g.moveTo(cx, cy); g.lineTo(cx + 32, 158); g.stroke();
+    g.strokeStyle = "#c9ced3"; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, R - 12, 0, 7); g.stroke();
+    for (let i = 0; i < 8; i++) { const s = a + i * Math.PI / 4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(s) * R, cy + Math.sin(s) * R); g.stroke(); }
+    for (let i = 0; i < 16; i++) { // LEDs chasing round the rim
+      const s = a + i * Math.PI / 8 + Math.PI / 16, x = cx + Math.cos(s) * R, y = cy + Math.sin(s) * R, c = lit[(i + Math.floor(t * 5)) % 4];
+      radGlow(g, x, y, 8, c, 0.8); g.fillStyle = `rgb(${c})`; g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill();
+    }
+    for (let i = 0; i < 8; i++) { // gondolas hang level as the wheel turns
+      const s = a + i * Math.PI / 4, x = cx + Math.cos(s) * R, y = cy + Math.sin(s) * R;
+      g.strokeStyle = "#c9ced3"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 5); g.stroke();
+      g.fillStyle = ["#f29bbd", "#f0c93a", "#6aa6ec", "#5fcf85"][i % 4]; rr(g, x - 9, y + 5, 18, 13, 4); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.75)"; g.fillRect(x - 6, y + 7, 12, 5);
+    }
+    g.fillStyle = K["c-spin"]; g.beginPath(); g.arc(cx, cy, 6, 0, 7); g.fill();
+    g.fillStyle = "#f2f2f2"; g.fillRect(118, 130, 44, 28); for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#fff" : "#d1352b"; g.fillRect(114 + i * 13, 122, 13, 9); } // ticket booth
+    g.fillStyle = "#2a2e33"; g.fillRect(130, 138, 20, 12);
+    notes(g, 150, 112, t, "#fff");
+    walker(g, 392, 166, "#f0c93a"); walker(g, 410, 166, "#6aa6ec", Math.sin(t * 6) * 2);
+    g.strokeStyle = "#ddd"; g.lineWidth = 1; g.beginPath(); g.moveTo(414, 142); g.lineTo(424 + Math.sin(t * 2) * 3, 112); g.stroke();
+    g.fillStyle = "#ff5a6a"; g.beginPath(); g.ellipse(424 + Math.sin(t * 2) * 3, 104, 7, 9, 0, 0, 7); g.fill();
+  },
+
+  greenhouse(g, t) {
+    g.fillStyle = K.dark ? "#1f2b38" : "#d6e2ee"; g.fillRect(0, 0, 520, 170);
+    chips(g, 12, 16, [["temp", "Temp: heater keeps it warm"], ["light", "Light: grow lamp and display"], ["spin", "Spin: fan brings fresh air"]]);
+    g.fillStyle = "#f4f7fa"; g.fillRect(0, 150, 520, 20);
+    g.fillStyle = "#fff"; for (let i = 0; i < 30; i++) { const x = (i * 53 + Math.sin(t + i) * 8 + 520) % 520, y = (t * 26 + i * 29) % 150; if (x > 132 && x < 388 && y > 40) continue; g.beginPath(); g.arc(x, y, 1.9, 0, 7); g.fill(); } // snow outside
+    const house = () => { g.beginPath(); g.moveTo(140, 150); g.lineTo(140, 80); g.lineTo(260, 40); g.lineTo(380, 80); g.lineTo(380, 150); g.closePath(); };
+    house(); g.fillStyle = K.dark ? "rgba(70,120,90,0.6)" : "rgba(196,232,206,0.9)"; g.fill();
+    const cone = g.createLinearGradient(0, 60, 0, 150); cone.addColorStop(0, "rgba(255,236,150,0.6)"); cone.addColorStop(1, "rgba(255,236,150,0)");
+    g.fillStyle = cone; g.beginPath(); g.moveTo(248, 62); g.lineTo(272, 62); g.lineTo(336, 150); g.lineTo(184, 150); g.fill();       // grow lamp
+    g.fillStyle = "#59626a"; g.fillRect(258, 44, 4, 12); rr(g, 244, 56, 32, 7, 3); g.fill(); radGlow(g, 260, 64, 20, "255,236,150", 0.9);
+    const grow = Math.min(1, t / 4.5);
+    for (const [px, k] of [[212, 0.85], [260, 1], [308, 0.75]]) { // plants growing
+      const h = 12 + 46 * grow * k;
+      g.strokeStyle = "#2c8a4b"; g.lineWidth = 3; g.lineCap = "round"; g.beginPath(); g.moveTo(px, 136); g.quadraticCurveTo(px + 5, 136 - h / 2, px, 136 - h); g.stroke();
+      g.fillStyle = "#3b9a5a"; for (let j = 0; j < 3; j++) { g.beginPath(); g.ellipse(px + (j % 2 ? 8 : -8), 136 - h * (j + 1) / 4, 3 + 6 * grow, 3.5, j % 2 ? -0.5 : 0.5, 0, 7); g.fill(); }
+      if (grow > 0.8) { g.fillStyle = "#d63b2f"; g.beginPath(); g.arc(px + 1, 136 - h - 3, 6 * (grow - 0.8) / 0.2, 0, 7); g.fill(); }
+      g.fillStyle = "#b0602a"; g.beginPath(); g.moveTo(px - 11, 136); g.lineTo(px + 11, 136); g.lineTo(px + 8, 150); g.lineTo(px - 8, 150); g.fill();
+    }
+    g.fillStyle = "#59626a"; rr(g, 148, 130, 36, 20, 3); g.fill();                                                               // heater
+    g.strokeStyle = "#ff7a2f"; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i <= 6; i++) g.lineTo(153 + i * 4.4, i % 2 ? 135 : 145); g.stroke();
+    radGlow(g, 166, 140, 28, "255,110,40", 0.6); wisps(g, 154, 126, t, "rgba(255,140,80,0.7)", 3, 11);
+    g.strokeStyle = "#8aa4b8"; g.lineWidth = 2; g.beginPath(); g.arc(352, 104, 17, 0, 7); g.stroke(); blades(g, 352, 104, 15, t * 30, K["c-spin"]); // fan
+    g.strokeStyle = "rgba(90,130,160,0.7)"; g.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const off = (t * 50 + i * 12) % 34; g.beginPath(); g.moveTo(328 - off, 96 + i * 8); g.lineTo(318 - off, 96 + i * 8); g.stroke(); }
+    const temp = 8 + 16 * Math.min(1, t / 4);
+    g.fillStyle = "#0b1114"; g.fillRect(148, 92, 40, 18); g.fillStyle = temp > 18 ? "#96ffd8" : "#8fe0ff"; g.font = mono(11); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(temp.toFixed(0) + "°C", 168, 101.5);
+    g.strokeStyle = "#8aa4b8"; g.lineWidth = 3; house(); g.stroke();                                                               // glass frame
+    g.lineWidth = 1.5; g.beginPath(); g.moveTo(140, 80); g.lineTo(380, 80); g.moveTo(200, 60); g.lineTo(200, 150); g.moveTo(260, 40); g.lineTo(260, 46); g.moveTo(320, 60); g.lineTo(320, 150); g.stroke();
+    if (t > 4.6) bubble(g, 452, 104, "It grew!");
+  },
+
+  rover(g, t) {
+    const sky = g.createLinearGradient(0, 0, 0, 130); sky.addColorStop(0, "#e39a62"); sky.addColorStop(1, "#f3c998"); g.fillStyle = sky; g.fillRect(0, 0, 520, 170);
+    chips(g, 12, 16, [["spin", "Spin: wheels"], ["move", "Move: arm piston"], ["light", "Light: headlight"], ["signal", "Signal: pictures to Earth"]]);
+    g.fillStyle = "#c97b4a"; g.beginPath(); g.ellipse(110, 134, 150, 34, 0, Math.PI, 0); g.ellipse(410, 136, 180, 42, 0, Math.PI, 0); g.fill();
+    g.fillStyle = "#b4582e"; g.fillRect(0, 130, 520, 40);
+    g.fillStyle = "#8a3f1e"; for (const [rx, ry, r] of [[40, 142, 5], [118, 160, 7], [420, 146, 6], [486, 156, 8], [330, 162, 4]]) { g.beginPath(); g.ellipse(rx, ry, r * 1.4, r, 0, 0, 7); g.fill(); }
+    g.fillStyle = "#8fc7ff"; g.beginPath(); g.arc(478, 46, 5, 0, 7); g.fill();
+    g.fillStyle = "#7a3d14"; g.font = sceneFont(700, 9); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("Earth", 478, 60);
+    const x = 170 + t * 20, y = 124 + Math.sin(t * 5) * 1.2;
+    const beam = g.createLinearGradient(x + 34, 0, x + 120, 0); beam.addColorStop(0, "rgba(255,246,190,0.75)"); beam.addColorStop(1, "rgba(255,246,190,0)");
+    g.fillStyle = beam; g.beginPath(); g.moveTo(x + 34, y - 4); g.lineTo(x + 120, 134); g.lineTo(x + 120, 160); g.closePath(); g.fill();
+    g.strokeStyle = "#59626a"; g.lineWidth = 3; g.beginPath(); for (const wx of [-30, 0, 30]) { g.moveTo(x + wx * 0.5, y + 4); g.lineTo(x + wx, 146); } g.stroke();
+    for (const wx of [-30, 0, 30]) spokeWheel(g, x + wx, 147, 9, t * 3);
+    g.fillStyle = "#e9edf1"; rr(g, x - 34, y - 12, 68, 18, 4); g.fill(); g.fillStyle = "#d9a62b"; g.fillRect(x - 34, y - 2, 68, 4);
+    g.fillStyle = "#2c69ad"; g.fillRect(x - 28, y - 18, 40, 6); g.strokeStyle = "#9cc3ee"; g.lineWidth = 1; g.beginPath(); for (let i = 1; i < 4; i++) { g.moveTo(x - 28 + i * 10, y - 18); g.lineTo(x - 28 + i * 10, y - 12); } g.stroke();
+    g.strokeStyle = "#59626a"; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 22, y - 12); g.lineTo(x + 22, y - 38); g.stroke();   // camera mast
+    g.fillStyle = "#59626a"; rr(g, x + 13, y - 47, 20, 11, 2); g.fill(); g.fillStyle = "#1d2125"; g.beginPath(); g.arc(x + 29, y - 41.5, 3, 0, 7); g.fill();
+    g.fillStyle = "#fff3c0"; g.beginPath(); g.arc(x + 34, y - 4, 3, 0, 7); g.fill();
+    g.strokeStyle = "#59626a"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 22, y - 18); g.lineTo(x - 22, y - 30); g.stroke();  // dish
+    g.save(); g.translate(x - 22, y - 32); g.rotate(-0.55); g.fillStyle = "#cfd6dd"; g.beginPath(); g.ellipse(0, 0, 11, 5, 0, 0, Math.PI); g.fill(); waves(g, 2, -6, t, K["c-signal"]); g.restore();
+    const s1 = Math.sin(t * 1.8), a1 = 0.25 + 0.45 * s1, a2 = a1 + 0.9 + 0.3 * Math.sin(t * 1.8 + 1);                           // arm and its piston
+    const ax = x + 34, ay = y - 8, ex = ax + Math.cos(a1) * 26, ey = ay + Math.sin(a1) * 26, kx = ex + Math.cos(a2) * 20, ky = ey + Math.sin(a2) * 20;
+    g.strokeStyle = "#9aa2aa"; g.lineWidth = 5; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(ax, ay); g.lineTo(ex, ey); g.lineTo(kx, ky); g.stroke();
+    g.strokeStyle = K["c-move"]; g.lineWidth = 3; g.beginPath(); g.moveTo(ax - 4, ay - 6); g.lineTo((ax + ex) / 2, (ay + ey) / 2 - 2); g.stroke();
+    g.fillStyle = "#59626a"; g.beginPath(); g.moveTo(kx - 5, ky - 2); g.lineTo(kx + 7, ky); g.lineTo(kx, ky + 8); g.fill();
+    if (s1 > 0.6) for (let i = 0; i < 4; i++) { g.fillStyle = "rgba(138,63,30,0.7)"; g.beginPath(); g.arc(kx + (i - 1.5) * 5, ky + 6 - Math.abs(Math.sin(t * 9 + i)) * 7, 2, 0, 7); g.fill(); }
+    g.fillStyle = "#2c3036"; rr(g, 18, 40, 92, 62, 6); g.fill();                                                                // the picture arriving on Earth
+    const got = t > 2.5;
+    g.fillStyle = got ? "#f3c998" : "#0b1114"; g.fillRect(24, 46, 80, 40);
+    if (got) { g.fillStyle = "#b4582e"; g.fillRect(24, 72, 80, 14); g.fillStyle = "#c97b4a"; g.beginPath(); g.ellipse(52, 73, 26, 10, 0, Math.PI, 0); g.fill(); g.fillStyle = "#8a3f1e"; g.beginPath(); g.arc(84, 78, 3, 0, 7); g.fill(); }
+    g.fillStyle = "#96ffd8"; g.font = mono(8.5); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(got ? "PHOTO FROM MARS" : "WAITING" + ".".repeat(1 + Math.floor(t * 3) % 3), 64, got ? 94 : 66);
+  },
+
+  robot(g, t) {
+    g.fillStyle = "#231b3d"; g.fillRect(0, 0, 520, 170);
+    chips(g, 12, 16, [["light", "Light: screen face"], ["move", "Move: pistons wave the arms"], ["spin", "Spin: wheel rolls it"], ["sound", "Sound: sings"]]);
+    for (const [sx, col, ph] of [[80, "255,90,150", 0], [440, "90,200,255", 2]]) { // spotlights
+      const tx = 260 + Math.sin(t * 1.3 + ph) * 90; g.fillStyle = `rgba(${col},0.22)`; g.beginPath(); g.moveTo(sx, 30); g.lineTo(tx - 46, 158); g.lineTo(tx + 46, 158); g.closePath(); g.fill();
+    }
+    for (let i = 0; i < 13; i++) { g.fillStyle = (i + Math.floor(t * 3)) % 3 === 0 ? ["#ff5a96", "#5ac8ff", "#ffd060"][i % 3] : "#3a2f5c"; g.fillRect(i * 40, 152, 38, 18); } // dance floor
+    const beat = Math.abs(Math.sin(t * 5)), x = 260 + Math.sin(t * 1.6) * 64, y = 98 - beat * 6;
+    g.fillStyle = "rgba(0,0,0,0.3)"; g.beginPath(); g.ellipse(x, 154, 30, 4, 0, 0, 7); g.fill();
+    spokeWheel(g, x, 142, 11, x * 0.09);
+    g.fillStyle = "#59626a"; rr(g, x - 18, y + 28, 36, 8, 4); g.fill();
+    for (const side of [-1, 1]) { // arms: a piston pushes each one up and down
+      const a = (side < 0 ? Math.PI : 0) - side * (0.2 + 0.9 * Math.sin(t * 5 + (side < 0 ? 0 : Math.PI))), ext = 14 + 8 * (0.5 + 0.5 * Math.sin(t * 5));
+      const sx = x + side * 24, sy = y - 2, mx = sx + Math.cos(a) * 14, my = sy + Math.sin(a) * 14, hx = sx + Math.cos(a) * (14 + ext), hy = sy + Math.sin(a) * (14 + ext);
+      g.lineCap = "round"; g.strokeStyle = "#c9ced3"; g.lineWidth = 3; g.beginPath(); g.moveTo(mx, my); g.lineTo(hx, hy); g.stroke();
+      g.strokeStyle = K["c-move"]; g.lineWidth = 8; g.beginPath(); g.moveTo(sx, sy); g.lineTo(mx, my); g.stroke();
+      g.fillStyle = "#f2f2f2"; g.beginPath(); g.arc(hx, hy, 5, 0, 7); g.fill();
+    }
+    g.fillStyle = "#c9ced3"; rr(g, x - 24, y - 10, 48, 40, 8); g.fill(); g.strokeStyle = "#8a939b"; g.lineWidth = 1.5; g.stroke();
+    g.strokeStyle = "#59626a"; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 4; i++) { g.moveTo(x - 12, y + 6 + i * 5); g.lineTo(x + 12, y + 6 + i * 5); } g.stroke(); // speaker grille
+    const pulse = 0.5 + 0.5 * Math.sin(t * 10); radGlow(g, x, y - 2, 10, "255,90,120", 0.5 + 0.4 * pulse); g.fillStyle = "#ff5a78"; g.beginPath(); g.arc(x, y - 2, 3, 0, 7); g.fill();
+    g.fillStyle = "#59626a"; g.fillRect(x - 3, y - 18, 6, 8);
+    g.fillStyle = "#3a3f46"; rr(g, x - 27, y - 54, 54, 38, 9); g.fill();
+    g.fillStyle = "#0b1114"; rr(g, x - 22, y - 49, 44, 28, 5); g.fill(); radGlow(g, x, y - 35, 34, "120,255,210", 0.25);
+    g.fillStyle = "#96ffd8"; g.strokeStyle = "#96ffd8";
+    if ((t % 2.4) < 0.12) { g.fillRect(x - 13, y - 41, 8, 2); g.fillRect(x + 5, y - 41, 8, 2); }
+    else { g.beginPath(); g.arc(x - 9, y - 40, 3.6, 0, 7); g.arc(x + 9, y - 40, 3.6, 0, 7); g.fill(); }
+    g.beginPath(); g.ellipse(x, y - 29, 7, 1.5 + 3.5 * beat, 0, 0, 7); g.fill();                                               // singing mouth
+    g.strokeStyle = "#8a939b"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 54); g.lineTo(x, y - 64); g.stroke();
+    radGlow(g, x, y - 66, 10, "255,208,96", 0.5 + 0.4 * pulse); g.fillStyle = "#ffd060"; g.beginPath(); g.arc(x, y - 66, 3.5, 0, 7); g.fill();
+    notes(g, x + 48, y - 36, t, "#ffd060"); notes(g, x - 70, y - 28, t + 0.5, "#ff9ac8");
+    if (Math.floor(t * 1.2) % 2 === 0) bubble(g, x > 260 ? 96 : 424, 112, "LA LA LA!");
+  },
+});
+
+// ======================================================================
+//  Polish: small effects, undo, bench tips, start screen, live previews
+// ======================================================================
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const fx = [], confetti = [];
+function bornAt(c, delay = 0) { if (!calm.matches) c.st.born = performance.now() + delay; } // the part pops in
+function fxRing(x, y, col) { if (!calm.matches) fx.push({ k: "ring", x, y, t: 0, life: 0.45, col: col || K.accent }); }
+function fxBurst(x, y, cols, n = 12, speed = 120) {
+  if (calm.matches) return;
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = speed * (0.4 + Math.random() * 0.6); fx.push({ k: "dot", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, r: 2 + Math.random() * 3, t: 0, life: 0.45 + Math.random() * 0.4, col: pick(cols) }); }
+}
+function party() { // confetti over the bench
+  if (calm.matches) return;
+  const cols = ["c-spin", "c-temp", "c-light", "c-move", "c-signal", "c-sound"].map(k => K[k]);
+  for (let i = 0; i < 110; i++) confetti.push({ x: W * (0.2 + Math.random() * 0.6), y: H * 0.45, vx: (Math.random() - 0.5) * 560, vy: -260 - Math.random() * 420, w: 5 + Math.random() * 6, a: Math.random() * 6.283, va: (Math.random() - 0.5) * 16, t: 0, life: 1.7 + Math.random() * 0.9, col: pick(cols) });
+}
+function stepFx(dt) {
+  for (let i = fx.length - 1; i >= 0; i--) { const p = fx[i]; p.t += dt; if (p.k === "dot") { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; } if (p.t >= p.life) fx.splice(i, 1); }
+  for (let i = confetti.length - 1; i >= 0; i--) { const p = confetti[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 760 * dt; p.vx *= 1 - 1.2 * dt; p.a += p.va * dt; if (p.t >= p.life || p.y > H + 20) confetti.splice(i, 1); }
+}
+function drawFx(g) { // in bench coordinates
+  for (const p of fx) {
+    const a = Math.max(0, 1 - p.t / p.life); g.globalAlpha = a;
+    if (p.k === "ring") { g.strokeStyle = p.col; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 8 + (1 - a) * 24, 0, 7); g.stroke(); }
+    else { g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, p.r * (0.5 + a * 0.5), 0, 7); g.fill(); }
+  }
+  g.globalAlpha = 1;
+}
+function drawConfetti(g) { // in screen coordinates
+  for (const p of confetti) { g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.globalAlpha = Math.max(0, Math.min(1, (p.life - p.t) * 3)); g.fillStyle = p.col; g.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); g.restore(); }
+}
+
+// ---------- Undo and redo for your own bench ----------
+const hist = { undo: [], redo: [], cur: null, at: 0 };
+const histKey = () => { const d = serialize(); return JSON.stringify({ verts: d.verts, comps: d.comps }); };
+function histNote() { // called on every save; quick changes in a row (dragging a slider) count as one step
+  if (drag) return;
+  const s = histKey();
+  if (hist.cur === null) { hist.cur = s; return; }
+  if (s === hist.cur) return;
+  const now = performance.now();
+  if (now - hist.at > 600) { hist.undo.push(hist.cur); if (hist.undo.length > 60) hist.undo.shift(); }
+  hist.at = now; hist.cur = s; hist.redo.length = 0; syncHist();
+}
+function histGo(from, to) {
+  if (game.active || !from.length) return;
+  to.push(hist.cur); hist.cur = from.pop();
+  const d = JSON.parse(hist.cur); d.temp = room.temp; d.lights = room.lights; d.nextId = nextId;
+  restore(d); hist.at = 0; syncHist(); save();
+}
+const undo = () => histGo(hist.undo, hist.redo), redo = () => histGo(hist.redo, hist.undo);
+function syncHist() {
+  document.getElementById("z-undo").disabled = !!game.active || !hist.undo.length;
+  document.getElementById("z-redo").disabled = !!game.active || !hist.redo.length;
+}
+document.getElementById("z-undo").onclick = undo;
+document.getElementById("z-redo").onclick = redo;
+
+// ---------- Bench tips: one short hint about what to try next ----------
+let tipsOff = false;
+function benchTip() {
+  if (game.active || tipsOff) return "";
+  if (!comps.length) return "Drag a part from the drawer onto the mat, or tap it to drop it in the middle.";
+  if (!comps.some(c => c.type === "battery")) return "Every circuit needs a battery to push the current round. Find one under Wiring.";
+  const loose = Object.keys(verts).filter(id => degree(id) === 1).length;
+  if (loose) return `${loose} loose end${loose > 1 ? "s" : ""} (dotted circle${loose > 1 ? "s" : ""}). Drag a loose end onto another end to join them.`;
+  if (comps.some(c => c.st.status === "over")) return "A part has too much power and will burn out. Tap it to see why.";
+  if (comps.some(c => c.type === "switch" && !c.p.closed)) return "A switch is open, so its loop is off. Tap the switch to close it.";
+  if (comps.some(c => c.st.status === "weak")) return "A part is low on power. Tap it to find out why.";
+  return ui.sel ? "" : "Everything is connected. Tap any part to see its voltage, or change it.";
+}
+document.getElementById("tip-x").onclick = () => { tipsOff = true; document.getElementById("tip").hidden = true; };
+
+// ---------- Start screen ----------
+const homeEl = document.getElementById("home");
+const HOME_SCENES = ["ferris", "firetruck", "robot", "car", "icecream", "lighthouse"];
+const homeArt = { tinker: null, bulb: null };
+function drawThumb(cvs, id, t) { // a finished-build clip drawn small, without its labels
+  const g = cvs.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cvs.width, cvs.height);
+  g.scale(cvs.width / 520, cvs.width / 520);
+  g.fillStyle = id === "car" ? (K.dark ? "#1d2f3d" : "#cfe9f7") : K.panel; g.fillRect(0, 0, 520, 146);
+  if (id === "car") { g.fillStyle = "#ffd75a"; g.beginPath(); g.arc(462, 34, 15, 0, 7); g.fill(); g.fillStyle = K.dark ? "#2f4a3c" : "#a9d3a0"; g.beginPath(); g.ellipse(130, 84, 170, 30, 0, Math.PI, 0); g.ellipse(410, 84, 150, 22, 0, Math.PI, 0); g.fill(); }
+  THUMB = true; g.save();
+  try { if (id === "car") drawCar(g, t, 520, 146); else { g.translate(0, -24); SCENES[id](g, t); } } finally { g.restore(); THUMB = false; }
+}
+function drawHomeArt(cvs, kind, now, dt) {
+  const t = now / 1000;
+  if (kind === "build") { drawThumb(cvs, HOME_SCENES[Math.floor(t / CLIP_LEN) % HOME_SCENES.length], t % CLIP_LEN); return; }
+  const g = cvs.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 520, 146); g.fillStyle = K.mat; g.fillRect(0, 0, 520, 146);
+  if (kind === "tinker") {
+    const ps = homeArt.tinker || (homeArt.tinker = [fakePart("fan"), fakePart("bulb"), fakePart("bell")]);
+    ps.forEach(p => simFake(p, 9, dt));
+    const pos = drawRig(g, 86, 4, 350, 136, "parallel", ps, "9 V");
+    ps.forEach((p, i) => drawFake(g, p, pos[i][0], pos[i][1], 0.62));
+  } else if (kind === "invent") { // functions circling a bright idea
+    const b = homeArt.bulb || (homeArt.bulb = fakePart("bulb"));
+    simFake(b, 9 * (1 + 0.18 * Math.sin(t * 3)), dt); drawFake(g, b, 260, 80, 0.95);
+    g.font = sceneFont(700, 12); g.textAlign = "center"; g.textBaseline = "middle";
+    LAB_ORDER.forEach((f, i) => {
+      const a = t * 0.7 + i * Math.PI * 2 / LAB_ORDER.length, x = 260 + Math.cos(a) * 170, y = 74 + Math.sin(a) * 46, w = g.measureText(LAB_FN[f].name).width + 18;
+      rr(g, x - w / 2, y - 11, w, 22, 11); g.fillStyle = K["c-" + f]; g.fill(); g.fillStyle = K.dark ? "#10201c" : "#fff"; g.fillText(LAB_FN[f].name, x, y + 0.5);
+    });
+  } else { // play: the voltage dial with its needle
+    const X = v => 70 + 380 * v / 36, v = 18 + 16 * Math.sin(t * 1.7), ok = v >= 5.85 && v <= 11.7;
+    rr(g, 70, 76, 380, 26, 7); g.fillStyle = "rgba(215,147,15,0.4)"; g.fill();
+    g.fillStyle = "rgba(44,138,75,0.8)"; g.fillRect(X(5.85), 76, X(11.7) - X(5.85), 26);
+    g.fillStyle = "rgba(194,54,43,0.6)"; g.fillRect(X(11.7), 76, X(36) - X(11.7), 26);
+    g.fillStyle = K.muted; g.font = mono(11); g.textAlign = "center"; g.textBaseline = "top"; for (let k = 0; k <= 36; k += 9) g.fillText(k + " V", X(k), 108);
+    g.fillStyle = K.ink; g.fillRect(X(v) - 1.5, 76, 3, 26); g.beginPath(); g.moveTo(X(v), 74); g.lineTo(X(v) - 8, 60); g.lineTo(X(v) + 8, 60); g.fill();
+    g.font = "700 20px " + getComputedStyle(document.documentElement).getPropertyValue("--f-display"); g.textBaseline = "middle";
+    g.fillStyle = ok ? K.ok : K.muted; g.fillText(ok ? "Just right!" : v < 5.85 ? "Too weak…" : "Too much!", 260, 36);
+    g.fillStyle = K.danger; g.font = "18px sans-serif"; g.fillText("♥ ♥ ♥", 440, 36);
+  }
+}
+function openHome() {
+  closeGame(); closeLab(); modalEl.hidden = true; homeEl.hidden = false;
+  homeEl.querySelectorAll("canvas").forEach(c => drawHomeArt(c, c.dataset.art, 3400, 0.5));
+}
+function closeHome() { homeEl.hidden = true; try { localStorage.setItem("circuit-workbench-welcomed", "1"); } catch (e) {} }
+function firstVisit() { let seen = false; try { seen = !!localStorage.getItem("circuit-workbench-welcomed"); } catch (e) {} if (!seen) openHome(); }
+homeEl.querySelectorAll(".hcard").forEach(b => b.onclick = () => {
+  closeHome(); const k = b.dataset.go;
+  if (k === "build") openHub("chal"); else if (k === "invent") openLab(); else if (k === "play") openHub("games");
+});
+document.getElementById("home-x").onclick = closeHome;
+homeEl.addEventListener("pointerdown", e => { if (e.target === homeEl) closeHome(); });
+const brandEl = document.getElementById("b-home");
+brandEl.onclick = openHome;
+brandEl.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openHome(); } });
+
+// ---------- Things that move while you look at them: part previews, start-screen art, build thumbnails ----------
+let pvLive = new Set(), animN = 0;
+const pvType = c => c.dataset.type || c.parentNode.dataset.type;
+function uiAnim(now, dt) {
+  if (calm.matches) return;
+  animN++;
+  const live = new Set(document.querySelectorAll((labEl.hidden ? "" : "#lab-pvs canvas, ") + ".tile:hover canvas, .tile:focus-visible canvas"));
+  for (const c of live) {
+    const type = pvType(c); if (!type) continue;
+    if (!c._fake || c._fake.type !== type) c._fake = fakePart(type);
+    simFake(c._fake, 9, dt);
+    if (type === "switch") c._fake.p.closed = Math.sin(c._fake.st.t * 2.5) > -0.2;
+    drawPreview(c, type, c._fake);
+  }
+  for (const c of pvLive) if (!live.has(c) && c.isConnected && pvType(c)) drawPreview(c, pvType(c)); // back to the still picture
+  pvLive = live;
+  if (!homeEl.hidden) homeEl.querySelectorAll("canvas").forEach(c => drawHomeArt(c, c.dataset.art, now, dt));
+  if (!modalEl.hidden && hubTab === "chal" && animN % 2 === 0) {
+    const vh = window.innerHeight;
+    modalEl.querySelectorAll(".thumb").forEach(c => { const r = c.getBoundingClientRect(); if (r.bottom > 0 && r.top < vh) drawThumb(c, c.dataset.scene, (now / 1000 + (+c.dataset.off) * 0.9) % CLIP_LEN); });
+  }
+}
+// rolling the dice: the function buttons flicker before the new mix lands
+function labRoll(done) {
+  if (calm.matches) { done(); return; }
+  if (lab.rolling) return; lab.rolling = true;
+  const btns = [...labEl.querySelectorAll(".fnb")]; let n = 0;
+  const iv = setInterval(() => {
+    btns.forEach(b => b.classList.remove("roll"));
+    if (n++ >= 7) { clearInterval(iv); lab.rolling = false; done(); return; }
+    pick(btns).classList.add("roll"); playNotes([480 + n * 70], "square", 0.04, 0.03);
+  }, 70);
+}
 
 // ======================================================================
 //  Boot
 // ======================================================================
 readColors(); resize(); buildTiles();
 if (!load()) loadExample("workshop"); else fit();
+histNote(); firstVisit();
 let last = performance.now(), uiTick = 0, saveTick = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (cv.width !== Math.round(W * DPR)) resize();
-  if (dt > 0) step(dt); render();
+  if (dt > 0) { step(dt); stepFx(dt); }
+  render(); uiAnim(now, dt);
   uiTick += dt; if (uiTick > 0.12) { uiTick = 0; refreshInspector(); refreshRoom(); updateGoal(); }
   saveTick += dt; if (saveTick > 3) { saveTick = 0; save(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 document.fonts && document.fonts.ready.then(() => drawTiles());
-window.__wb = { openLab, closeLab, buildIdea, lab, IDEAS, openGame, closeGame, startRush, FIXES, chooseFix, pickDevice, openHub, comps: () => comps, verts: () => verts, room, solve, loadExample, step, startChallenge, game, stats, addComp, addVert, ui };
+window.__wb = { SCENES, CHALLENGES, undo, redo, hist, party, drawThumb, openHome, closeHome, openLab, closeLab, buildIdea, lab, IDEAS, openGame, closeGame, startRush, FIXES, chooseFix, pickDevice, openHub, comps: () => comps, verts: () => verts, room, solve, loadExample, step, startChallenge, game, stats, addComp, addVert, ui };
 })();
 </script>
 </body>
