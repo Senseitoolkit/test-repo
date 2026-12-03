@@ -3126,7 +3126,8 @@ function drawRig(g, x0, y0, w, h, mode, parts, label) {
   const pos = [];
   if (mode === "parallel") {
     const n = parts.length, gap = (right - bx - 30) / n;
-    wireLine(g, [[bx, top], [right, top]]); wireLine(g, [[bx, bot], [right, bot]]);
+    const end = bx + 30 + gap * (n - 0.5); // the battery's wire joins both rails, and the rails stop at the last branch
+    wireLine(g, [[end, top], [bx, top], [bx, bot], [end, bot]]);
     for (let i = 0; i < n; i++) { const x = bx + 30 + gap * (i + 0.5); wireLine(g, [[x, top], [x, bot]]); pos.push([x, (top + bot) / 2]); }
   } else {
     wireLine(g, [[bx, top], [right, top], [right, bot], [bx, bot], [bx, top]]);
@@ -5081,6 +5082,7 @@ const ICON = {
   fan: (A, x, y, s) => { for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.6; A.ring(x + Math.cos(a) * 12 * s, y + Math.sin(a) * 12 * s, 11 * s, "#333", "#888", 2.5, 7 * s); } A.dot(x, y, 4 * s, "#444"); },
   heater: (A, x, y, s) => { A.box(x - 22 * s, y - 13 * s, 44 * s, 26 * s, "#a31a12", "#ffd9d2", 3); A.zig(x - 16 * s, y - 6 * s, 32 * s, 12 * s, 6, "#e2483c", 3.5); },
   piston: (A, x, y, s) => { A.line([[x + 12 * s, y], [x + 30 * s, y]], "#777", 5); A.box(x - 16 * s, y - 10 * s, 30 * s, 20 * s, "#444", "#bbb", 3); },
+  signal: (A, x, y, s) => { A.line([[x, y + 15 * s], [x, y - 9 * s]], "#444", 4); A.line([[x - 9 * s, y + 15 * s], [x, y - 1 * s], [x + 9 * s, y + 15 * s]], "#444", 3); A.dot(x, y - 13 * s, 4 * s, "#6d4cb0"); A.arcs(x + 3, y - 13 * s, "#6d4cb0", 1, 2); },
   bell: (A, x, y, s) => { A.shape([[x - 15 * s, y + 10 * s], [x, y - 17 * s], [x + 15 * s, y + 10 * s]], "#b8850c", "#ffd75a", 3); A.dot(x, y + 15 * s, 4 * s, "#b8850c"); },
 };
 // The main drawings, each on a 480 x 340 patch. The same drawing is shown smaller as the outside view.
@@ -5133,6 +5135,14 @@ const ART = {
     A.ring(92, 96, 28, "#222", "#f6cfa0", 3.5, 21); for (const dx of [-16, -6, 4, 14]) A.line([[92 + dx, 114], [90 + dx, 136]], "#222", 4);
     A.shape([[150, 122], [166, 98], [176, 124], [166, 134]], "#b8850c", "#ffe066", 3.5);
   },
+  wakeup(A) { // Dad's big watch and the child's small one, talking by radio
+    A.box(106, 78, 48, 186, "#1f5fa8", "#5aa9e6"); A.ring(130, 164, 56, "#222", "#f4f4f0", 5); A.box(184, 156, 10, 16, "#222", "#999", 3);
+    A.text("WAKE UP,", 130, 152, 22, "#d63b2f"); A.text("DAD!", 130, 180, 28, "#d63b2f"); ICON.speaker(A, 130, 240, 0.8);
+    A.arcs(190, 128, "#b8346f", 1, 3); A.text("Zzz", 50, 96, 34, "#6d4cb0", -0.25);
+    A.box(364, 124, 36, 136, "#b8346f", "#f7a8c4"); A.ring(382, 190, 36, "#222", "#f4f4f0", 5); A.face(382, 190, 15, true);
+    A.arcs(338, 190, "#6d4cb0", -1, 3); A.arcs(232, 196, "#6d4cb0", 1, 2);
+    A.line([[226, 66], [336, 66]], "#d63b2f", 3.5); A.arrow(300, 66, 340, 66, "#d63b2f"); A.arrow(262, 66, 222, 66, "#d63b2f"); A.text("too far apart!", 282, 36, 28, "#d63b2f");
+  },
   umbrella(A) {
     const top = []; for (let i = 0; i <= 12; i++) { const a = Math.PI + i / 12 * Math.PI; top.push([240 + Math.cos(a) * 170, 192 + Math.sin(a) * 150]); }
     for (let k = 3; k >= 0; k--) top.push([70 + k * 85 + 42, 172], [70 + k * 85, 192]);
@@ -5172,6 +5182,10 @@ const POSTERS = [
   { id: "umbrella", title: "Light-Up Umbrella", sub: "See me in the rain!", by: "Sora", goal: [11, "Safe towns"], paper: "#ffb7c9", accent: "#5a3db8", badge: "#e67700", body: "#f1d3ec",
     problem: "Drivers can't see walkers on rainy nights.", steps: ["Switch it on when it gets dark.", "Light glows on the umbrella."], purpose: "To help walkers stay safe.", conclusion: "My invention helps people get home safely!",
     control: "switch", outs: [["light", "Lights"]], labels: [["Lights", 60, 252, 74, 214], ["Battery", 366, 226, 256, 244]], fns: { light: ["glows on the umbrella", "led", "amber"] } },
+  { id: "wakeup", title: "Wake-Up Watch", sub: "Wake up, Dad!", by: "Kai", goal: [3, "Good health"], paper: "#bdeed0", accent: "#1f5fd0", badge: "#2f9e44", body: "#dbe9f7",
+    problem: "Dad falls asleep and I can wander too far away.", steps: ["Signal links my watch to Dad's watch.", "Sensor notices when we are too far apart.", "Sound says: Wake up, Dad!"], purpose: "To help children stay close and safe.", conclusion: "My invention helps families stay together!",
+    control: "sensor", outs: [["signal", "Radio"], ["speaker", "Speaker"]], labels: [["Dad's watch", 60, 300, 112, 262], ["My watch", 400, 92, 384, 122], ["Speaker", 250, 296, 146, 244]],
+    fns: { sense: "notices the watches are too far apart", signal: ["tells Dad's watch", "tx"], sound: ["says wake up, Dad", "speaker"] } },
 ];
 const posterFns = P => { const o = {}; Object.entries(P.fns).forEach(([f, v]) => { o[f] = typeof v === "string" ? { part: null, text: v } : { text: v[0], part: v[1], color: v[2] }; }); return o; };
 const posterAlt = P => `Poster: ${P.title}. The problem: ${P.problem} How it works: ${P.steps.join(" ")} My purpose: ${P.purpose} Conclusion: ${P.conclusion}`;
@@ -5241,7 +5255,7 @@ function renderShow() {
   showEl.querySelectorAll("[data-stab]").forEach(b => b.setAttribute("aria-selected", b.dataset.stab === show.tab));
   const body = document.getElementById("show-body");
   if (show.tab === "progress") { renderProgress(body); return; }
-  body.innerHTML = `<p class="lnote gal-note">Eight finished posters by Grade 2 inventors. Tap one to see it big and watch the invention work. Then make your own poster on paper.</p>
+  body.innerHTML = `<p class="lnote gal-note">${["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][POSTERS.length] || POSTERS.length} finished posters by Grade 2 inventors. Tap one to see it big and watch the invention work. Then make your own poster on paper.</p>
     <div class="pgrid">${POSTERS.map((P, i) => `<article class="pcard" tabindex="0" role="button" data-p="${i}" aria-label="${P.title}, a poster by ${P.by}. Open it.">
       <canvas width="800" height="600" data-poster="${i}" aria-hidden="true"></canvas>
       <div class="pcap"><span><b>${P.title}</b><small>by ${P.by}</small></span><div class="chips">${LAB_ORDER.filter(f => P.fns[f]).map(fnChip).join("")}</div>${seenPosters.has(P.id) ? `<i class="seen" title="You have looked at this one">✓</i>` : ""}</div></article>`).join("")}</div>`;
@@ -5279,6 +5293,8 @@ function drawPresent(dt) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.fillStyle = K.mat; g.fillRect(0, 0, w, h);
   show.fakes.forEach(p => simFake(p, show.live ? 9 : 0, dt));
   const pos = drawRig(g, 10, 16, w - 20, h - 60, "parallel", show.fakes, "9 V"), sc = Math.min(0.8, (w - 110) / Math.max(1, outs.length) / 105);
+  const sx = (68 + pos[0][0]) / 2; g.fillStyle = K.mat; g.fillRect(sx - 23, 23, 46, 14); g.save(); g.translate(sx, 30); INLINE.switch(g, { p: { closed: show.live } }); g.restore();
+  g.font = sceneFont(700, 12); g.fillStyle = K.muted; g.textAlign = "center"; g.textBaseline = "top"; g.fillText(fns.sense ? "Sensor" : "Switch", sx, 46);
   show.fakes.forEach((p, i) => {
     const [x, y] = pos[i];
     if (p.type === "led") { g.save(); g.translate(x, y); g.scale(sc * 1.8, sc * 1.8); g.rotate(Math.PI / 2); if (p.st.glow > 0.02) radGlow(g, 0, 0, 30, hexRgb(LED_COLORS[p.p.color][0]), 0.8); INLINE.led(g, p); g.restore(); }
