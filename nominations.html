@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Nominations</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a sticky name bar over a five-band "sticker sheet" of ideas (one colour per guide
+   category, A to E); finished nominations stack as award cards in a side column. */
+:root {
+  --paper: #f1f5f3;
+  --surface: #ffffff;
+  --ink: #14231e;
+  --muted: #586861;
+  --line: #d3dcd7;
+  --accent: #0e5e4e;
+  --accent-ink: #ffffff;
+  --warn: #a4480a;
+
+  --a-bg: #fde7ec; --a-fg: #8a1a3b; --a-edge: #f2b3c2;
+  --b-bg: #fcefd0; --b-fg: #734500; --b-edge: #ecce86;
+  --m-bg: #e1edfc; --m-fg: #144684; --m-edge: #adcbf1;
+  --d-bg: #ddf2e3; --d-fg: #19552d; --d-edge: #a6d7b4;
+  --e-bg: #ebe5fb; --e-fg: #47278e; --e-edge: #c9baef;
+  --f-bg: #d5eff4; --f-fg: #0a5266; --f-edge: #9fd3de;
+  --g-bg: #e6e9ee; --g-fg: #2e3a4a; --g-edge: #bcc4cf;
+
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", "Segoe UI", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", Verdana, sans-serif;
+  --radius: 12px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #111916; --surface: #1a2521; --ink: #e7efeb; --muted: #9bada5; --line: #2d3c36;
+    --accent: #62d2b6; --accent-ink: #05211a; --warn: #f2a65e;
+    --a-bg: #3a1b26; --a-fg: #ffc4d1; --a-edge: #6b2e42;
+    --b-bg: #35280e; --b-fg: #f6d68d; --b-edge: #604a1b;
+    --m-bg: #152943; --m-fg: #b7d5ff; --m-edge: #2a4a76;
+    --d-bg: #163222; --d-fg: #aae4bc; --d-edge: #2a5b3c;
+    --e-bg: #292046; --e-fg: #d3c5ff; --e-edge: #48397b;
+  --f-bg: #0f303a; --f-fg: #a6e3f0; --f-edge: #1f5565;
+  --g-bg: #262d36; --g-fg: #ccd5e0; --g-edge: #434d5a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #111916; --surface: #1a2521; --ink: #e7efeb; --muted: #9bada5; --line: #2d3c36;
+  --accent: #62d2b6; --accent-ink: #05211a; --warn: #f2a65e;
+  --a-bg: #3a1b26; --a-fg: #ffc4d1; --a-edge: #6b2e42;
+  --b-bg: #35280e; --b-fg: #f6d68d; --b-edge: #604a1b;
+  --m-bg: #152943; --m-fg: #b7d5ff; --m-edge: #2a4a76;
+  --d-bg: #163222; --d-fg: #aae4bc; --d-edge: #2a5b3c;
+  --e-bg: #292046; --e-fg: #d3c5ff; --e-edge: #48397b;
+  --f-bg: #0f303a; --f-fg: #a6e3f0; --f-edge: #1f5565;
+  --g-bg: #262d36; --g-fg: #ccd5e0; --g-edge: #434d5a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.page { max-width: 1400px; margin: 0 auto; padding: 20px 20px 96px; display: grid; gap: 16px; }
+
+/* Header */
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+.top h1 {
+  margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(28px, 4vw, 40px);
+  line-height: 1; letter-spacing: -0.02em; text-wrap: balance;
+}
+.top p { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+.settings { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.field { display: grid; gap: 4px; }
+.field > span, .seg legend { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0; }
+select {
+  height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface);
+}
+.seg { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
+.seg-row { display: flex; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 3px; gap: 3px; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg label span { display: block; padding: 6px 12px; border-radius: 7px; font-size: 14px; white-space: nowrap; }
+.seg input:checked + span { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.seg input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Body layout */
+.layout { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 1080px) { .layout { grid-template-columns: minmax(0, 1fr) 400px; } }
+.main { display: grid; gap: 14px; min-width: 0; }
+
+/* Name bar */
+.compose {
+  position: sticky; top: 0; z-index: 5; background: var(--paper);
+  padding: 10px 0 12px; border-bottom: 2px solid var(--ink);
+  display: grid; gap: 8px;
+}
+.compose-row { display: grid; gap: 10px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+@media (max-width: 620px) { .compose-row { grid-template-columns: 1fr; } }
+.compose label { display: grid; gap: 4px; }
+.compose label > span { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.compose label > span em { font-style: normal; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.compose input {
+  width: 100%; height: 52px; padding: 0 14px; border-radius: var(--radius);
+  border: 2px solid var(--line); background: var(--surface);
+}
+#name { font-family: var(--font-display); font-weight: 700; font-size: 24px; border-color: var(--ink); }
+#name::placeholder { font-weight: 500; color: var(--muted); opacity: 0.8; }
+.compose input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+#name.need { border-color: var(--warn); animation: nudge 0.3s; }
+@keyframes nudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; min-height: 0; }
+.suggest:empty { display: none; }
+.suggest button {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px;
+  font-weight: 700; min-height: 36px;
+}
+.suggest button small { font-weight: 400; color: var(--muted); margin-left: 6px; font-size: 12px; }
+.suggest button:hover { border-color: var(--accent); }
+.status { font-size: 14px; color: var(--muted); min-height: 20px; }
+.status.warn { color: var(--warn); font-weight: 700; }
+
+[hidden] { display: none !important; }
+.find input {
+  width: 100%; height: 44px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface);
+}
+.find input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.find-none { margin: 0; color: var(--muted); }
+
+/* Idea board */
+.board { display: grid; gap: 10px; }
+.cat {
+  --c-bg: var(--surface); --c-fg: var(--ink); --c-edge: var(--line);
+  display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 12px;
+  background: var(--surface); border: 1px solid var(--line); border-left: 8px solid var(--c-fg);
+  border-radius: var(--radius); padding: 12px 14px 12px 12px;
+}
+.cat[data-cat="A"] { --c-bg: var(--a-bg); --c-fg: var(--a-fg); --c-edge: var(--a-edge); }
+.cat[data-cat="B"] { --c-bg: var(--b-bg); --c-fg: var(--b-fg); --c-edge: var(--b-edge); }
+.cat[data-cat="C"] { --c-bg: var(--m-bg); --c-fg: var(--m-fg); --c-edge: var(--m-edge); }
+.cat[data-cat="D"] { --c-bg: var(--d-bg); --c-fg: var(--d-fg); --c-edge: var(--d-edge); }
+.cat[data-cat="E"] { --c-bg: var(--e-bg); --c-fg: var(--e-fg); --c-edge: var(--e-edge); }
+.cat[data-cat="F"] { --c-bg: var(--f-bg); --c-fg: var(--f-fg); --c-edge: var(--f-edge); }
+.cat[data-cat="G"] { --c-bg: var(--g-bg); --c-fg: var(--g-fg); --c-edge: var(--g-edge); }
+.cat[data-cat="S"] { border-left-color: var(--muted); }
+@media (max-width: 760px) { .cat { grid-template-columns: 1fr; gap: 8px; } }
+.cat-head { display: flex; gap: 10px; align-items: baseline; }
+@media (min-width: 761px) { .cat-head { flex-direction: column; gap: 0; } }
+.cat-letter { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1; color: var(--c-fg); }
+.cat[data-cat="S"] .cat-letter { color: var(--muted); font-size: 22px; }
+.cat h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 17px; line-height: 1.15; text-wrap: balance; }
+.cat-note { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
+.idea {
+  min-height: 44px; padding: 9px 14px; border-radius: 10px; text-align: left;
+  background: var(--c-bg); color: var(--c-fg); border: 1px solid var(--c-edge);
+  font-weight: 700; font-size: 15px; line-height: 1.2;
+  transition: transform 0.08s, box-shadow 0.12s;
+}
+.idea:hover { box-shadow: 0 0 0 2px var(--c-fg); }
+.idea:active, .idea.hit { transform: scale(0.96); background: var(--c-fg); color: var(--surface); }
+.cat[data-cat="S"] .idea { font-weight: 400; border-style: dashed; }
+
+/* Nominations column */
+.side { display: grid; gap: 12px; min-width: 0; }
+@media (min-width: 1080px) { .side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; padding-right: 2px; } }
+.side-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.side-head h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 22px; }
+.side-head h2 span { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; }
+.side-actions { display: flex; gap: 8px; }
+.btn {
+  min-height: 38px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; font-size: 14px;
+}
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--muted); font-weight: 400; }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+.list { display: grid; gap: 12px; }
+.card {
+  --c-bg: var(--surface); --c-fg: var(--muted); --c-edge: var(--line);
+  background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--c-fg);
+  border-radius: var(--radius); padding: 12px; display: grid; gap: 8px;
+}
+.card[data-cat="A"] { --c-fg: var(--a-fg); --c-bg: var(--a-bg); }
+.card[data-cat="B"] { --c-fg: var(--b-fg); --c-bg: var(--b-bg); }
+.card[data-cat="C"] { --c-fg: var(--m-fg); --c-bg: var(--m-bg); }
+.card[data-cat="D"] { --c-fg: var(--d-fg); --c-bg: var(--d-bg); }
+.card[data-cat="E"] { --c-fg: var(--e-fg); --c-bg: var(--e-bg); }
+.card[data-cat="F"] { --c-fg: var(--f-fg); --c-bg: var(--f-bg); }
+.card[data-cat="G"] { --c-fg: var(--g-fg); --c-bg: var(--g-bg); }
+.card.fresh { animation: land 0.45s ease-out; }
+@keyframes land { from { transform: translateY(-8px); box-shadow: 0 0 0 4px var(--c-bg); } to { transform: none; box-shadow: 0 0 0 0 transparent; } }
+.card-top { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.card-name {
+  flex: 1 1 120px; min-width: 0; height: 36px; padding: 0 8px; margin-left: -8px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; font-family: var(--font-display); font-weight: 700; font-size: 20px;
+}
+.card-attr { height: 36px; background: var(--c-bg); color: var(--c-fg); border-color: transparent; font-weight: 700; font-size: 14px; }
+.card-name:hover, .card-body:hover { border-color: var(--line); }
+.card-name:focus, .card-body:focus { outline: none; border-color: var(--accent); background: var(--paper); }
+.card-body {
+  width: 100%; resize: none; overflow: hidden; padding: 6px 8px; margin: 0 -8px; width: calc(100% + 16px);
+  border: 1px solid transparent; border-radius: 8px; background: transparent; line-height: 1.45; display: block;
+}
+.card-tip { margin: 0; font-size: 13px; color: var(--warn); }
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card-tag { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.card-btns { display: flex; gap: 6px; }
+.card.example { border-style: dashed; border-top-style: solid; opacity: 0.9; }
+.card.example .ex-flag {
+  justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--c-bg); color: var(--c-fg); padding: 2px 8px; border-radius: 6px;
+}
+.card.example p { margin: 0; }
+.card.example .ex-note { font-size: 13px; color: var(--muted); }
+
+details.rule { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+details.rule summary { font-weight: 700; cursor: pointer; }
+details.rule p, details.rule ol { margin: 8px 0 0; font-size: 14px; }
+details.rule ol { padding-left: 20px; }
+details.rule .bad { color: var(--warn); }
+
+.keep-note { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* Phone: name first, settings compact, slim sticky bar */
+@media (max-width: 620px) {
+  .page { padding: 14px 16px 96px; gap: 10px; }
+  .top p { display: none; }
+  .settings { gap: 8px; }
+  .settings .field > span, .settings .seg legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  select { height: 38px; }
+  .seg label span { padding: 5px 9px; }
+  .compose { padding: 8px 0 8px; gap: 6px; }
+  .compose-row { gap: 6px; }
+  .compose label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .compose input { height: 46px; }
+  #name { font-size: 21px; }
+  #detail { font-size: 15px; }
+  .status { font-size: 13px; }
+}
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 140%); z-index: 20;
+  background: var(--ink); color: var(--paper); border-radius: 14px; padding: 10px 10px 10px 16px;
+  display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100vw - 32px));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); transition: transform 0.2s ease-out; visibility: hidden;
+}
+.toast.show { transform: translate(-50%, 0); visibility: visible; }
+.toast-msg { min-width: 0; font-size: 15px; }
+.toast-msg b { font-family: var(--font-display); }
+.toast button { flex: none; border: 1px solid color-mix(in srgb, var(--paper) 40%, transparent); background: transparent; color: var(--paper); border-radius: 9px; padding: 6px 12px; font-weight: 700; min-height: 36px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div>
+      <h1>Quick Nominations</h1>
+      <p>Type a name, tap what you saw. The nomination is written and copied, ready to paste into the log.</p>
+    </div>
+    <div class="settings">
+      <label class="field" for="cls"><span>Class</span>
+        <select id="cls"><option value="">All classes</option></select>
+      </label>
+      <fieldset class="seg" id="award-set"><legend>For</legend>
+        <div class="seg-row">
+          <label><input type="radio" name="award" id="award-card" value="card" checked><span>Weekly card</span></label>
+          <label><input type="radio" name="award" id="award-vp" value="vp"><span>VP certificate</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="seg" id="len-set"><legend>Length</legend>
+        <div class="seg-row">
+          <label><input type="radio" name="len" id="len-full" value="full" checked><span>Full</span></label>
+          <label><input type="radio" name="len" id="len-short" value="short"><span>Short</span></label>
+        </div>
+      </fieldset>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <section class="compose" aria-label="Who and what happened">
+        <div class="compose-row">
+          <label for="name"><span>1. Student name</span>
+            <input id="name" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Student name" enterkeyhint="done">
+          </label>
+          <label for="detail"><span>What happened? <em>(optional, makes it specific)</em></span>
+            <input id="detail" type="text" autocomplete="off" placeholder="What happened? e.g. during the maths relay game" enterkeyhint="done">
+          </label>
+        </div>
+        <div class="suggest" id="suggest" aria-label="Matching names"></div>
+        <div class="status" id="status" role="status" aria-live="polite">2. Tap the idea that fits.</div>
+      </section>
+
+      <label class="find" for="find"><span class="sr">Find an idea</span>
+        <input id="find" type="search" autocomplete="off" placeholder="Find an idea, e.g. feedback, reading, new student, Caring">
+      </label>
+      <p class="find-none" id="find-none" hidden>No idea matches that word. Clear the box to see them all.</p>
+      <div class="board" id="board"></div>
+    </main>
+
+    <aside class="side" aria-label="Nominations">
+      <div class="side-head">
+        <h2>Nominations <span id="count"></span></h2>
+        <div class="side-actions">
+          <button class="btn primary" id="copy-all" type="button">Copy all</button>
+          <button class="btn quiet" id="clear-all" type="button">Clear</button>
+        </div>
+      </div>
+      <div class="list" id="list"></div>
+      <p class="keep-note">This list is kept in this browser only. Paste nominations into the log to keep them.</p>
+      <details class="rule" id="rule">
+        <summary>The golden rule: be specific</summary>
+        <p class="bad">Too general: "For being a great student and always working hard."</p>
+        <p>Better: "For showing perseverance by trying different strategies to solve a challenging maths problem instead of giving up."</p>
+        <ol>
+          <li>What did the student do?</li>
+          <li>What quality did they demonstrate?</li>
+          <li>Why was it worth recognising?</li>
+        </ol>
+        <p>Small, real moments of kindness, responsibility, courage, improvement and initiative count as much as academic achievement.</p>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span class="toast-msg" id="toast-msg"></span>
+  <button type="button" id="toast-undo">Undo</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Content from the nomination guide ---------- */
+  var ATTRS = ["Inquirer", "Knowledgeable", "Thinker", "Communicator", "Principled", "Open-minded", "Caring", "Risk-taker", "Balanced", "Reflective"];
+
+  var CATS = [
+    { k: "A", name: "Caring and community", ideas: [
+      ["Helping a friend without being asked", "Caring", "For showing kindness by helping a friend without being asked", "a classmate feel supported and showed everyone what caring looks like"],
+      ["Including someone in a game or activity", "Caring", "For being inclusive by inviting someone to join a game or activity", "a classmate feel welcome and part of the group"],
+      ["Showing empathy and kindness", "Caring", "For showing empathy by noticing how someone was feeling and responding with kindness", "a classmate feel understood and cared for"],
+      ["Sharing materials", "Caring", "For being generous by sharing their materials with others", "everyone take part and get on with their learning"],
+      ["Helping teachers or younger students", "Caring", "For being caring by giving their time to help teachers and younger students", "our school community run smoothly"],
+      ["Keeping the classroom or school tidy", "Principled", "For showing responsibility by helping to keep our classroom and school tidy", "keep our shared spaces pleasant for everyone"],
+      ["Being a positive role model", "Principled", "For being a positive role model by consistently making good choices", "set a high standard for the whole class"],
+      ["Comforting someone who was upset", "Caring", "For showing compassion by staying with a friend who was upset and reassuring them", "a classmate feel safe and cared for"],
+      ["Welcoming a new student", "Caring", "For being welcoming by helping a new student settle in", "a new classmate feel at home in our class"],
+      ["Helping to clean up a spill or mess", "Caring", "For being caring by jumping in to help clean up without being asked", "a classmate out and got everyone back to learning quickly"],
+      ["Looking after shared books and equipment", "Principled", "For showing care for our community by looking after shared books and equipment", "keep our resources in good order for everyone"],
+      ["Letting others have a turn", "Caring", "For being fair and generous by giving up their turn so that someone else could have a go", "everyone feel included"],
+      ["Returning something lost", "Principled", "For showing honesty by handing in something they found so it could go back to its owner", "build trust across our school community"],
+      ["Using kind and encouraging words", "Caring", "For being encouraging by cheering classmates on with kind words", "others feel confident and keep trying"]
+    ]},
+    { k: "B", name: "Learning attitude and effort", ideas: [
+      ["Persevering with something difficult", "Risk-taker", "For showing perseverance by sticking with a difficult task instead of giving up", "them make real progress and showed others that effort pays off"],
+      ["Trying a new strategy", "Thinker", "For thinking flexibly by trying a new strategy when the first one did not work", "them find a way through the problem"],
+      ["Taking feedback and improving work", "Reflective", "For being reflective by taking feedback on board and using it to improve their work", "lift the quality of the finished piece"],
+      ["Showing enthusiasm and curiosity", "Inquirer", "For showing curiosity by approaching learning with enthusiasm and wanting to find out more", "bring energy to our lessons"],
+      ["Working independently", "Inquirer", "For showing independence by getting on with their work without needing reminders", "them make the most of their learning time"],
+      ["Taking pride in presentation", "Communicator", "For taking pride in their work by presenting it neatly and carefully", "make their thinking clear and easy to follow"],
+      ["Demonstrating excellent concentration", "Principled", "For showing excellent concentration by staying focused from start to finish", "them produce their best work and kept the room calm for others"],
+      ["Going above and beyond", "Inquirer", "For going above and beyond by taking on extra work or an extra challenge", "stretch their learning further"],
+      ["Catching up on missed work", "Principled", "For showing dedication by making sure missed work was completed", "them stay on track with their learning"],
+      ["Showing a growth mindset", "Reflective", "For showing a growth mindset by treating mistakes as a chance to learn", "them improve and encouraged others to keep going"],
+      ["Checking work carefully", "Reflective", "For showing attention to detail by checking their work carefully before handing it in", "them produce accurate, thorough work"],
+      ["Giving their best effort all week", "Principled", "For showing a great work ethic by giving their best effort in every lesson", "set the tone for the whole class"],
+      ["Using a checklist or success criteria", "Reflective", "For being a self-directed learner by using the checklist to make sure their work had everything it needed", "them produce thorough, complete work"],
+      ["Researching independently", "Inquirer", "For being an inquirer by choosing to research a topic further in their own time", "deepen their knowledge and brought new ideas to the class"]
+    ]},
+    { k: "C", name: "Communication and thinking", ideas: [
+      ["Sharing thoughtful ideas", "Communicator", "For being a thoughtful communicator by sharing well-considered ideas in class discussion", "deepen everyone's thinking"],
+      ["Asking interesting questions", "Inquirer", "For being an inquirer by asking interesting questions", "take our learning in new directions"],
+      ["Making connections to prior learning", "Knowledgeable", "For being knowledgeable by connecting new learning to what they already knew", "the class see how ideas link together"],
+      ["Explaining mathematical thinking", "Communicator", "For communicating clearly by explaining their mathematical thinking step by step", "classmates understand the strategy"],
+      ["Listening carefully to others", "Open-minded", "For being a respectful listener by giving others their full attention", "classmates feel heard and valued"],
+      ["Building on classmates' ideas", "Open-minded", "For being open-minded by listening to classmates' ideas and building on them", "move the discussion forward"],
+      ["Showing creativity and problem-solving", "Thinker", "For being a creative thinker by finding an original way to solve a problem", "show that there is more than one path to a solution"],
+      ["Sharing knowledge with the class", "Knowledgeable", "For being knowledgeable by sharing interesting facts and explaining them clearly", "the whole class learn something new"],
+      ["Using key vocabulary", "Communicator", "For being a precise communicator by using key vocabulary accurately", "make their explanations clear for everyone"],
+      ["Thinking critically", "Thinker", "For thinking critically by questioning an answer and checking whether it made sense", "the class reach a better understanding"],
+      ["Spotting an error", "Thinker", "For thinking critically by noticing an error and pointing it out politely", "everyone work from the right information"],
+      ["Considering another point of view", "Open-minded", "For being open-minded by considering a point of view different from their own", "the group reach a fairer, richer understanding"],
+      ["Giving kind, helpful feedback", "Communicator", "For being a thoughtful communicator by giving a classmate kind and helpful feedback", "a classmate improve their work"],
+      ["Speaking clearly and confidently", "Communicator", "For communicating confidently by speaking clearly so that everyone could hear and understand", "the audience follow and enjoy what was shared"]
+    ]},
+    { k: "D", name: "Responsibility and self-management", ideas: [
+      ["Being ready to learn", "Principled", "For showing responsibility by arriving prepared and ready to learn", "lessons begin smoothly for everyone"],
+      ["Managing time effectively", "Balanced", "For showing strong self-management by using their time wisely", "them finish tasks to a high standard"],
+      ["Completing tasks independently", "Principled", "For being responsible by seeing tasks through to the end on their own", "build their confidence as an independent learner"],
+      ["Following routines consistently", "Principled", "For being principled by following class routines consistently", "our classroom run calmly and set an example for others"],
+      ["Taking initiative", "Principled", "For showing initiative by noticing what needed doing and acting without being asked", "the whole class and showed real leadership"],
+      ["Making thoughtful choices", "Principled", "For being principled by making thoughtful, honest choices", "build trust with classmates and teachers"],
+      ["Recognising and correcting mistakes", "Reflective", "For being reflective by spotting their own mistakes and putting them right", "strengthen their understanding"],
+      ["Quick, quiet transitions", "Principled", "For showing self-management by getting ready quickly and quietly between activities", "the class make the most of learning time"],
+      ["Handing in homework on time", "Principled", "For showing responsibility by completing homework carefully and handing it in on time", "build strong learning habits"],
+      ["Staying organised", "Balanced", "For showing strong organisation by keeping their notebooks and belongings in order", "them find what they need and start work straight away"],
+      ["Listening the first time", "Principled", "For showing respect by listening carefully and following instructions the first time", "lessons run smoothly for everyone"],
+      ["Using free time wisely", "Balanced", "For making responsible choices by using their free time productively", "them get the most out of the school day"],
+      ["Doing a class job reliably", "Principled", "For being dependable by carrying out their class job carefully every day", "our classroom run smoothly"],
+      ["Staying calm and solving a problem", "Balanced", "For showing self-control by staying calm and solving a problem peacefully", "keep our classroom a safe and friendly place"]
+    ]},
+    { k: "E", name: "Courage and personal growth", ideas: [
+      ["Speaking in front of the class", "Risk-taker", "For showing courage by speaking in front of the class", "them grow in confidence and encouraged others to have a go"],
+      ["Trying something outside their comfort zone", "Risk-taker", "For being a risk-taker by trying something outside their comfort zone", "them discover what they are capable of"],
+      ["Becoming more confident", "Risk-taker", "For growing in confidence by taking a more active part in class", "their voice and ideas be heard"],
+      ["Asking for help when needed", "Communicator", "For showing self-awareness by asking for help when they needed it", "them keep moving forward with their learning"],
+      ["Taking on a new challenge", "Risk-taker", "For embracing challenge by choosing to take on something new and difficult", "stretch their learning"],
+      ["Showing improvement over time", "Reflective", "For showing great improvement by putting in steady effort over time", "them reach a goal they can be proud of"],
+      ["Reflecting on their own learning", "Reflective", "For being reflective by thinking carefully about their strengths and next steps", "them take charge of their own learning"],
+      ["Bouncing back from a setback", "Risk-taker", "For showing resilience by trying again after things did not go to plan", "them succeed in the end and showed others not to give up"],
+      ["Settling in to a new school", "Risk-taker", "For showing courage by settling in to a new school and joining in with confidence", "them become a valued member of our class"],
+      ["Sharing their own work with others", "Risk-taker", "For being brave by sharing their own work with others", "inspire classmates and showed pride in their learning"],
+      ["Setting and reaching a goal", "Reflective", "For showing determination by setting a goal and working steadily to reach it", "them see what focused effort can achieve"],
+      ["Joining in more often", "Risk-taker", "For showing courage by putting their hand up and joining in more often", "bring new ideas into our discussions"],
+      ["Choosing a harder book or task", "Risk-taker", "For challenging themselves by choosing something harder than they were used to", "them grow as a learner"],
+      ["Standing up for what is right", "Principled", "For showing integrity by doing the right thing even when it was not easy", "set an example of fairness for others"]
+    ]},
+    { k: "F", name: "Teamwork and leadership", ideas: [
+      ["Being a great team player", "Open-minded", "For being a great team player by cooperating and making sure everyone had a part to play", "the group work well together"],
+      ["Leading a group well", "Communicator", "For showing leadership by guiding their group calmly and keeping everyone on track", "the team finish the task successfully"],
+      ["Supporting a partner's learning", "Caring", "For being a supportive partner by patiently helping a classmate understand the task", "a classmate succeed with their learning"],
+      ["Compromising for the group", "Open-minded", "For being open-minded by compromising so that the group could move forward", "keep the teamwork fair and friendly"],
+      ["Encouraging teammates", "Caring", "For being a supportive teammate by encouraging others during a group activity", "keep the activity positive for everyone"],
+      ["Leading by quiet example", "Principled", "For showing quiet leadership by doing the right thing and gently reminding others", "the whole class stay on track"],
+      ["Sharing roles fairly", "Principled", "For being fair by making sure roles and turns were shared equally", "everyone in the group contribute"],
+      ["Helping to solve a disagreement", "Open-minded", "For being a peacemaker by helping friends talk through a disagreement", "restore friendships and keep our class kind"],
+      ["Representing the class or school", "Principled", "For being an excellent ambassador by representing our class with pride", "show what our school community stands for"],
+      ["Being a good sport", "Principled", "For showing good sportsmanship by playing fairly and respecting the result", "keep the game enjoyable for everyone"]
+    ]},
+    { k: "G", name: "Subject highlights", ideas: [
+      ["Reading aloud with expression", "Communicator", "For being a confident reader by reading aloud with fluency and expression", "bring the text to life for their listeners"],
+      ["Understanding a text deeply", "Thinker", "For being a thoughtful reader by answering comprehension questions with evidence from the text", "deepen their understanding of what they read"],
+      ["Writing with detail and imagination", "Communicator", "For being an expressive writer by using interesting details and vocabulary in their writing", "bring their ideas to life for the reader"],
+      ["Neat, careful handwriting", "Communicator", "For taking great care by forming their letters neatly and consistently", "make their writing a pleasure to read"],
+      ["Super spelling", "Knowledgeable", "For being a careful speller by learning their spelling words and using them correctly", "make their writing more accurate"],
+      ["Showing clear working in maths", "Thinker", "For being a careful mathematician by showing clear, thorough working when solving problems", "make their reasoning easy to follow"],
+      ["Sharing a maths strategy", "Thinker", "For being a mathematical thinker by sharing an efficient strategy with the class", "classmates see a new way to solve the problem"],
+      ["Contributing to our Unit of Inquiry", "Inquirer", "For being an inquirer by making thoughtful contributions to our Unit of Inquiry", "take the class's inquiry further"],
+      ["Bringing learning from home", "Inquirer", "For extending their learning by bringing in something from home to share with the class", "make our learning more meaningful"],
+      ["Shining in a specialist class", "Balanced", "For being a role model by showing focus and enthusiasm in a specialist class", "set a great example for the class"],
+      ["Creative, careful artwork", "Thinker", "For being creative by putting care and original ideas into their artwork", "them produce a piece they can be proud of"],
+      ["Growing as a language learner", "Communicator", "For being a determined language learner by using new words and phrases with growing confidence", "them communicate more clearly every day"]
+    ]}
+  ];
+
+  /* Sentence starters from section 4 of the guide: the teacher finishes these. */
+  var STARTERS = [
+    ["Helping someone", "Caring", "For kindly helping a classmate by"],
+    ["Working hard", "Risk-taker", "For showing perseverance when"],
+    ["Improving", "Reflective", "For responding positively to feedback and"],
+    ["Participating", "Communicator", "For confidently sharing"],
+    ["Being responsible", "Principled", "For independently taking responsibility for"],
+    ["Being creative", "Thinker", "For demonstrating creativity by"],
+    ["Thinking deeply", "Knowledgeable", "For making a thoughtful connection between"],
+    ["Showing initiative", "Principled", "For independently noticing a need and"],
+    ["Being inclusive", "Caring", "For making others feel welcome by"],
+    ["Making progress", "Reflective", "For showing great improvement in"]
+  ];
+
+  /* First names that appear in this year's Weekly Card Log, by class. Suggestions only. */
+  var ROSTER = {
+    G1A: "Aki,Emily,Eunsung,Evan,Hanzhi,Kairi,Kantaro,Kerianne,Kosei,Manato,Mayu,Mia,Roi,Rui,Sarah K,Sarah O,Seowoo,Sou,Xinyun,Youxi,Zen,Ziming",
+    G1B: "Coco,Emma,Ena,Hana,Haorui,Hiro,Isai,Jiayin,Kairi,Kenshin,Mei,Mihika,Mio,Natsumi,Noe,Pengpeng,Tensei,Timi,Yalun,Yiming,Yuito,Yumi,Zeki",
+    G2A: "Arlo,Chuning,Dylan,Erin,Ethan,Haruka,Ichika,Kaito,Lili,Luna,Manvi,Nicky,Oscar,Reika,Rieka,Sae,Sakuya,Sena,Shengyu,Shieri,Taiyo,Tomo,Tomohito,Yuina",
+    G2B: "Ayeesha,Cocoa,Daito,Emma,Huining,Karina,Kent,Leo,Louis,Ming,Mion,Noah,Rei,Sakura O,Sakura S,Shiyao,Sofia,Teddy,Xiyao,Yihang,Yura,Zafrul,Zen",
+    G3A: "Akira,Aria,Emma,Erica,Fusuke,Haru,Junyong,Kaylee,Kei,Keira,Luca,Mahilo,Miklos,Rei,Riyan,Rose,Ryo,Seijun,Shinichiro,Sion,Sophia,Takanosuke,Yixuan,Yoh,Yuri",
+    G3B: "Alen,Allison,Asa,Eita,Erina,Jiaxi,Joichi,Joie,Juno,Junqi,Kento,Keyu,Logan,Mayuri,Mingxi,Mingyuan,Mitsuki,Ririna,Roy,Sho,Shuhe,Sui,Tsubasa,Yibo,Yuko",
+    G4A: "Alisa,Emma,Eren,Eugene,Hana,Haru,Hiroyuki,Julianne,Junyu,Kako,Ken,Kiara,Kikka,Kiyotaka,Mio,Qingyan,Riona,Rulin,Seungyoo,Shun,Youxi,Yuri,Yusei,Ziyao",
+    G4B: "Aadhya,Aiki,Daiki,Elsa,Emma,Hidemasa,Jimmy,Kai,Kogetsu,Lui,Miaozhi,Naohito,Pradhya,Reina,Rikuka,Runxi,Sabr,Sebastian,Shino,Tsuyoshi,Xiaoyu,Yeming,Yoonie,Yunzhuo,Yuria",
+    G5A: "Akie,Akina,Aren,Arthur,Arya,Ayato,Bella,Grace,Ihana,Jiho,Kaho,Kenneth,Kenta,Kiichiro,Mikki,Rin,Ruining,Seara,Shoukichirou,Siyoon,Taiga,Vihaan,Yinxi,Yui,Yukimasa,Yuri",
+    G5B: "Airi,Alex,Amelia,Aya,Ayaka,Eita,Enzo,Futa,Hiyori,Itsuki,Jun,Keitaro,Kiyuki,Koki,Leo,Mashiro,Myra,Ran Ran,Riho,Sena,Tomotake,Youtao"
+  };
+  var CLASSES = Object.keys(ROSTER);
+  var PEOPLE = [];
+  CLASSES.forEach(function (c) {
+    ROSTER[c].split(",").forEach(function (n) { PEOPLE.push({ n: n, c: c }); });
+  });
+
+  var AWARD_LABEL = { card: "Weekly card", vp: "VP certificate" };
+  var IDEAS = {};
+  CATS.forEach(function (cat) {
+    cat.ideas.forEach(function (row, i) {
+      IDEAS[cat.k + (i + 1)] = { id: cat.k + (i + 1), cat: cat.k, label: row[0], attr: row[1], lead: row[2], impact: row[3] };
+    });
+  });
+  STARTERS.forEach(function (row, i) {
+    IDEAS["S" + (i + 1)] = { id: "S" + (i + 1), cat: "S", label: row[0], attr: row[1], lead: row[2], starter: true };
+  });
+
+  /* ---------- State ---------- */
+  var KEY = "quick-nominations.v1";
+  var state = { cls: "", award: "card", len: "full", entries: [] };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && typeof saved === "object") {
+      if (typeof saved.cls === "string" && (saved.cls === "" || ROSTER[saved.cls])) state.cls = saved.cls;
+      if (saved.award === "vp") state.award = "vp";
+      if (saved.len === "short") state.len = "short";
+      if (Array.isArray(saved.entries)) state.entries = saved.entries.filter(function (e) { return e && typeof e.body === "string"; });
+    }
+  } catch (err) { /* storage unavailable: the page still works for this visit */ }
+
+  var saveTimer = 0;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (err) { /* ignore */ }
+    }, 150);
+  }
+
+  /* ---------- Elements ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var nameEl = $("name"), detailEl = $("detail"), suggestEl = $("suggest"), statusEl = $("status");
+  var boardEl = $("board"), listEl = $("list"), countEl = $("count"), clsEl = $("cls");
+  var toastEl = $("toast"), toastMsg = $("toast-msg"), toastUndo = $("toast-undo");
+  var copyAllBtn = $("copy-all"), clearAllBtn = $("clear-all");
+  var pickedCls = "";
+  var freshId = null;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  /* ---------- Writing the nomination ---------- */
+  function cleanDetail(v) {
+    return String(v || "").trim().replace(/[.!\s]+$/, "");
+  }
+  function compose(idea, detail, len) {
+    var d = cleanDetail(detail);
+    if (idea.starter) return idea.lead + " " + (d ? d + "." : "");
+    var first = idea.lead + (d ? " " + d : "") + ".";
+    return len === "short" ? first : first + " This helped " + idea.impact + ".";
+  }
+  function fullText(e) {
+    return String(e.name).trim() + " – " + e.attr + ": " + String(e.body).trim();
+  }
+  var SEP = /,|&|\/|\sand\s/gi;
+  function splitLast(v) {
+    var cut = 0, m;
+    SEP.lastIndex = 0;
+    while ((m = SEP.exec(v))) cut = m.index + m[0].length;
+    return { head: v.slice(0, cut), tail: v.slice(cut) };
+  }
+  function inferClass(name) {
+    var first = name.split(SEP)[0].trim().toLowerCase();
+    var hits = PEOPLE.filter(function (p) { return p.n.toLowerCase() === first; });
+    return hits.length === 1 ? hits[0].c : "";
+  }
+
+  /* ---------- Clipboard ---------- */
+  function copyText(text) {
+    function legacy() {
+      try {
+        var ta = el("textarea");
+        ta.value = text; ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.top = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+      } catch (err) { return false; }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacy(); });
+      }
+    } catch (err) { /* fall through */ }
+    return Promise.resolve(legacy());
+  }
+
+  /* ---------- Toast ---------- */
+  var toastTimer = 0, undoFn = null;
+  function toast(name, msg, undo) {
+    toastMsg.textContent = "";
+    if (name) { toastMsg.appendChild(el("b", "", name)); toastMsg.appendChild(document.createTextNode(" ")); }
+    toastMsg.appendChild(document.createTextNode(msg));
+    undoFn = undo || null;
+    toastUndo.hidden = !undo;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 6000);
+  }
+  function hideToast() { toastEl.classList.remove("show"); undoFn = null; }
+  toastUndo.addEventListener("click", function () { if (undoFn) undoFn(); hideToast(); });
+
+  /* ---------- Idea board ---------- */
+  function buildBoard() {
+    CATS.forEach(function (cat) {
+      var sec = el("section", "cat"); sec.dataset.cat = cat.k;
+      var head = el("div", "cat-head");
+      head.appendChild(el("span", "cat-letter", cat.k));
+      head.appendChild(el("h2", "", cat.name));
+      var chips = el("div", "chips");
+      cat.ideas.forEach(function (row, i) {
+        var b = el("button", "idea", row[0]); b.type = "button"; b.dataset.id = cat.k + (i + 1);
+        chips.appendChild(b);
+      });
+      sec.appendChild(head); sec.appendChild(chips);
+      boardEl.appendChild(sec);
+    });
+    var sec = el("section", "cat"); sec.dataset.cat = "S";
+    var head = el("div", "cat-head");
+    var wrap = el("div");
+    wrap.appendChild(el("h2", "", "Finish it yourself"));
+    wrap.appendChild(el("p", "cat-note", "Starts the sentence, then you type the rest."));
+    head.appendChild(wrap);
+    var chips = el("div", "chips");
+    STARTERS.forEach(function (row, i) {
+      var b = el("button", "idea", row[2] + "…"); b.type = "button"; b.dataset.id = "S" + (i + 1);
+      chips.appendChild(b);
+    });
+    sec.appendChild(head); sec.appendChild(chips);
+    boardEl.appendChild(sec);
+  }
+
+  boardEl.addEventListener("click", function (ev) {
+    var b = ev.target.closest(".idea");
+    if (!b) return;
+    nominate(IDEAS[b.dataset.id], b);
+  });
+
+  var findEl = $("find"), findNone = $("find-none");
+  function applyFind() {
+    var q = findEl.value.trim().toLowerCase(), any = false;
+    boardEl.querySelectorAll(".cat").forEach(function (sec) {
+      var shown = 0;
+      sec.querySelectorAll(".idea").forEach(function (b) {
+        var it = IDEAS[b.dataset.id];
+        var ok = !q || (it.label + " " + it.attr + " " + it.lead).toLowerCase().indexOf(q) >= 0;
+        b.hidden = !ok; if (ok) shown++;
+      });
+      sec.hidden = !shown; if (shown) any = true;
+    });
+    findNone.hidden = any;
+  }
+  findEl.addEventListener("input", applyFind);
+
+  function setStatus(text, warn) {
+    statusEl.textContent = text;
+    statusEl.classList.toggle("warn", !!warn);
+  }
+
+  function nominate(idea, btn) {
+    var name = nameEl.value.trim().replace(/\s+/g, " ");
+    if (!name) {
+      nameEl.classList.remove("need"); void nameEl.offsetWidth; nameEl.classList.add("need");
+      setStatus("Type a student name first, then tap the idea.", true);
+      nameEl.focus();
+      return;
+    }
+    var detail = cleanDetail(detailEl.value);
+    var entry = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: name, attr: idea.attr, ideaId: idea.id, cat: idea.cat,
+      detail: detail, body: compose(idea, detail, state.len), edited: false,
+      cls: state.cls || pickedCls || inferClass(name), award: state.award
+    };
+    state.entries.unshift(entry);
+    freshId = entry.id;
+    save(); renderList();
+
+    if (btn) { btn.classList.add("hit"); setTimeout(function () { btn.classList.remove("hit"); }, 180); }
+    var prevName = nameEl.value, prevDetail = detailEl.value, prevPicked = pickedCls;
+    nameEl.value = ""; detailEl.value = ""; pickedCls = ""; renderSuggest();
+    if (findEl.value) { findEl.value = ""; applyFind(); }
+    nameEl.classList.remove("need");
+    setStatus("Added " + name + ". Type the next name.", false);
+
+    var undo = function () {
+      state.entries = state.entries.filter(function (e) { return e.id !== entry.id; });
+      save(); renderList();
+      nameEl.value = prevName; detailEl.value = prevDetail; pickedCls = prevPicked;
+      setStatus("Removed. Tap a different idea for " + name + ".", false);
+    };
+
+    if (idea.starter && !detail) {
+      toast(name, "added. Finish the sentence in the card.", undo);
+      var ta = listEl.querySelector('[data-id="' + entry.id + '"] .card-body');
+      if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      return;
+    }
+    copyText(fullText(entry)).then(function (ok) {
+      toast(name, ok ? "copied. Paste it into the log." : "added. Press Copy on the card to copy it.", undo);
+    });
+    if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) nameEl.focus();
+  }
+
+  /* ---------- Name suggestions ---------- */
+  function renderSuggest() {
+    suggestEl.textContent = "";
+    var parts = splitLast(nameEl.value);
+    var q = parts.tail.trim().toLowerCase();
+    if (!q) return;
+    var pool = PEOPLE.filter(function (p) {
+      return (!state.cls || p.c === state.cls) && p.n.toLowerCase().indexOf(q) === 0;
+    });
+    if (pool.length === 1 && pool[0].n.toLowerCase() === q) return;
+    pool.slice(0, 8).forEach(function (p) {
+      var b = el("button", "", p.n); b.type = "button";
+      if (!state.cls) b.appendChild(el("small", "", p.c));
+      b.addEventListener("click", function () {
+        var head = parts.head;
+        nameEl.value = head + (head && !/\s$/.test(head) ? " " : "") + p.n;
+        pickedCls = p.c;
+        suggestEl.textContent = "";
+        setStatus("2. Tap the idea that fits.", false);
+      });
+      suggestEl.appendChild(b);
+    });
+  }
+  nameEl.addEventListener("input", function () {
+    nameEl.classList.remove("need");
+    if (!nameEl.value.trim()) pickedCls = "";
+    setStatus("2. Tap the idea that fits.", false);
+    renderSuggest();
+  });
+  nameEl.addEventListener("focus", function () { nameEl.select(); renderSuggest(); });
+  nameEl.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter") return;
+    var first = suggestEl.querySelector("button");
+    if (first) { ev.preventDefault(); first.click(); }
+  });
+
+  /* ---------- Nomination cards ---------- */
+  function autosize(ta) { ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; }
+
+  function exampleCard() {
+    var c = el("div", "card example"); c.dataset.cat = "A";
+    c.appendChild(el("span", "ex-flag", "Example"));
+    var p = el("p");
+    p.appendChild(el("b", "", "Student name – Caring: "));
+    p.appendChild(document.createTextNode(compose(IDEAS.A1, "when a classmate dropped all their supplies", "full")));
+    c.appendChild(p);
+    c.appendChild(el("p", "ex-note", "Your nominations appear here, newest first. You can edit the name, the attribute and the wording on each card."));
+    return c;
+  }
+
+  function renderList() {
+    listEl.textContent = "";
+    var n = state.entries.length;
+    countEl.textContent = n ? "(" + n + ")" : "";
+    copyAllBtn.disabled = !n; clearAllBtn.disabled = !n;
+    if (!n) { listEl.appendChild(exampleCard()); return; }
+
+    state.entries.forEach(function (e) {
+      var c = el("article", "card" + (e.id === freshId ? " fresh" : ""));
+      c.dataset.cat = e.cat || ""; c.dataset.id = e.id;
+
+      var top = el("div", "card-top");
+      var nm = el("input", "card-name"); nm.type = "text"; nm.value = e.name; nm.id = "n-" + e.id;
+      nm.setAttribute("aria-label", "Student name"); nm.autocomplete = "off"; nm.spellcheck = false;
+      nm.addEventListener("input", function () { e.name = nm.value; save(); });
+      var at = el("select", "card-attr"); at.id = "a-" + e.id; at.setAttribute("aria-label", "Learner Profile attribute");
+      ATTRS.forEach(function (a) { var o = el("option", "", a); o.value = a; if (a === e.attr) o.selected = true; at.appendChild(o); });
+      at.addEventListener("change", function () { e.attr = at.value; save(); });
+      top.appendChild(nm); top.appendChild(at);
+
+      var ta = el("textarea", "card-body"); ta.id = "b-" + e.id; ta.rows = 2; ta.value = e.body;
+      ta.setAttribute("aria-label", "Nomination wording");
+      var tip = el("p", "card-tip", "Add what actually happened to make this one specific.");
+      tip.hidden = !!(e.detail || e.edited);
+      ta.addEventListener("input", function () { e.body = ta.value; e.edited = true; tip.hidden = true; autosize(ta); save(); });
+
+      var foot = el("div", "card-foot");
+      foot.appendChild(el("span", "card-tag", (e.cls ? e.cls + " · " : "") + (AWARD_LABEL[e.award] || AWARD_LABEL.card)));
+      var btns = el("div", "card-btns");
+      var rm = el("button", "btn quiet", "Remove"); rm.type = "button";
+      rm.addEventListener("click", function () {
+        var at0 = state.entries.indexOf(e);
+        state.entries = state.entries.filter(function (x) { return x !== e; });
+        save(); renderList();
+        toast(e.name, "removed.", function () { state.entries.splice(Math.min(at0, state.entries.length), 0, e); save(); renderList(); });
+      });
+      var cp = el("button", "btn", "Copy"); cp.type = "button";
+      cp.addEventListener("click", function () {
+        copyText(fullText(e)).then(function (ok) {
+          cp.textContent = ok ? "Copied" : "Select and copy";
+          if (!ok) { ta.focus(); ta.select(); }
+          setTimeout(function () { cp.textContent = "Copy"; }, 1400);
+        });
+      });
+      btns.appendChild(rm); btns.appendChild(cp);
+      foot.appendChild(btns);
+
+      c.appendChild(top); c.appendChild(ta); c.appendChild(tip); c.appendChild(foot);
+      listEl.appendChild(c);
+      autosize(ta);
+    });
+    freshId = null;
+  }
+
+  copyAllBtn.addEventListener("click", function () {
+    if (!state.entries.length) return;
+    var text = state.entries.slice().reverse().map(fullText).join("\n");
+    copyText(text).then(function (ok) {
+      copyAllBtn.textContent = ok ? "Copied " + state.entries.length : "Copy failed";
+      setTimeout(function () { copyAllBtn.textContent = "Copy all"; }, 1600);
+    });
+  });
+
+  var clearArmed = 0;
+  clearAllBtn.addEventListener("click", function () {
+    if (!state.entries.length) return;
+    if (!clearArmed) {
+      clearAllBtn.textContent = "Clear all " + state.entries.length + "?";
+      clearArmed = setTimeout(function () { clearArmed = 0; clearAllBtn.textContent = "Clear"; }, 3000);
+      return;
+    }
+    clearTimeout(clearArmed); clearArmed = 0; clearAllBtn.textContent = "Clear";
+    var old = state.entries;
+    state.entries = []; save(); renderList();
+    toast("", "List cleared.", function () { state.entries = old; save(); renderList(); });
+  });
+
+  /* ---------- Settings ---------- */
+  CLASSES.forEach(function (c) { var o = el("option", "", c); o.value = c; clsEl.appendChild(o); });
+  clsEl.value = state.cls;
+  clsEl.addEventListener("change", function () { state.cls = clsEl.value; save(); renderSuggest(); });
+  $(state.award === "vp" ? "award-vp" : "award-card").checked = true;
+  $(state.len === "short" ? "len-short" : "len-full").checked = true;
+  $("award-set").addEventListener("change", function (ev) { state.award = ev.target.value === "vp" ? "vp" : "card"; save(); });
+  $("len-set").addEventListener("change", function (ev) { state.len = ev.target.value === "short" ? "short" : "full"; save(); });
+
+  window.addEventListener("resize", function () {
+    listEl.querySelectorAll(".card-body").forEach(autosize);
+  });
+
+  buildBoard();
+  renderList();
+})();
+</script>
+</body>
+</html>
