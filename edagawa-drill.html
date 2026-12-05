@@ -328,6 +328,14 @@
   .hint-item .jp{font-family:'Shippori Mincho',serif; font-weight:700; font-size:17px;}
   .hint-item .en{font-size:12.5px; color:var(--ink-soft);}
   .tr{font-size:13.5px; color:var(--ink-soft); margin-bottom:8px;}
+  /* ---------- swap frame, dialogue thread ---------- */
+  .frame{margin-top:10px; border:1.5px dashed var(--grid); border-radius:11px; padding:10px 12px; background:var(--surface);}
+  .frame-jp{font-family:'Shippori Mincho',serif; font-weight:700; font-size:21px; line-height:1.9;}
+  .dlg{display:flex; flex-direction:column; gap:10px; margin-bottom:4px;}
+  .dlg-title{font-size:12.5px; color:var(--ink-soft); margin-bottom:10px;}
+  .bub .en.hid{display:none;}
+  .choice .en{font-size:13px; color:var(--ink-soft); line-height:1.5;}
+  #addBox .type-in{margin-top:8px; font-size:15px;}
 </style>
 </head>
 <body>
@@ -363,6 +371,11 @@
         <button class="chip game" data-g="match">マッチ Match</button>
         <button class="chip game" data-g="type">入力 Type</button>
         <button class="chip game" data-g="card">カード Cards</button>
+        <button class="chip game" data-g="word">単語 Words</button>
+        <button class="chip game" data-g="swap">入れ替え Swap</button>
+        <button class="chip game" data-g="heard">聞く Locals</button>
+        <button class="chip game" data-g="num">数字 Numbers</button>
+        <button class="chip game" data-g="dialog">会話 Dialogue</button>
       </div>
       <div class="row">
         <span class="lbl">Focus · 出題</span>
@@ -409,6 +422,16 @@
         <button class="mini-btn danger" id="resetYes">Erase</button><button class="mini-btn" id="resetNo">Keep</button></span>
     </div>
     <div class="reset-row">
+      <button class="link-btn" id="addOpen">Add a phrase you heard</button>
+      <div id="addBox" class="hidden">
+        <input class="type-in" id="addJp" type="text" autocomplete="off" placeholder="日本語 — furigana optional: 枝川(えだがわ)" aria-label="Japanese phrase">
+        <input class="type-in" id="addRo" type="text" autocomplete="off" autocapitalize="off" placeholder="rōmaji (optional)" aria-label="Romaji">
+        <input class="type-in" id="addEn" type="text" autocomplete="off" placeholder="English meaning" aria-label="English meaning">
+        <div class="row" style="margin-top:8px"><button class="ghost-btn" id="addSave">Save to My phrases</button></div>
+        <div id="addMsg" style="margin-top:6px"></div>
+      </div>
+    </div>
+    <div class="reset-row">
       <button class="link-btn" id="impOpen">Import phrases saved in Edagawa Talk</button>
       <div id="impBox" class="hidden">
         <textarea class="type-in" id="impIn" rows="3" placeholder="Paste the text copied from Edagawa Talk" aria-label="Phrases to import"></textarea>
@@ -423,6 +446,7 @@
     <div class="panel">
       <input class="search" id="searchIn" type="search" placeholder="Search 日本語 / rōmaji / English" aria-label="Search phrases" autocomplete="off">
       <div class="legend"><span><i class="dot done"></i>learned</span><span><i class="dot mid"></i>learning</span><span><i class="dot weak"></i>shaky</span><span><i class="dot"></i>new</span></div>
+      <div class="focus-hint" style="margin-top:6px">Learned = you produced it (Build, Type, Cards, or picking a word from its English), not only recognised it.</div>
       <div id="studyList"></div>
     </div>
     <button class="back-btn" id="studyBack">← 戻る — Back</button>
@@ -1193,7 +1217,7 @@ function furiSegs(s){
 /* ================= SAVED PROGRESS ================= */
 const KEY='edagawa-drill-v1', GOAL=50;
 const DEFAULTS={scene:'fest', tlevel:'gentle', listenFirst:true, dir:'mix', cat:'all', len:'8', focus:'smart', repeat:true, furi:true, roma:true, fx:true,
-  games:{mc:true,reply:true,listen:true,build:true,spot:true,match:true,type:false,card:false}};
+  games:{mc:true,reply:true,listen:true,build:true,spot:true,match:true,type:false,card:false,word:true,swap:true,heard:true,num:true,dialog:true}};
 let store={xp:0, days:{}, stats:{}, settings:null};
 try{ const r=JSON.parse(localStorage.getItem(KEY)); if(r&&typeof r==='object') Object.assign(store,r); }catch(e){}
 if(!store.days||typeof store.days!=='object') store.days={};
@@ -1223,10 +1247,10 @@ function streak(){
   return n;
 }
 /* mastery box 0-4 per phrase; 3+ counts as learned */
-function grade(p,ok,promote){
+function grade(p,ok,promote,cap=4){
   const s=store.stats[p.id]||(store.stats[p.id]={b:0,s:0});
   s.s++; s.t=Date.now();
-  if(ok){ if(promote) s.b=Math.min(4,s.b+1); } else s.b=Math.max(0,s.b-2);
+  if(ok){ if(promote&&s.b<cap) s.b=Math.min(4,s.b+1); } else s.b=Math.max(0,s.b-2);
 }
 const isNew=p=>!store.stats[p.id];
 const isWeak=p=>!!store.stats[p.id]&&store.stats[p.id].b<=1;
@@ -1302,7 +1326,7 @@ function renderLevel(){
 }
 function renderFocusHint(){
   const pool=poolFor();
-  $('focusHint').textContent=`New ${pool.filter(isNew).length} · Weak ${pool.filter(isWeak).length} · Learned ${pool.filter(isLearned).length} of ${pool.length}`;
+  $('focusHint').textContent=`New ${pool.filter(isNew).length} · Weak ${pool.filter(isWeak).length} · Learned ${pool.filter(isLearned).length} of ${pool.length}`+(wordPool().length?` · Words ${wordPool().filter(isLearned).length}/${wordPool().length}`:'');
 }
 function renderHome(){
   renderLevel();
@@ -1369,18 +1393,30 @@ $('resetYes').addEventListener('click',()=>{
 $('studyBtn').addEventListener('click',()=>{
   const cats = settings.cat==='all' ? Object.keys(CAT_JP) : [settings.cat];
   const box=$('studyList'); box.innerHTML='';
-  cats.forEach(c=>{
-    const group=c==='core'?corePhrases():PHRASES.filter(p=>p.cat===c);
+  const secs=cats.map(c=>[c==='core'?'まず10 · Essential 10':CAT_JP[c]+' · '+CAT_EN[c], c==='core'?corePhrases():PHRASES.filter(p=>p.cat===c)]);
+  secs.push(['単語 · Words', wordPool()]);
+  if(settings.cat==='all'||COMM.includes(settings.cat)) secs.push(['聞く · What locals say', HEARD]);
+  secs.forEach(([title,group])=>{
     if(!group.length) return;
     const sec=document.createElement('div'); sec.className='study-sec';
     const h=document.createElement('div'); h.className='study-cat';
-    h.textContent=`${c==='core'?'まず10 · Essential 10':CAT_JP[c]+' · '+CAT_EN[c]} (${group.length})`; sec.appendChild(h);
+    h.textContent=`${title} (${group.length})`; sec.appendChild(h);
     group.forEach(p=>{
       const it=document.createElement('div'); it.className='study-item';
       it.dataset.q=(jpPlain(p.jp)+' '+jpKana(p.jp)+' '+typeNorm(p.ro)+' '+p.ro+' '+p.en).toLowerCase();
       it.innerHTML=`<i class="dot ${dotClass(p)}"></i><div class="txt"><div class="study-jp">${rubyHTML(p.jp)}</div><div class="romaji">${esc(p.ro)}</div><div class="study-en">${esc(p.en)}</div></div>`;
       if(canSpeak){ const b=document.createElement('button'); b.className='spk'; b.textContent='🔊';
         b.setAttribute('aria-label','Play audio'); b.onclick=()=>speak(jpPlain(p.jp),b); it.appendChild(b); }
+      if(p.cat==='mine'){
+        const rb=document.createElement('button'); rb.className='mini-btn'; rb.textContent='Remove';
+        rb.onclick=()=>{
+          if(!rb.dataset.arm){ rb.dataset.arm='1'; rb.textContent='Sure?'; rb.classList.add('danger'); return; }
+          store.mine=store.mine.filter(m=>'mine|'+m.f!==p.id);
+          const i=PHRASES.indexOf(p); if(i>=0) PHRASES.splice(i,1);
+          delete store.stats[p.id]; save(); it.remove();
+        };
+        it.appendChild(rb);
+      }
       sec.appendChild(it);
     });
     box.appendChild(sec);
@@ -1440,7 +1476,8 @@ function makeTaker(pool){
 }
 function distractors(p,n){
   const used=new Set([p.en,jpPlain(p.jp)]), out=[];
-  const cand=shuffle(PHRASES.filter(x=>x.cat===p.cat)).concat(shuffle(PHRASES.filter(x=>x.cat!==p.cat)));
+  const src=SETS[p.set]||PHRASES;
+  const cand=shuffle(src.filter(x=>x.cat===p.cat)).concat(shuffle(src.filter(x=>x.cat!==p.cat)));
   for(const x of cand){ if(out.length>=n) break;
     const j=jpPlain(x.jp); if(x===p||used.has(x.en)||used.has(j)) continue;
     used.add(x.en); used.add(j); out.push(x); }
@@ -1448,7 +1485,9 @@ function distractors(p,n){
 }
 function buildLesson(pool, count, review){
   const take=makeTaker(pool);
-  let enabled=Object.keys(settings.games).filter(g=>settings.games[g]&&(g!=='listen'||canSpeak)&&(g!=='match'||pool.length>=4)&&(g!=='reply'||(!review&&settings.cat==='all')));
+  let enabled=Object.keys(settings.games).filter(g=>gameOK(g,pool,review));
+  let tw=null, th=null;
+  const takeWord=()=>(tw=tw||makeTaker(focusFilter(wordPool())))(), takeHeard=()=>(th=th||makeTaker(HEARD))();
   if(!enabled.length) enabled=['mc'];
   const list=[]; let last=null;
   for(let i=0;i<count;i++){
@@ -1460,8 +1499,19 @@ function buildLesson(pool, count, review){
       g='mc';
     }
     if(g==='reply'){ list.push({type:'reply', r:nextReply()}); last=null; continue; }
+    if(g==='word'){
+      const w=takeWord(), wd=settings.dir==='mix'?(Math.random()<.5?'en2jp':'jp2en'):settings.dir;
+      list.push(canSpeak&&Math.random()<.25?{type:'listen', p:w, dir:'jp2en'}:{type:'mc', p:w, dir:wd}); last=null; continue;
+    }
+    if(g==='swap'){ list.push(nextSwap()); last=null; continue; }
+    if(g==='heard'){ list.push({type:canSpeak?'listen':'mc', p:takeHeard(), dir:'jp2en'}); last=null; continue; }
+    if(g==='num'){ list.push({type:'num', q:genNum()}); last=null; continue; }
+    if(g==='dialog'){ list.push({type:'dialog', d:nextDialog()}); last=null; continue; }
     let p=take(); if(p===last && pool.length>1) p=take();
     last=p;
+    if(p.set==='heard'){ list.push({type:canSpeak?'listen':'mc', p, dir:'jp2en'}); continue; }
+    if(p.set==='word'&&(g==='build'||g==='spot'||g==='type')) g='mc';
+    if(g==='type'&&!p.ro) g='mc';
     const dir=settings.dir==='mix'?(Math.random()<.5?'en2jp':'jp2en'):settings.dir;
     if(g==='spot'){ const c=corrupt(p); if(c){ list.push({type:'spot', p, c}); continue; } g='mc'; }
     if(g==='build' && roTiles(p.ro).length<2) g='mc';
@@ -1491,21 +1541,21 @@ function startLesson(customLesson){
   renderEx();
 }
 
-const TYPE_LABEL={reply:'返事 Reply', mc:'選択 Choice', listen:'🔊 Listening', build:'並べ替え Build', spot:'間違い Spot it', match:'マッチ Match', type:'入力 Type', card:'カード Cards'};
+const TYPE_LABEL={reply:'返事 Reply', mc:'選択 Choice', listen:'🔊 Listening', build:'並べ替え Build', spot:'間違い Spot it', match:'マッチ Match', type:'入力 Type', card:'カード Cards', swap:'入れ替え Swap', num:'数字 Numbers', dialog:'会話 Dialogue'};
 
 function renderEx(){
   answered=false;
   const ex=lesson[idx];
-  $('typeTag').textContent=TYPE_LABEL[ex.type];
+  $('typeTag').textContent=ex.p&&ex.p.set==='word'?'単語 Words':ex.p&&ex.p.set==='heard'?'聞く Locals':TYPE_LABEL[ex.type];
   $('againTag').classList.toggle('hidden',!ex.retry);
-  $('catTag').textContent=ex.type==='match'?'ミックス':ex.type==='reply'?'会話':CAT_JP[ex.p.cat];
+  $('catTag').textContent=ex.p?CAT_JP[ex.p.cat]:({match:'ミックス',reply:'会話',swap:'文型',num:'数字',dialog:'会話'})[ex.type];
   $('mark').classList.add('hidden'); $('mark').innerHTML='';
   $('explain').classList.add('hidden'); $('explain').innerHTML='';
   $('nextBtn').classList.add('hidden');
   $('lessonFill').style.width=(idx/lesson.length*100)+'%';
   renderProg();
   const area=$('exArea'); area.innerHTML='';
-  ({reply:renderReply, mc:renderMC, listen:renderListen, build:renderBuild, spot:renderSpot, match:renderMatch, type:renderType, card:renderCard})[ex.type](ex,area);
+  ({reply:renderReply, mc:renderMC, listen:renderListen, build:renderBuild, spot:renderSpot, match:renderMatch, type:renderType, card:renderCard, swap:renderSwap, num:renderNum, dialog:renderDialog})[ex.type](ex,area);
 }
 
 /* ---------- shared finish ---------- */
@@ -1513,7 +1563,7 @@ function finishEx(correct, phrase, picked, extraExplain, opt){
   if(answered) return; answered=true;
   const ex=lesson[idx];
   marks.push(correct);
-  if(phrase) grade(phrase, correct, !ex.retry && !(opt&&opt.noPromote));
+  if(phrase) grade(phrase, correct, !ex.retry && !(opt&&opt.noPromote), capFor(ex,phrase));
   if(correct){ combo++; bestCombo=Math.max(bestCombo,combo); sfx.correct(); }
   else{
     combo=0; sfx.wrong();
@@ -1561,6 +1611,8 @@ function showExplain(p, picked, extra){
     <div class="romaji">${esc(p.ro)}</div>
     <div style="font-size:13.5px;color:var(--ink-soft);margin-bottom:8px;">${esc(p.en)}</div>
     ${p.note?`<div class="note">${p.note}</div>`:''}`;
+  if(p.set==='word'){ const u=usedIn(p);
+    if(u) html+=`<div class="note">Used in: <span style="font-family:'Shippori Mincho',serif;font-weight:700;font-size:16px">${rubyHTML(u.jp)}</span> — ${esc(u.en)}</div>`; }
   const ex=$('explain'); ex.innerHTML=html; ex.classList.remove('hidden');
 }
 function lockChoices(box,isRight,pickedBtn){
@@ -1601,7 +1653,7 @@ function renderMC(ex,area){
 /* ---------- exercise: listening ---------- */
 function renderListen(ex,area){
   const p=ex.p;
-  $('promptLbl').textContent='Listen — what did they say? · 聞き取り';
+  $('promptLbl').textContent=p.set==='heard'?'What does the neighbour mean? · 聞き取り':'Listen — what did they say? · 聞き取り';
   area.innerHTML=`<div class="listen-row">
       <button class="spk big" id="bigSpk" aria-label="Play audio">🔊</button>
       <button class="spk slow" id="slowSpk" aria-label="Play slowly" title="Slow">🐢</button>
@@ -1711,7 +1763,7 @@ function renderMatch(ex,area){
       if(a.dataset.pi===b.dataset.pi){
         a.classList.add('done'); b.classList.add('done'); done++;
         if(done<ps.length){ sfx.match(); return; }
-        ps.forEach(pp=>grade(pp,!bad.has(pp),!ex.retry));
+        ps.forEach(pp=>grade(pp,!bad.has(pp),!ex.retry,capFor(ex,pp)));
         let extra=null;
         if(misses){
           extra=`${misses} mismatch${misses>1?'es':''} along the way. The mixed-up phrases are on your review list.`;
@@ -1894,6 +1946,409 @@ function hanamaruPath(){
   return `<path d="${d}" stroke-width="7"/><path d="${petals.join(' ')}" stroke-width="7" style="animation-delay:.3s"/>`;
 }
 
+
+/* ================= VOCAB LAYER: words, swap frames, what locals say, numbers, dialogues ================= */
+const COMM=['chonai','plans','fest'];
+const SETS={phrase:PHRASES, word:[], heard:[]};
+const WORDS=SETS.word, HEARD=SETS.heard;
+CAT_JP.heard='地元の人'; CAT_EN.heard='What locals say';
+const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* "乗る","のる" -> [["乗","の"],"る"] : furigana only over the kanji part */
+function wordSegs(w,k){
+  if(w===k) return [w];
+  const isK=c=>/[ぁ-ゖァ-ヺー]/.test(c);
+  let a=0; while(a<w.length-1&&a<k.length-1&&w[a]===k[a]&&isK(w[a])) a++;
+  let b=0; while(b<w.length-a-1&&b<k.length-a-1&&w[w.length-1-b]===k[k.length-1-b]&&isK(w[w.length-1-b])) b++;
+  const out=[]; if(a) out.push(w.slice(0,a));
+  out.push([w.slice(a,w.length-b),k.slice(a,k.length-b)]);
+  if(b) out.push(w.slice(w.length-b));
+  return out;
+}
+/* word | reading | rōmaji | meaning */
+const WL={
+ family:"家族|かぞく|kazoku|family;子ども|こども|kodomo|child, kids;娘|むすめ|musume|daughter;息子|むすこ|musuko|son;妻|つま|tsuma|(my) wife;奥さん|おくさん|okusan|(someone else's) wife;両親|りょうしん|ryōshin|parents;母|はは|haha|(my) mother;父|ちち|chichi|(my) father;兄|あに|ani|older brother;弟|おとうと|otōto|younger brother;兄弟|きょうだい|kyōdai|siblings;双子|ふたご|futago|twins;いとこ|いとこ|itoko|cousin;誕生日|たんじょうび|tanjōbi|birthday;子育て|こそだて|kosodate|parenting;元気|げんき|genki|well, energetic;大切|たいせつ|taisetsu|important, precious;早起き|はやおき|hayaoki|getting up early",
+ school:"学校|がっこう|gakkō|school;先生|せんせい|sensei|teacher;生徒|せいと|seito|student, pupil;授業|じゅぎょう|jugyō|class, lesson;宿題|しゅくだい|shukudai|homework;仕事|しごと|shigoto|work, job;会議|かいぎ|kaigi|meeting;同僚|どうりょう|dōryō|coworker;教える|おしえる|oshieru|to teach, to tell;通う|かよう|kayou|to attend regularly;始まる|はじまる|hajimaru|to start;終わる|おわる|owaru|to finish;忙しい|いそがしい|isogashii|busy;準備|じゅんび|junbi|preparation;手伝う|てつだう|tetsudau|to help;友達|ともだち|tomodachi|friend;名前|なまえ|namae|name;覚える|おぼえる|oboeru|to memorise;夏休み|なつやすみ|natsuyasumi|summer vacation;運動会|うんどうかい|undōkai|sports day;給食|きゅうしょく|kyūshoku|school lunch;弁当|べんとう|bentō|packed lunch;英語|えいご|eigo|English (language)",
+ hobby:"趣味|しゅみ|shumi|hobby;自転車|じてんしゃ|jitensha|bicycle;運動|うんどう|undō|exercise;映画|えいが|eiga|movie;本|ほん|hon|book;小説|しょうせつ|shōsetsu|novel;音楽|おんがく|ongaku|music;料理|りょうり|ryōri|cooking;写真|しゃしん|shashin|photo;旅行|りょこう|ryokō|travel, trip;温泉|おんせん|onsen|hot spring;山|やま|yama|mountain;海|うみ|umi|sea;野球|やきゅう|yakyū|baseball;週末|しゅうまつ|shūmatsu|weekend;読む|よむ|yomu|to read;見る|みる|miru|to watch, to see;乗る|のる|noru|to ride;走る|はしる|hashiru|to run;出かける|でかける|dekakeru|to go out;学ぶ|まなぶ|manabu|to learn;好き|すき|suki|liked, to like;大好き|だいすき|daisuki|loved, to love;面白い|おもしろい|omoshiroi|interesting, funny;新しい|あたらしい|atarashii|new;釣り|つり|tsuri|fishing;自然|しぜん|shizen|nature;漫画|まんが|manga|manga, comics;おすすめ|おすすめ|osusume|recommendation;時々|ときどき|tokidoki|sometimes;よく|よく|yoku|often",
+ home:"地元|じもと|jimoto|hometown, home turf;出身|しゅっしん|shusshin|where one is from;町|まち|machi|town;駅|えき|eki|station;公園|こうえん|kōen|park;近所|きんじょ|kinjo|neighbourhood;お隣さん|おとなりさん|otonari-san|next-door neighbour;近く|ちかく|chikaku|nearby;住む|すむ|sumu|to live (somewhere);育つ|そだつ|sodatsu|to grow up;農場|のうじょう|nōjō|farm;動物|どうぶつ|dōbutsu|animal;天気|てんき|tenki|weather;夏|なつ|natsu|summer;冬|ふゆ|fuyu|winter;暑い|あつい|atsui|hot (weather);暑さ|あつさ|atsusa|the heat;寒い|さむい|samui|cold (weather);蒸し暑い|むしあつい|mushiatsui|humid, muggy;涼しい|すずしい|suzushii|cool (weather);静か|しずか|shizuka|quiet;便利|べんり|benri|convenient;電車|でんしゃ|densha|train;車|くるま|kuruma|car;店|みせ|mise|shop;商店街|しょうてんがい|shōtengai|shopping street;景色|けしき|keshiki|scenery, view;川|かわ|kawa|river;散歩|さんぽ|sanpo|a walk, stroll;有名|ゆうめい|yūmei|famous;美味しい|おいしい|oishii|delicious;引っ越す|ひっこす|hikkosu|to move house;帰る|かえる|kaeru|to go home;田舎|いなか|inaka|countryside;実家|じっか|jikka|family home",
+ fest:"お祭り|おまつり|omatsuri|festival;神輿|みこし|mikoshi|portable shrine;担ぐ|かつぐ|katsugu|to carry on the shoulder;参加|さんか|sanka|taking part, joining;初めて|はじめて|hajimete|for the first time;重い|おもい|omoi|heavy;楽しい|たのしい|tanoshii|fun;楽しみ|たのしみ|tanoshimi|something to look forward to;嬉しい|うれしい|ureshii|happy, glad;雰囲気|ふんいき|fun'iki|atmosphere;はっぴ|はっぴ|happi|happi coat;足袋|たび|tabi|split-toe festival footwear;掛け声|かけごえ|kakegoe|chant, shout;太鼓|たいこ|taiko|drum;花火|はなび|hanabi|fireworks;浴衣|ゆかた|yukata|summer kimono;屋台|やたい|yatai|food stall;神社|じんじゃ|jinja|shrine;交代|こうたい|kōtai|switching, taking turns;休憩|きゅうけい|kyūkei|a break;乾杯|かんぱい|kanpai|cheers, a toast;集まる|あつまる|atsumaru|to gather, meet up;持つ|もつ|motsu|to hold, carry;着る|きる|kiru|to wear;来年|らいねん|rainen|next year;今年|ことし|kotoshi|this year;去年|きょねん|kyonen|last year;先輩|せんぱい|senpai|senior member;経験|けいけん|keiken|experience;文化|ぶんか|bunka|culture;濡れる|ぬれる|nureru|to get wet;水|みず|mizu|water;ビール|ビール|bīru|beer;お茶|おちゃ|ocha|tea;飲み物|のみもの|nomimono|drink, drinks",
+ study:"日本語|にほんご|nihongo|Japanese (language);勉強|べんきょう|benkyō|study;難しい|むずかしい|muzukashii|difficult;漢字|かんじ|kanji|kanji;言葉|ことば|kotoba|word, language;意味|いみ|imi|meaning;発音|はつおん|hatsuon|pronunciation;文法|ぶんぽう|bunpō|grammar;単語|たんご|tango|vocabulary word;練習|れんしゅう|renshū|practice;質問|しつもん|shitsumon|question;毎日|まいにち|mainichi|every day;少し|すこし|sukoshi|a little;一緒に|いっしょに|issho ni|together;話す|はなす|hanasu|to speak;聞く|きく|kiku|to listen, to ask;書く|かく|kaku|to write;言う|いう|iu|to say;分かる|わかる|wakaru|to understand;忘れる|わすれる|wasureru|to forget;間違える|まちがえる|machigaeru|to make a mistake;直す|なおす|naosu|to correct, fix;上手|じょうず|jōzu|skilled, good at;苦手|にがて|nigate|bad at, not fond of;敬語|けいご|keigo|polite language;目標|もくひょう|mokuhyō|goal;続ける|つづける|tsuzukeru|to continue;もう一度|もういちど|mō ichido|one more time;ゆっくり|ゆっくり|yukkuri|slowly;まだ|まだ|mada|still, not yet",
+ health:"頭|あたま|atama|head;肩|かた|kata|shoulder;腰|こし|koshi|lower back;背中|せなか|senaka|back;首|くび|kubi|neck;手|て|te|hand;膝|ひざ|hiza|knee;足|あし|ashi|leg, foot;お腹|おなか|onaka|stomach, belly;喉|のど|nodo|throat;太もも|ふともも|futomomo|thigh;痛い|いたい|itai|painful, it hurts;疲れる|つかれる|tsukareru|to get tired;眠い|ねむい|nemui|sleepy;風邪|かぜ|kaze|a cold;熱|ねつ|netsu|fever;薬|くすり|kusuri|medicine;薬局|やっきょく|yakkyoku|pharmacy;病院|びょういん|byōin|hospital, clinic;医者|いしゃ|isha|doctor;大丈夫|だいじょうぶ|daijōbu|okay, fine;休む|やすむ|yasumu|to rest;無理|むり|muri|overdoing it, impossible;健康|けんこう|kenkō|health;体調|たいちょう|taichō|physical condition;氷|こおり|kōri|ice;筋肉痛|きんにくつう|kinnikutsū|sore muscles;野菜|やさい|yasai|vegetables;飲む|のむ|nomu|to drink;食べる|たべる|taberu|to eat",
+ react:"本当|ほんとう|hontō|true, really;すごい|すごい|sugoi|amazing;大変|たいへん|taihen|tough, hard;残念|ざんねん|zannen|a shame, unfortunate;素晴らしい|すばらしい|subarashii|wonderful;かわいい|かわいい|kawaii|cute;なるほど|なるほど|naruhodo|I see;もちろん|もちろん|mochiron|of course;ぜひ|ぜひ|zehi|by all means;確かに|たしかに|tashika ni|true, indeed;やっぱり|やっぱり|yappari|as expected;同じ|おなじ|onaji|same;問題|もんだい|mondai|problem;助かる|たすかる|tasukaru|to be a help;思う|おもう|omou|to think;知る|しる|shiru|to know;冗談|じょうだん|jōdan|joke;うらやましい|うらやましい|urayamashii|envious",
+ ask:"何|なに|nani|what;誰|だれ|dare|who;どこ|どこ|doko|where;いつ|いつ|itsu|when;どうして|どうして|dōshite|why;どうやって|どうやって|dō yatte|how (by what means);いくら|いくら|ikura|how much;何時|なんじ|nanji|what time;何歳|なんさい|nansai|how old;何人|なんにん|nannin|how many people;お酒|おさけ|osake|alcohol;辛い|からい|karai|spicy;辛いもの|からいもの|karai mono|spicy food;納豆|なっとう|nattō|natto (fermented soybeans);使う|つかう|tsukau|to use;会う|あう|au|to meet;来る|くる|kuru|to come;行く|いく|iku|to go;要る|いる|iru|to need;連絡先|れんらくさき|renrakusaki|contact details",
+ talk:"今日|きょう|kyō|today;明日|あした|ashita|tomorrow;昨日|きのう|kinō|yesterday;今|いま|ima|now;最近|さいきん|saikin|lately;来週|らいしゅう|raishū|next week;来月|らいげつ|raigetsu|next month;雨|あめ|ame|rain;待つ|まつ|matsu|to wait;お願い|おねがい|onegai|request, favour;久しぶり|ひさしぶり|hisashiburi|after a long time;世話|せわ|sewa|care, looking after;朝|あさ|asa|morning;夜|よる|yoru|night, evening",
+ chonai:"町内会|ちょうないかい|chōnaikai|neighbourhood association;会長|かいちょう|kaichō|chairperson;役員|やくいん|yakuin|committee member;班長|はんちょう|hanchō|block leader;回覧板|かいらんばん|kairanban|circulating notice board;集会所|しゅうかいじょ|shūkaijo|community meeting hall;集合|しゅうごう|shūgō|meeting up, assembling;集合場所|しゅうごうばしょ|shūgō basho|meeting point;集まり|あつまり|atsumari|get-together, gathering;解散|かいさん|kaisan|breaking up, dismissal;中止|ちゅうし|chūshi|cancelled;延期|えんき|enki|postponed;掃除|そうじ|sōji|cleaning, clean-up;片付け|かたづけ|katazuke|tidying up;当番|とうばん|tōban|duty shift, one's turn;会費|かいひ|kaihi|membership fee;受付|うけつけ|uketsuke|reception desk;防災訓練|ぼうさいくんれん|bōsai kunren|disaster drill;餅つき|もちつき|mochitsuki|rice-cake pounding;盆踊り|ぼんおどり|bon odori|Bon dance;打ち上げ|うちあげ|uchiage|after-party;差し入れ|さしいれ|sashiire|snacks brought for the group;軍手|ぐんて|gunte|work gloves;タオル|タオル|taoru|towel;皆さん|みなさん|minasan|everyone;地域|ちいき|chiiki|local area, community;説明|せつめい|setsumei|explanation;やり方|やりかた|yarikata|way of doing it;場所|ばしょ|basho|place, location;置く|おく|oku|to put, place;運ぶ|はこぶ|hakobu|to carry, move (things);並べる|ならべる|naraberu|to line up, set out;配る|くばる|kubaru|to hand out;机|つくえ|tsukue|desk, table;椅子|いす|isu|chair;テント|テント|tento|tent;ごみ|ごみ|gomi|rubbish;お知らせ|おしらせ|oshirase|notice, announcement",
+ plans:"予定|よてい|yotei|plan, schedule;都合|つごう|tsugō|convenience, availability;遅れる|おくれる|okureru|to be late;戻る|もどる|modoru|to come back;急ぐ|いそぐ|isogu|to hurry;連絡|れんらく|renraku|contact, getting in touch;確認|かくにん|kakunin|checking, confirmation;時間|じかん|jikan|time;最後|さいご|saigo|the end, last;途中|とちゅう|tochū|partway, midway;先に|さきに|saki ni|ahead, first;そろそろ|そろそろ|sorosoro|soon, about time;お手洗い|おてあらい|otearai|restroom;失礼|しつれい|shitsurei|rudeness (as in excuse me)"
+};
+Object.keys(WL).forEach(cat=>WL[cat].split(';').forEach(s=>{
+  const [w,k,ro,en]=s.split('|');
+  if(WORDS.some(x=>x.w===w)) return;
+  WORDS.push({set:'word',cat,w,k,ro,en,jp:wordSegs(w,k),id:'w|'+w});
+}));
+const wordPool=()=>settings.cat==='all'?WORDS:WORDS.filter(w=>w.cat===settings.cat);
+function focusFilter(pool){
+  const f=settings.focus==='new'?pool.filter(isNew):settings.focus==='weak'?pool.filter(isWeak):pool;
+  return f.length?f:pool;
+}
+/* a phrase from the deck that uses this word */
+function usedIn(w){
+  if(w.w===w.k) return PHRASES.find(p=>jpPlain(p.jp).includes(w.w))||null;
+  const core=w.jp.find(s=>typeof s!=='string');
+  return PHRASES.find(p=>p.jp.some(s=>typeof s!=='string'&&s[0]===core[0]&&s[1]===core[1]))
+    ||(w.w.length>=2&&PHRASES.find(p=>jpPlain(p.jp).includes(w.w)))||null;
+}
+/* "learned" needs recall, not only recognition */
+const recallOn=()=>!!(settings.games.build||settings.games.type||settings.games.card);
+function capFor(ex,p){
+  if(!p||p.set==='heard') return 4;
+  if(p.set==='word') return (ex.type==='mc'&&ex.dir==='en2jp')||ex.type==='swap'||settings.dir==='jp2en'?4:2;
+  if(ex.type==='build'||ex.type==='type'||(ex.type==='card'&&ex.dir==='en2jp')) return 4;
+  return recallOn()?2:4;
+}
+function gameOK(g,pool,review){
+  if(!settings.games[g]) return false;
+  const wide=settings.cat==='all', comm=wide||COMM.includes(settings.cat);
+  if(g==='listen') return canSpeak;
+  if(g==='match') return pool.length>=4;
+  if(g==='reply'||g==='swap') return !review&&wide;
+  if(g==='heard'||g==='num'||g==='dialog') return !review&&comm;
+  if(g==='word') return !review&&wordPool().length>=4;
+  return ['mc','build','spot','type','card'].includes(g);
+}
+function speakQueue(texts){
+  if(!('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    texts.forEach(t=>{ const u=new SpeechSynthesisUtterance(t); u.lang='ja-JP'; u.rate=0.85; if(jpVoice) u.voice=jpVoice; speechSynthesis.speak(u); });
+  }catch(e){}
+}
+
+/* ---------- things locals say to you (listening) ---------- */
+[
+ ['こっちに来(き)てください。','Kotchi ni kite kudasai.','Please come over here.'],
+ ['そっちを持(も)ってください。','Sotchi o motte kudasai.','Please hold that end.'],
+ ['これ、持(も)ってくれる？','Kore, motte kureru?','Can you hold this for me?','Casual. 〜てくれる？ = "will you ~ for me?" A good reply: はい、分かりました。'],
+ ['ここに置(お)いてください。','Koko ni oite kudasai.','Please put it here.'],
+ ['あっちに運(はこ)んでください。','Atchi ni hakonde kudasai.','Please carry it over there.'],
+ ['ちょっと手伝(てつだ)ってもらえますか？','Chotto tetsudatte moraemasu ka?','Could you give me a hand?','Reply: もちろんです。何をすればいいですか？'],
+ ['机(つくえ)を並(なら)べてください。','Tsukue o narabete kudasai.','Please set out the tables.'],
+ ['椅子(いす)を片付(かたづ)けましょう。','Isu o katazukemashō.',"Let's put the chairs away."],
+ ['ゴミを集(あつ)めてください。','Gomi o atsumete kudasai.','Please collect the rubbish.'],
+ ['これを配(くば)ってください。','Kore o kubatte kudasai.','Please hand these out.'],
+ ['気(き)をつけて！','Ki o tsukete!','Careful! Watch out!'],
+ ['ちょっと待(ま)って！','Chotto matte!','Hang on a second!','Casual form of ちょっと待ってください.'],
+ ['もうちょっと右(みぎ)。','Mō chotto migi.','A bit more to the right.','右 (migi) = right, 左 (hidari) = left.'],
+ ['もうちょっと上(うえ)に上(あ)げて。','Mō chotto ue ni agete.','Lift it a bit higher.','Casual: 上げて = 上げてください.'],
+ ['せーの！','Sē no!','Ready, go! (lifting together)','What everyone says to lift at the same moment. Lift on の.'],
+ ['休(やす)んでいいですよ。','Yasunde ii desu yo.','You can take a rest.','Reply: ありがとうございます。少し休みます。'],
+ ['無理(むり)しないでね。','Muri shinaide ne.',"Don't overdo it, okay?",'Casual and kind. Reply: ありがとうございます。大丈夫です。'],
+ ['水(みず)、飲(の)んでね。','Mizu, nonde ne.','Make sure you drink water.'],
+ ['交代(こうたい)しましょう。','Kōtai shimashō.',"Let's switch."],
+ ['並(なら)んでください。','Narande kudasai.','Please line up.'],
+ ['座(すわ)ってください。','Suwatte kudasai.','Please sit down.'],
+ ['名前(なまえ)を書(か)いてください。','Namae o kaite kudasai.','Please write your name.'],
+ ['こちらへどうぞ。','Kochira e dōzo.','This way, please.'],
+ ['先(さき)に食(た)べてていいよ。','Saki ni tabetete ii yo.','You can go ahead and eat.','Casual. 食べてて = 食べていて. Reply: ありがとうございます。いただきます。'],
+ ['これ、どうぞ。','Kore, dōzo.','Here, have this.','Reply: ありがとうございます。いただきます。'],
+ ['どこに住(す)んでるの？','Doko ni sunderu no?','Where do you live?','Casual: 住んでる = 住んでいます, and の marks a question. Reply politely: 枝川に住んでいます。'],
+ ['お子(こ)さん、いくつ？','Okosan, ikutsu?','How old are your kids?','Casual. いくつ means "how old" as well as "how many."'],
+ ['日本(にほん)、何年目(なんねんめ)？','Nihon, nannenme?','How many years have you been in Japan?','〜年目 = "the n-th year." Reply: 3年目です。'],
+ ['仕事(しごと)、何(なに)してるの？','Shigoto, nani shiteru no?','What do you do for work?','Casual: してる = しています.'],
+ ['日本語(にほんご)、どこで覚(おぼ)えたの？','Nihongo, doko de oboeta no?','Where did you learn Japanese?'],
+ ['重(おも)いでしょ？','Omoi desho?',"Heavy, isn't it?",'でしょ？ invites agreement. Reply: はい、重いですね！'],
+ ['疲(つか)れた？','Tsukareta?','Tired?','Casual past: 疲れた = 疲れました. Reply: 少し疲れましたが、大丈夫です。'],
+ ['大丈夫(だいじょうぶ)？','Daijōbu?','You okay?'],
+ ['来週(らいしゅう)も来(こ)られる？','Raishū mo korareru?','Can you come next week too?','来られる = "can come." Reply: はい、来週は参加できます。'],
+ ['今日(きょう)、何時(なんじ)までいられる？','Kyō, nanji made irareru?','How long can you stay today?','Reply: 3時までいられます。'],
+ ['もう帰(かえ)るの？','Mō kaeru no?','Leaving already?','Reply: はい、そろそろ失礼します。'],
+ ['ビール、飲(の)む？','Bīru, nomu?','Want a beer?','Reply: ありがとうございます。いただきます。 Or: 今日は飲めません。'],
+ ['お腹(なか)すいた？','Onaka suita?','Are you hungry?'],
+ ['去年(きょねん)も出(で)たよね？','Kyonen mo deta yo ne?','You took part last year too, right?','出る here = to take part. Reply: はい、去年も参加しました。'],
+ ['奥(おく)さんは来(こ)ないの？','Okusan wa konai no?',"Isn't your wife coming?"],
+ ['分(わ)かった？','Wakatta?','Got it?','Reply: はい、分かりました。 Or: すみません、もう一度お願いします。'],
+ ['食(た)べられないもの、ある？','Taberarenai mono, aru?',"Is there anything you can't eat?"],
+ ['どっちがいい？','Dotchi ga ii?','Which one do you want?'],
+ ['明日(あした)は雨(あめ)で中止(ちゅうし)です。','Ashita wa ame de chūshi desu.',"Tomorrow's is cancelled because of rain.",'中止 (chūshi) = cancelled. 延期 (enki) = postponed.'],
+ ['来週(らいしゅう)に延期(えんき)になりました。','Raishū ni enki ni narimashita.',"It's been postponed to next week."],
+ ['集合(しゅうごう)は神社(じんじゃ)の前(まえ)です。','Shūgō wa jinja no mae desu.','We meet in front of the shrine.'],
+ ['軍手(ぐんて)を持(も)ってきてください。','Gunte o motte kite kudasai.','Please bring work gloves.'],
+ ['動(うご)きやすい服(ふく)で来(き)てください。','Ugokiyasui fuku de kite kudasai.','Please come in clothes that are easy to move in.'],
+ ['回覧板(かいらんばん)を回(まわ)してください。','Kairanban o mawashite kudasai.','Please pass the notice board on to the next house.'],
+ ['会費(かいひ)を集(あつ)めます。','Kaihi o atsumemasu.',"We're collecting the fees."],
+ ['次(つぎ)は来月(らいげつ)です。','Tsugi wa raigetsu desu.','The next one is next month.'],
+ ['これで終(お)わりです。お疲(つか)れ様(さま)でした。','Kore de owari desu. Otsukaresama deshita.',"That's everything. Thank you for your hard work."],
+ ['今日(きょう)の当番(とうばん)は誰(だれ)ですか？','Kyō no tōban wa dare desu ka?',"Who's on duty today?"],
+ ['このあと打(う)ち上(あ)げがあります。','Kono ato uchiage ga arimasu.',"There's an after-party after this."],
+ ['雨(あめ)でもやります。','Ame demo yarimasu.',"It's on even if it rains."],
+ ['助(たす)かったよ。ありがとう。','Tasukatta yo. Arigatō.','You were a big help. Thanks.','Reply: いえいえ、こちらこそ。'],
+ ['また来(き)てね。','Mata kite ne.','Come again, okay?','Reply: はい、また来ます。'],
+ ['若(わか)い人(ひと)がいると助(たす)かるよ。','Wakai hito ga iru to tasukaru yo.','It really helps having younger people around.'],
+ ['ゆっくりしていってね。','Yukkuri shite itte ne.','Stay and relax a while.'],
+ ['よく来(き)たね。','Yoku kita ne.','Glad you came.'],
+ ['遠慮(えんりょ)しないで。','Enryo shinaide.',"Don't hold back. Help yourself."],
+].forEach(a=>HEARD.push({set:'heard',cat:'heard',jp:furiSegs(a[0]),ro:a[1],en:a[2],note:a[3],id:'h|'+a[1]}));
+
+/* ---------- swap frames: one pattern, many words ---------- */
+const FRAME_MISS=[];
+const FRAMES=[
+ ['{x}が好(す)きです。','{x} ga suki desu.','I like {x}.','温泉=hot springs;映画=movies;音楽=music;野球=baseball;料理=cooking;旅行=travelling;自然=nature;お祭り=festivals;動物=animals;ビール=beer'],
+ ['{x}はどこですか？','{x} wa doko desu ka?','Where is {x}?','駅=the station;神社=the shrine;公園=the park;薬局=the pharmacy;病院=the hospital;集会所=the meeting hall;お手洗い=the restroom;受付=the reception desk;集合場所=the meeting point'],
+ ['{x}が痛(いた)いです。','{x} ga itai desu.','My {x} hurts.','頭=head;肩=shoulder;腰=lower back;膝=knee;足=leg;お腹=stomach;喉=throat;背中=back;首=neck;手=hand'],
+ ['{x}に行(い)きたいです。','{x} ni ikitai desu.','I want to go to {x}.','温泉=a hot spring;海=the sea;山=the mountains;お祭り=the festival;打ち上げ=the after-party;公園=the park;神社=the shrine'],
+ ['{x}はありますか？','{x} wa arimasu ka?','Do you have {x}?','水=any water;氷=any ice;軍手=work gloves;時間=time;質問=any questions;お茶=any tea;タオル=a towel;予定=plans'],
+ ['{x}は何時(なんじ)からですか？','{x} wa nanji kara desu ka?','What time does {x} start?','会議=the meeting;お祭り=the festival;掃除=the clean-up;練習=practice;打ち上げ=the after-party;防災訓練=the disaster drill;餅つき=the mochi pounding;盆踊り=the Bon dance'],
+ ['{x}を手伝(てつだ)います。','{x} o tetsudaimasu.',"I'll help with {x}.",'準備=the preparations;片付け=the tidying up;掃除=the cleaning;受付=the reception desk;料理=the cooking'],
+ ['次(つぎ)の{x}はいつですか？','Tsugi no {x} wa itsu desu ka?','When is the next {x}?','会議=meeting;集まり=get-together;掃除=clean-up;練習=practice;お祭り=festival;当番=duty shift;防災訓練=disaster drill'],
+ ['{x}をお願(ねが)いします。','{x} o onegai shimasu.','{x}, please.','水=water;ビール=beer;お茶=tea;氷=ice;説明=an explanation;交代=a swap'],
+ ['今日(きょう)は{x}ですね。','Kyō wa {x} desu ne.',"It's {x} today, isn't it?",'暑い=hot;寒い=cold;涼しい=cool;蒸し暑い=humid;忙しい=busy'],
+ ['{x}が苦手(にがて)です。','{x} ga nigate desu.',"I'm not good with {x}.",'納豆=natto;辛いもの=spicy food;漢字=kanji;早起き=early mornings;お酒=alcohol;敬語=polite language;暑さ=the heat'],
+ ['{x}を教(おし)えてください。','{x} o oshiete kudasai.','Please tell me {x}.','名前=your name;時間=the time;場所=the place;掛け声=the chant;連絡先=your contact details;やり方=how to do it;予定=the schedule;意味=the meaning'],
+ ['{x}を持(も)ってきました。','{x} o motte kimashita.','I brought {x}.','軍手=work gloves;タオル=a towel;差し入れ=some snacks for everyone;飲み物=drinks;水=water;弁当=a packed lunch;写真=photos'],
+ ['{x}は初(はじ)めてです。','{x} wa hajimete desu.','This is my first {x}.','お祭り=festival;盆踊り=Bon dance;餅つき=mochi pounding;防災訓練=disaster drill;打ち上げ=after-party;当番=duty shift;会議=meeting'],
+ ['{x}はどうでしたか？','{x} wa dō deshita ka?','How was {x}?','週末=your weekend;旅行=the trip;お祭り=the festival;仕事=work;会議=the meeting;夏休み=summer vacation;映画=the movie'],
+ ['{x}を忘(わす)れました。','{x} o wasuremashita.','I forgot {x}.','名前=the name;軍手=my work gloves;タオル=my towel;時間=the time;宿題=the homework;薬=my medicine;言葉=the word'],
+].map(a=>{
+  const [pre,post]=a[0].split('{x}');
+  return {pre:furiSegs(pre), post:furiSegs(post), ro:a[1], en:a[2],
+    xs:a[3].split(';').map(s=>{ const [w,en]=s.split('='); const word=WORDS.find(x=>x.w===w); if(!word) FRAME_MISS.push(w); return {word,en}; }).filter(x=>x.word)};
+});
+let swapBag=[];
+function nextSwap(){
+  if(!swapBag.length) swapBag=shuffle(FRAMES);
+  const f=swapBag.pop();
+  return {type:'swap', f, x:pick(f.xs)};
+}
+function renderSwap(ex,area){
+  const f=ex.f, x=ex.x;
+  const full={segs:[...f.pre,...x.word.jp,...f.post], ro:cap1(f.ro.replace('{x}',x.word.ro)), en:cap1(f.en.replace('{x}',x.en))};
+  $('promptLbl').textContent='Swap in the right word · 入れ替え';
+  area.innerHTML=`<div class="prompt-row"><div class="prompt en-text">${esc(full.en)}</div></div>
+    <div class="frame"><div class="frame-jp">${rubyHTML([...f.pre,'＿＿',...f.post])}</div><div class="romaji">${esc(cap1(f.ro.replace('{x}','___')))}</div></div>
+    <div class="choices" id="mcChoices"></div>`;
+  const opts=shuffle([x,...shuffle(f.xs.filter(o=>o!==x)).slice(0,3)]);
+  const box=$('mcChoices');
+  opts.forEach((o,i)=>{
+    const b=document.createElement('button'); b.className='choice';
+    b.innerHTML=`<span class="key">${i+1}</span><span>${rubyHTML(o.word.jp)}<div class="romaji">${esc(o.word.ro)}</div></span>`;
+    b.onclick=()=>{
+      if(answered) return;
+      lockChoices(box,j=>opts[j]===x,b);
+      const correct=o===x;
+      grade(x.word,correct,true,4);
+      let extra='';
+      if(!correct){
+        extra+=`<div class="picked"><b>Your pick</b> — ${rubyHTML(o.word.jp)} means "${esc(o.word.en)}".</div>`;
+        missedSet.add(x.word);
+        if(settings.repeat) lesson.push({type:'mc', p:x.word, dir:'en2jp', retry:true});
+      }
+      extra+=`<div class="reveal-jp">${rubyHTML(full.segs)}</div><div class="romaji">${esc(full.ro)}</div><div class="tr">${esc(full.en)}</div>
+        ${rubyHTML(x.word.jp)} = ${esc(x.word.en)}. Say the whole sentence out loud.`;
+      if(canSpeak) speak(jpPlain(full.segs));
+      finishEx(correct,null,null,extra);
+    };
+    box.appendChild(b);
+  });
+}
+
+/* ---------- numbers: dates, times, money, head counts ---------- */
+const tbl=s=>s.split(',').map(x=>x.split(' '));
+const N_DAY=tbl('ついたち tsuitachi,ふつか futsuka,みっか mikka,よっか yokka,いつか itsuka,むいか muika,なのか nanoka,ようか yōka,ここのか kokonoka,とおか tōka,じゅういちにち jūichinichi,じゅうににち jūninichi,じゅうさんにち jūsannichi,じゅうよっか jūyokka,じゅうごにち jūgonichi,じゅうろくにち jūrokunichi,じゅうしちにち jūshichinichi,じゅうはちにち jūhachinichi,じゅうくにち jūkunichi,はつか hatsuka,にじゅういちにち nijūichinichi,にじゅうににち nijūninichi,にじゅうさんにち nijūsannichi,にじゅうよっか nijūyokka,にじゅうごにち nijūgonichi,にじゅうろくにち nijūrokunichi,にじゅうしちにち nijūshichinichi,にじゅうはちにち nijūhachinichi');
+const N_MON=tbl('いちがつ ichigatsu,にがつ nigatsu,さんがつ sangatsu,しがつ shigatsu,ごがつ gogatsu,ろくがつ rokugatsu,しちがつ shichigatsu,はちがつ hachigatsu,くがつ kugatsu,じゅうがつ jūgatsu,じゅういちがつ jūichigatsu,じゅうにがつ jūnigatsu');
+const N_HOUR=tbl('いちじ ichiji,にじ niji,さんじ sanji,よじ yoji,ごじ goji,ろくじ rokuji,しちじ shichiji,はちじ hachiji,くじ kuji,じゅうじ jūji,じゅういちじ jūichiji,じゅうにじ jūniji');
+const N_MIN={10:['じゅっぷん','juppun'],15:['じゅうごふん','jūgofun'],20:['にじゅっぷん','nijuppun'],30:['はん','han'],45:['よんじゅうごふん','yonjūgofun']};
+const N_YEN={300:['さんびゃくえん','sanbyaku en'],500:['ごひゃくえん','gohyaku en'],600:['ろっぴゃくえん','roppyaku en'],800:['はっぴゃくえん','happyaku en'],1000:['せんえん','sen en'],1500:['せんごひゃくえん','sen gohyaku en'],2000:['にせんえん','nisen en'],3000:['さんぜんえん','sanzen en'],5000:['ごせんえん','gosen en']};
+const N_NIN={1:['ひとり','hitori'],2:['ふたり','futari'],3:['さんにん','sannin'],4:['よにん','yonin'],5:['ごにん','gonin'],6:['ろくにん','rokunin'],7:['しちにん','shichinin'],8:['はちにん','hachinin']};
+const N_WD=[['日曜日','にちようび','nichiyōbi','Sunday'],['月曜日','げつようび','getsuyōbi','Monday'],['火曜日','かようび','kayōbi','Tuesday'],['水曜日','すいようび','suiyōbi','Wednesday'],['木曜日','もくようび','mokuyōbi','Thursday'],['金曜日','きんようび','kin\'yōbi','Friday'],['土曜日','どようび','doyōbi','Saturday']];
+const MON_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const N_EV=[['次(つぎ)の集(あつ)まり','Tsugi no atsumari','The next get-together'],['お祭(まつ)り','O-matsuri','The festival'],['掃除(そうじ)','Sōji','The clean-up'],['防災訓練(ぼうさいくんれん)','Bōsai kunren','The disaster drill'],['会議(かいぎ)','Kaigi','The meeting'],['餅(もち)つき','Mochitsuki','The mochi pounding']];
+const N_TM=[['集合(しゅうごう)は','Shūgō wa','We meet at'],['会議(かいぎ)は','Kaigi wa','The meeting is at'],['解散(かいさん)は','Kaisan wa','We finish up at'],['受付(うけつけ)は','Uketsuke wa','Reception opens at']];
+const N_YT=[['会費(かいひ)は','Kaihi wa','The fee is'],['参加費(さんかひ)は','Sankahi wa','The participation fee is'],['お弁当(べんとう)は','O-bentō wa','The lunch box is'],['Tシャツは','Tī-shatsu wa','The T-shirt is']];
+const DAY_CONF={1:[2,7],2:[20,3],3:[5,13],4:[8,14,24],5:[3,15],6:[9,5],7:[17,1],8:[4,6],9:[6,19],10:[20,3],14:[4,24],17:[7,27],19:[9,29],20:[2,10],24:[14,4]};
+const HOUR_CONF={1:[7],4:[7,9],7:[1,4],9:[4,6],6:[9]};
+const YEN_CONF={300:[3000,600],600:[800,300],800:[600,300],1000:[1500,5000],1500:[1000,500],3000:[300,5000],5000:[500,3000],500:[5000,1500],2000:[1000,3000]};
+const NIN_CONF={1:[2,7],2:[1,3],4:[7,3],7:[1,4]};
+/* n wrong values: confusable ones first */
+function others(ans,pref,all,n){
+  const out=[];
+  shuffle((pref||[]).filter(v=>all.includes(v))).concat(shuffle(all)).forEach(v=>{ if(out.length<n&&v!==ans&&!out.includes(v)) out.push(v); });
+  return out;
+}
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+function genNum(){
+  const kind=pick(['date','date','time','time','yen','people','weekday']);
+  let segs, ro, en, label, vals, note='';
+  if(kind==='date'){
+    const ev=pick(N_EV), m=1+Math.floor(Math.random()*12);
+    const d=Math.random()<.6?pick([1,2,3,4,5,6,7,8,9,10,14,20,24]):pick(range(11,28));
+    const mk=d2=>[...furiSegs(ev[0]),'は',[m+'月',N_MON[m-1][0]],[d2+'日',N_DAY[d2-1][0]],'です。'];
+    segs=mk(d); ro=`${ev[1]} wa ${N_MON[m-1][1]} ${N_DAY[d-1][1]} desu.`; en=`${ev[2]} is on ${MON_EN[m-1]} ${d}.`;
+    label=v=>`${MON_EN[m-1]} ${v}`; vals=[d,...others(d,DAY_CONF[d],range(1,28),3)];
+    if(d<=10||d===14||d===20||d===24) note=`Days 1–10, 14, 20 and 24 have their own readings: ${d}日 = ${N_DAY[d-1][0]}.`;
+  } else if(kind==='weekday'){
+    const ev=pick(N_EV), i=Math.floor(Math.random()*7), wd=N_WD[i];
+    segs=[...furiSegs(ev[0]),'は',[wd[0],wd[1]],'です。']; ro=`${ev[1]} wa ${wd[2]} desu.`; en=`${ev[2]} is on ${wd[3]}.`;
+    label=v=>N_WD[v][3]; vals=[i,...others(i,[],range(0,6),3)];
+  } else if(kind==='time'){
+    const t=pick(N_TM), pm=Math.random()<.5, hs=pm?range(1,9):range(6,11), h=pick(hs), mi=pick([0,0,30,30,15,45,10,20]);
+    segs=[...furiSegs(t[0]),pm?['午後','ごご']:['午前','ごぜん'],[h+'時',N_HOUR[h-1][0]],...(mi?[mi===30?['半','はん']:[mi+'分',N_MIN[mi][0]]]:[]),'です。'];
+    ro=`${t[1]} ${pm?'gogo':'gozen'} ${N_HOUR[h-1][1]}${mi?' '+N_MIN[mi][1]:''} desu.`;
+    const fmt=(hh,mm)=>`${hh}:${String(mm).padStart(2,'0')} ${pm?'pm':'am'}`;
+    en=`${t[2]} ${fmt(h,mi)}.`;
+    const oh=others(h,HOUR_CONF[h],hs,2);
+    label=v=>v; vals=[fmt(h,mi),fmt(oh[0],mi),fmt(oh[1],mi),fmt(h,mi?0:30)];
+    if([4,7,9].includes(h)) note='Watch these three: 4時 = よじ, 7時 = しちじ, 9時 = くじ. ';
+    if(mi===30) note+='半 (han) = half past.';
+  } else if(kind==='yen'){
+    const t=pick(N_YT), all=Object.keys(N_YEN).map(Number), v=pick(all);
+    segs=[...furiSegs(t[0]),[v+'円',N_YEN[v][0]],'です。']; ro=`${t[1]} ${N_YEN[v][1]} desu.`;
+    label=x=>'¥'+x.toLocaleString('en-US'); en=`${t[2]} ${label(v)}.`; vals=[v,...others(v,YEN_CONF[v],all,3)];
+    if([300,600,800,3000].includes(v)) note='Sound changes: 300 さんびゃく, 600 ろっぴゃく, 800 はっぴゃく, 3000 さんぜん.';
+  } else {
+    const all=Object.keys(N_NIN).map(Number), n=pick(all);
+    segs=['あと',[n+'人',N_NIN[n][0]],['必要','ひつよう'],'です。']; ro=`Ato ${N_NIN[n][1]} hitsuyō desu.`;
+    en=`We need ${n} more ${n===1?'person':'people'}.`; label=v=>`${v} more`; vals=[n,...others(n,NIN_CONF[n],all,3)];
+    if([1,2,4].includes(n)) note='Irregular: 1人 = ひとり, 2人 = ふたり, 4人 = よにん.';
+  }
+  return {segs, ro, en, note, ans:label(vals[0]), opts:shuffle(vals.map(label))};
+}
+function renderNum(ex,area){
+  const q=ex.q;
+  $('promptLbl').textContent='Catch the number · 数字';
+  area.innerHTML=(canSpeak
+    ?`<div class="listen-row"><button class="spk big" id="bigSpk" aria-label="Play audio">🔊</button>
+        <button class="spk slow" id="slowSpk" aria-label="Play slowly" title="Slow">🐢</button></div>
+      <div class="hint-line">Tap to replay · 🐢 for slow · タップでもう一度</div>`
+    :`<div class="prompt-row"><div class="prompt">${esc(jpKana(q.segs))}</div></div>`)
+    +'<div class="choices" id="mcChoices"></div>';
+  if(canSpeak){
+    const play=()=>speak(jpPlain(q.segs),$('bigSpk'));
+    $('bigSpk').onclick=play;
+    $('slowSpk').onclick=()=>speak(jpPlain(q.segs),$('slowSpk'),0.55);
+    const here=idx;
+    setTimeout(()=>{ if(idx===here&&!answered&&!$('quiz').classList.contains('hidden')&&$('bigSpk')) play(); },350);
+  }
+  const box=$('mcChoices');
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button'); b.className='choice';
+    b.innerHTML=`<span class="key">${i+1}</span><span>${esc(o)}</span>`;
+    b.onclick=()=>{
+      if(answered) return;
+      lockChoices(box,j=>q.opts[j]===q.ans,b);
+      const extra=`<div class="reveal-jp">${rubyHTML(q.segs)}</div><div class="romaji">${esc(q.ro)}</div><div class="tr">${esc(q.en)}</div>${esc(q.note)}`;
+      finishEx(o===q.ans,null,null,extra);
+    };
+    box.appendChild(b);
+  });
+}
+
+/* ---------- dialogues: three turns with one local ---------- */
+const DIALOGS=[
+ {t:'Arriving at the park clean-up', x:['いいえ、まだ来(き)ていません。','Iie, mada kite imasen.',"No, they haven't come yet."], turns:[
+  ['おはようございます。早(はや)いですね。','Ohayō gozaimasu. Hayai desu ne.',"Good morning. You're early.",'おはようございます。今日(きょう)はよろしくお願(ねが)いします。','Ohayō gozaimasu. Kyō wa yoroshiku onegai shimasu.','Good morning. Thanks for having me today.'],
+  ['軍手(ぐんて)は持(も)ってきましたか？','Gunte wa motte kimashita ka?','Did you bring work gloves?','はい、持(も)ってきました。何(なに)をすればいいですか？','Hai, motte kimashita. Nani o sureba ii desu ka?','Yes, I did. What should I do?'],
+  ['じゃあ、公園(こうえん)のゴミを集(あつ)めてください。','Jā, kōen no gomi o atsumete kudasai.','Then please collect the rubbish in the park.','公園(こうえん)のゴミですね。分(わ)かりました。','Kōen no gomi desu ne. Wakarimashita.','The rubbish in the park. Got it.']]},
+ {t:"You can't stay long", x:['3時(さんじ)に始(はじ)まります。','Sanji ni hajimarimasu.','It starts at three.'], turns:[
+  ['お疲(つか)れ様(さま)です。今日(きょう)も来(き)てくれたんですね。','Otsukaresama desu. Kyō mo kite kureta n desu ne.','Hello. You came again today.','お疲(つか)れ様(さま)です。でも今日(きょう)は長(なが)くいられません。','Otsukaresama desu. Demo kyō wa nagaku iraremasen.',"Hello. But I can't stay long today."],
+  ['そうですか。何時(なんじ)までいられますか？','Sō desu ka. Nanji made iraremasu ka?','I see. Until what time can you stay?','3時(さんじ)までいられます。子(こ)どもを迎(むか)えに行(い)かないといけません。','Sanji made iraremasu. Kodomo o mukae ni ikanai to ikemasen.','I can stay until three. I have to pick up my kids.'],
+  ['分(わ)かりました。無理(むり)しないでくださいね。','Wakarimashita. Muri shinaide kudasai ne.',"Understood. Don't push yourself.",'ありがとうございます。最後(さいご)までいられなくてすみません。','Arigatō gozaimasu. Saigo made irarenakute sumimasen.',"Thank you. Sorry I can't stay until the end."]]},
+ {t:'A break while carrying the mikoshi', x:['肩(かた)は大丈夫(だいじょうぶ)ですか？','Kata wa daijōbu desu ka?','Is your shoulder okay?'], turns:[
+  ['肩(かた)、大丈夫(だいじょうぶ)？重(おも)いでしょ？','Kata, daijōbu? Omoi desho?',"Is your shoulder okay? Heavy, isn't it?",'はい、重(おも)いですね！でも楽(たの)しいです。','Hai, omoi desu ne! Demo tanoshii desu.',"Yes, it's heavy! But it's fun."],
+  ['少(すこ)し休(やす)みますか？','Sukoshi yasumimasu ka?','Do you want to rest a little?','はい、少(すこ)し休(やす)みます。水(みず)はありますか？','Hai, sukoshi yasumimasu. Mizu wa arimasu ka?',"Yes, I'll rest a little. Is there any water?"],
+  ['はい、お水(みず)どうぞ。','Hai, o-mizu dōzo.',"Here's some water.",'ありがとうございます。いただきます。','Arigatō gozaimasu. Itadakimasu.',"Thank you. I'll have it."]]},
+ {t:'Catching the details of the next meeting', x:['七時(しちじ)までいられます。','Shichiji made iraremasu.','I can stay until seven.'], turns:[
+  ['次(つぎ)の集(あつ)まりは二十日(はつか)の夜(よる)七時(しちじ)です。','Tsugi no atsumari wa hatsuka no yoru shichiji desu.','The next get-together is on the 20th at 7 in the evening.','すみません、二十日(はつか)は何曜日(なんようび)ですか？','Sumimasen, hatsuka wa nan\'yōbi desu ka?','Sorry, what day of the week is the 20th?'],
+  ['日曜日(にちようび)ですよ。','Nichiyōbi desu yo.',"It's a Sunday.",'日曜日(にちようび)の夜(よる)七時(しちじ)ですね。分(わ)かりました。','Nichiyōbi no yoru shichiji desu ne. Wakarimashita.','Sunday evening at seven. Got it.'],
+  ['場所(ばしょ)は集会所(しゅうかいじょ)です。分(わ)かりますか？','Basho wa shūkaijo desu. Wakarimasu ka?',"It's at the meeting hall. Do you know it?",'はい、集会所(しゅうかいじょ)は分(わ)かります。','Hai, shūkaijo wa wakarimasu.','Yes, I know the meeting hall.']]},
+ {t:'A neighbour gets curious (casual speech)', x:['カリフォルニア出身(しゅっしん)です。','Kariforunia shusshin desu.',"I'm from California."], turns:[
+  ['どこに住(す)んでるの？','Doko ni sunderu no?','Where do you live?','この近(ちか)くです。枝川(えだがわ)に住(す)んでいます。','Kono chikaku desu. Edagawa ni sunde imasu.','Near here. I live in Edagawa.'],
+  ['へえ。日本(にほん)は何年目(なんねんめ)？','Hee. Nihon wa nannenme?','Oh. How many years in Japan now?','3年目(さんねんめ)です。妻(つま)の地元(じもと)なんです。','Sannenme desu. Tsuma no jimoto nan desu.',"It's my third year. This is my wife's hometown."],
+  ['そうなんだ。日本語(にほんご)、上手(じょうず)だね。','Sō nan da. Nihongo, jōzu da ne.','Is that so. Your Japanese is good.','いえいえ、まだ勉強中(べんきょうちゅう)です。','Ie ie, mada benkyōchū desu.',"No, no, I'm still studying."]]},
+ {t:'At the after-party', x:['お帰(かえ)りなさい。','Okaerinasai.','Welcome home.'], turns:[
+  ['乾杯(かんぱい)！今日(きょう)はお疲(つか)れ様(さま)でした。','Kanpai! Kyō wa otsukaresama deshita.','Cheers! Great work today.','乾杯(かんぱい)！お疲(つか)れ様(さま)でした。','Kanpai! Otsukaresama deshita.','Cheers! Great work.'],
+  ['ビール、もう一杯(いっぱい)飲(の)む？','Bīru, mō ippai nomu?','Another beer?','もう十分(じゅうぶん)です。ありがとうございます。','Mō jūbun desu. Arigatō gozaimasu.',"I've had plenty, thank you."],
+  ['もう帰(かえ)るの？','Mō kaeru no?','Leaving already?','はい、子(こ)どもが待(ま)っているので、お先(さき)に失礼(しつれい)します。','Hai, kodomo ga matte iru node, osaki ni shitsurei shimasu.',"Yes, my kids are waiting, so I'll head off first."]]},
+ {t:'Running late', x:['10時(じゅうじ)に始(はじ)まります。','Jūji ni hajimarimasu.','It starts at ten.'], turns:[
+  ['もう始(はじ)まりますよ。あと何分(なんぷん)ぐらいですか？','Mō hajimarimasu yo. Ato nanpun gurai desu ka?',"We're about to start. About how many more minutes?",'すみません、あと10分(じゅっぷん)ぐらいです。','Sumimasen, ato juppun gurai desu.','Sorry, about ten more minutes.'],
+  ['分(わ)かりました。気(き)をつけて来(き)てください。','Wakarimashita. Ki o tsukete kite kudasai.','Okay. Come safely.','ありがとうございます。急(いそ)いで行(い)きます。','Arigatō gozaimasu. Isoide ikimasu.',"Thank you. I'll hurry over."],
+  ['あ、来(き)ましたね。こっちですよ。','A, kimashita ne. Kotchi desu yo.','Ah, you made it. Over here.','遅(おく)れてすみません。今(いま)、着(つ)きました。','Okurete sumimasen. Ima, tsukimashita.',"Sorry I'm late. I just got here."]]},
+ {t:'Setting up before an event', x:['テントはどこで買(か)えますか？','Tento wa doko de kaemasu ka?','Where can I buy a tent?'], turns:[
+  ['ちょっと手伝(てつだ)ってもらえますか？','Chotto tetsudatte moraemasu ka?','Could you give me a hand?','もちろんです。何(なに)をすればいいですか？','Mochiron desu. Nani o sureba ii desu ka?','Of course. What should I do?'],
+  ['この机(つくえ)をあっちに運(はこ)んでください。','Kono tsukue o atchi ni hakonde kudasai.','Please carry this table over there.','はい。これはどこに置(お)きますか？','Hai. Kore wa doko ni okimasu ka?','Sure. Where should I put it?'],
+  ['テントの横(よこ)にお願(ねが)いします。','Tento no yoko ni onegai shimasu.','Next to the tent, please.','テントの横(よこ)ですね。分(わ)かりました。','Tento no yoko desu ne. Wakarimashita.','Next to the tent. Got it.']]},
+ {t:"A day that doesn't work", x:['九時(くじ)に帰(かえ)ります。','Kuji ni kaerimasu.','I go home at nine.'], turns:[
+  ['来週(らいしゅう)の日曜日(にちようび)、掃除(そうじ)に来(こ)られますか？','Raishū no nichiyōbi, sōji ni koraremasu ka?','Can you come to the clean-up next Sunday?','すみません、日曜日(にちようび)は都合(つごう)が悪(わる)いです。','Sumimasen, nichiyōbi wa tsugō ga warui desu.',"Sorry, Sunday doesn't work for me."],
+  ['そうですか。じゃあ、土曜日(どようび)はどうですか？','Sō desu ka. Jā, doyōbi wa dō desu ka?','I see. How about Saturday, then?','土曜日(どようび)は大丈夫(だいじょうぶ)です。何時(なんじ)からですか？','Doyōbi wa daijōbu desu. Nanji kara desu ka?','Saturday is fine. What time does it start?'],
+  ['朝(あさ)九時(くじ)からです。','Asa kuji kara desu.','From nine in the morning.','朝(あさ)九時(くじ)ですね。参加(さんか)します。','Asa kuji desu ne. Sanka shimasu.',"Nine in the morning. I'll be there."]]},
+ {t:'Signing up for the mikoshi', x:['去年(きょねん)は八月(はちがつ)でした。','Kyonen wa hachigatsu deshita.','Last year it was in August.'], turns:[
+  ['今年(ことし)もお神輿(みこし)、担(かつ)ぎますか？','Kotoshi mo o-mikoshi, katsugimasu ka?','Will you carry the mikoshi again this year?','はい、今年(ことし)も参加(さんか)します。今年(ことし)はいつですか？','Hai, kotoshi mo sanka shimasu. Kotoshi wa itsu desu ka?',"Yes, I'll take part again this year. When is it this year?"],
+  ['八月(はちがつ)十四日(じゅうよっか)です。はっぴはありますか？','Hachigatsu jūyokka desu. Happi wa arimasu ka?','August 14th. Do you have a happi coat?','はい、去年(きょねん)のがあります。','Hai, kyonen no ga arimasu.',"Yes, I have last year's."],
+  ['よかった。じゃあ、当日(とうじつ)は朝(あさ)七時(しちじ)に神社(じんじゃ)です。','Yokatta. Jā, tōjitsu wa asa shichiji ni jinja desu.','Good. Then on the day, 7 am at the shrine.','朝(あさ)七時(しちじ)に神社(じんじゃ)ですね。楽(たの)しみにしています。','Asa shichiji ni jinja desu ne. Tanoshimi ni shite imasu.',"7 am at the shrine. I'm looking forward to it."]]},
+].map(d=>({t:d.t, x:{segs:furiSegs(d.x[0]),ro:d.x[1],en:d.x[2]},
+  turns:d.turns.map(a=>({q:furiSegs(a[0]),qro:a[1],qen:a[2],a:{segs:furiSegs(a[3]),ro:a[4],en:a[5]}}))}));
+let dialogBag=[];
+function nextDialog(){ if(!dialogBag.length) dialogBag=shuffle(DIALOGS); return dialogBag.pop(); }
+function renderDialog(ex,area){
+  const d=ex.d;
+  $('promptLbl').textContent='Pick the best reply each turn · 会話';
+  area.innerHTML=`<div class="dlg-title">${esc(d.t)}</div><div class="dlg" id="dlg"></div><div class="choices" id="mcChoices"></div>`;
+  const thread=$('dlg'), box=$('mcChoices'), all=[...d.turns.map(t=>t.a),d.x];
+  let ti=0, misses=0, lastThem=null;
+  function ask(first){
+    const t=d.turns[ti];
+    const bub=document.createElement('div'); bub.className='bub them';
+    bub.innerHTML=`<div class="jp">${rubyHTML(t.q)}</div><div class="romaji">${esc(t.qro)}</div><div class="en hid">${esc(t.qen)}</div>`;
+    if(canSpeak){
+      const row=document.createElement('div'); row.className='bub-btns';
+      const hb=document.createElement('button'); hb.className='bb'; hb.textContent='🔊 Hear';
+      hb.onclick=()=>speak(jpPlain(t.q),hb); row.appendChild(hb); bub.appendChild(row);
+      if(first){ const here=idx; setTimeout(()=>{ if(idx===here&&!answered&&ti===0&&!$('quiz').classList.contains('hidden')) speak(jpPlain(t.q),hb); },350); }
+    }
+    thread.appendChild(bub); lastThem=bub;
+    box.innerHTML='';
+    shuffle(all).forEach((o,i)=>{
+      const b=document.createElement('button'); b.className='choice';
+      b.innerHTML=`<span class="key">${i+1}</span><span>${rubyHTML(o.segs)}<div class="romaji">${esc(o.ro)}</div></span>`;
+      b.onclick=()=>{
+        if(answered||b.disabled) return;
+        if(o!==t.a){
+          misses++; b.disabled=true; b.classList.add('wrong'); sfx.wrong();
+          b.lastChild.insertAdjacentHTML('beforeend',`<div class="en">That means: ${esc(o.en)}</div>`);
+          return;
+        }
+        lastThem.querySelector('.en').classList.remove('hid');
+        const me=document.createElement('div'); me.className='bub me';
+        me.innerHTML=`<div class="jp">${rubyHTML(o.segs)}</div><div class="romaji">${esc(o.ro)}</div><div class="en">${esc(o.en)}</div>`;
+        thread.appendChild(me);
+        ti++;
+        if(ti<d.turns.length){
+          sfx.match(); ask(false);
+          speakQueue([jpPlain(o.segs),jpPlain(d.turns[ti].q)]);
+        } else {
+          box.innerHTML='';
+          if(canSpeak) speak(jpPlain(o.segs));
+          finishEx(misses===0,null,null,(misses?`${misses} wrong pick${misses>1?'s':''} along the way. `:'')+'Read the whole exchange out loud once, both parts, before you move on.');
+        }
+      };
+      box.appendChild(b);
+    });
+  }
+  ask(true);
+}
+
+/* ---------- quick add: a phrase you heard ---------- */
+$('addOpen').addEventListener('click',()=>$('addBox').classList.toggle('hidden'));
+$('addSave').addEventListener('click',()=>{
+  const f=$('addJp').value.trim(), ro=$('addRo').value.trim(), en=$('addEn').value.trim(), msg=$('addMsg');
+  if(!f||!en){ msg.textContent='Fill in the Japanese and the English meaning.'; return; }
+  if(f.length>300){ msg.textContent='That is too long for one phrase.'; return; }
+  if(store.mine.some(m=>m.f===f)){ msg.textContent='That phrase is already saved.'; return; }
+  addMine(f,ro.slice(0,400),en.slice(0,400));
+  $('addJp').value=$('addRo').value=$('addEn').value='';
+  msg.textContent='Saved. Pick the "My phrases" topic to drill it, or find it in Study.';
+  renderHome();
+});
+
 renderHome();
 
 /* ================= REPLY DRILL: a local speaks, you answer ================= */
@@ -1928,6 +2383,17 @@ const REPLIES=[
  ['free','週末(しゅうまつ)、空(あ)いていますか？','Shūmatsu, aite imasu ka?','Are you free this weekend?','すみません、週末(しゅうまつ)は家族(かぞく)の時間(じかん)なんです。','Sumimasen, shūmatsu wa kazoku no jikan nan desu.','Sorry, weekends are family time.'],
  ['food','納豆(なっとう)は食(た)べられますか？','Nattō wa taberaremasu ka?','Can you eat natto?','実(じつ)は、ちょっと苦手(にがて)です。','Jitsu wa, chotto nigate desu.','Honestly, I\'m not great with it.'],
  ['live','お住(す)まいはこの近(ちか)くですか？','O-sumai wa kono chikaku desu ka?','Do you live around here?','はい、枝川(えだがわ)に住(す)んでいます。','Hai, Edagawa ni sunde imasu.','Yes, I live in Edagawa.'],
+ ['stay','今日(きょう)は最後(さいご)までいられますか？','Kyō wa saigo made iraremasu ka?','Can you stay until the end today?','すみません、今日(きょう)は長(なが)くいられません。','Sumimasen, kyō wa nagaku iraremasen.','Sorry, I can\'t stay long today.'],
+ ['stay','もう帰(かえ)るんですか？','Mō kaeru n desu ka?','Are you leaving already?','はい、もうすぐ行(い)かないといけません。','Hai, mō sugu ikanai to ikemasen.','Yes, I have to go soon.'],
+ ['again','今年(ことし)も参加(さんか)しますか？','Kotoshi mo sanka shimasu ka?','Are you taking part again this year?','はい、今年(ことし)も参加(さんか)します。','Hai, kotoshi mo sanka shimasu.','Yes, I\'ll take part again this year.'],
+ ['helpme','ちょっと手伝(てつだ)ってもらえますか？','Chotto tetsudatte moraemasu ka?','Could you give me a hand?','もちろんです。何(なに)をすればいいですか？','Mochiron desu. Nani o sureba ii desu ka?','Of course. What should I do?'],
+ ['followed','今(いま)の説明(せつめい)、分(わ)かりましたか？','Ima no setsumei, wakarimashita ka?','Did you follow that explanation?','だいたい分(わ)かりました。','Daitai wakarimashita.','I understood most of it.'],
+ ['late','もう始(はじ)まりますよ。','Mō hajimarimasu yo.','We\'re about to start.','すみません、少(すこ)し遅(おく)れます。','Sumimasen, sukoshi okuremasu.','Sorry, I\'ll be a little late.'],
+ ['nextweek','来週(らいしゅう)は来(こ)られますか？','Raishū wa koraremasu ka?','Can you come next week?','はい、来週(らいしゅう)は参加(さんか)できます。','Hai, raishū wa sanka dekimasu.','Yes, I can join next week.'],
+ ['thanks','今日(きょう)は手伝(てつだ)ってくれてありがとう。','Kyō wa tetsudatte kurete arigatō.','Thanks for helping today.','いえいえ、こちらこそありがとうございました。','Ie ie, kochira koso arigatō gozaimashita.','Not at all. Thank you.'],
+ ['whyjoin','どうして町内会(ちょうないかい)に入(はい)ったんですか？','Dōshite chōnaikai ni haitta n desu ka?','Why did you join the neighbourhood association?','地域(ちいき)の皆(みな)さんと仲良(なかよ)くなりたいんです。','Chiiki no minasan to nakayoku naritai n desu.','I want to get to know everyone in the neighbourhood.'],
+ ['askwife','奥(おく)さんにも聞(き)いてみてください。','Okusan ni mo kiite mite kudasai.','Please ask your wife too.','はい、妻(つま)に確認(かくにん)します。','Hai, tsuma ni kakunin shimasu.','Yes, I\'ll check with my wife.'],
+ ['toofast','速(はや)すぎましたか？','Hayasugimashita ka?','Was that too fast?','はい、ゆっくり話(はな)していただけると助(たす)かります。','Hai, yukkuri hanashite itadakeru to tasukarimasu.','Yes, it would help if you could speak slowly.'],
 ].map(a=>({g:a[0],q:furiSegs(a[1]),qro:a[2],qen:a[3],a:furiSegs(a[4]),aro:a[5],aen:a[6]}));
 let replyBag=[];
 function nextReply(){ if(!replyBag.length) replyBag=shuffle(REPLIES); return replyBag.pop(); }
