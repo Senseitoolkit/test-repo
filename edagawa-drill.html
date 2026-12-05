@@ -336,6 +336,9 @@
   .bub .en.hid{display:none;}
   .choice .en{font-size:13px; color:var(--ink-soft); line-height:1.5;}
   #addBox .type-in{margin-top:8px; font-size:15px;}
+  .stop-spk{position:fixed; right:14px; bottom:max(14px, env(safe-area-inset-bottom, 0px)); z-index:40; border:1.5px solid var(--shu); background:var(--card);
+    color:var(--shu); border-radius:999px; padding:9px 14px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; box-shadow:0 2px 0 rgba(43,52,64,.12);}
+  #voiceTest.talking{border-color:var(--shu); background:var(--shu-soft); color:var(--shu);}
 </style>
 </head>
 <body>
@@ -400,6 +403,20 @@
         <button class="chip" id="romaChip">Rōmaji</button>
         <button class="chip" id="repeatChip">Retry misses</button>
         <button class="chip" id="fxChip">🔔 FX</button>
+      </div>
+      <div class="row">
+        <span class="lbl">Voice · 声</span>
+        <select id="voiceSel" aria-label="Voice"><option value="auto">Auto</option></select>
+        <button class="chip" id="voiceTest">▶ Test</button>
+        <span class="focus-hint" id="voiceHint"></span>
+      </div>
+      <div class="row">
+        <span class="lbl">Speaking speed · 速さ</span>
+        <div class="seg" id="speedSeg">
+          <button data-v="slow">Slow</button>
+          <button data-v="normal">Normal</button>
+          <button data-v="native">Natural</button>
+        </div>
       </div>
       <div class="row">
         <span class="lbl">Topic &amp; length</span>
@@ -496,6 +513,7 @@
     </div>
   </section>
 
+  <button class="stop-spk hidden" id="stopSpk">■ Stop voice</button>
   <footer>がんばってください！ · Edagawa self-intro trainer</footer>
 </div>
 
@@ -1216,7 +1234,7 @@ function furiSegs(s){
 
 /* ================= SAVED PROGRESS ================= */
 const KEY='edagawa-drill-v1', GOAL=50;
-const DEFAULTS={scene:'fest', tlevel:'gentle', listenFirst:true, dir:'mix', cat:'all', len:'8', focus:'smart', repeat:true, furi:true, roma:true, fx:true,
+const DEFAULTS={voice:'auto', speed:'normal', scene:'fest', tlevel:'gentle', listenFirst:true, dir:'mix', cat:'all', len:'8', focus:'smart', repeat:true, furi:true, roma:true, fx:true,
   games:{mc:true,reply:true,listen:true,build:true,spot:true,match:true,type:false,card:false,word:true,swap:true,heard:true,num:true,dialog:true}};
 let store={xp:0, days:{}, stats:{}, settings:null};
 try{ const r=JSON.parse(localStorage.getItem(KEY)); if(r&&typeof r==='object') Object.assign(store,r); }catch(e){}
@@ -1263,28 +1281,114 @@ function weight(p){
 function dotClass(p){ const s=store.stats[p.id]; return !s?'':s.b>=3?'done':s.b>=2?'mid':s.s&&s.b===0?'weak':'mid'; }
 
 /* ================= SPEECH ================= */
-let jpVoice=null, tts=null, canSpeak=('speechSynthesis' in window);
-function pickVoice(){ if(!('speechSynthesis' in window)) return;
-  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.replace('_','-').startsWith('ja'));
-  jpVoice=vs.find(v=>/Google|Kyoko|O-ren|Otoya|Nanami/i.test(v.name))||vs[0]||null; }
-if('speechSynthesis' in window){ pickVoice(); try{ speechSynthesis.onvoiceschanged=pickVoice; }catch(e){} }
-function speak(text,btn,rate){
-  const hasSynth='speechSynthesis' in window;
-  if(tts && (!hasSynth || !jpVoice)){            /* no Japanese system voice: use the Claude voice */
-    if(btn) btn.classList.add('talking');
-    const done=()=>{ if(btn) btn.classList.remove('talking'); };
-    const rr=!rate||rate>=0.85?1:rate<0.7?0.7:0.85;
-    try{ tts.speak(text,{language:'ja',rate:rr}).then(done,done); }catch(e){ done(); }
+const hasSynth='speechSynthesis' in window;
+let jpVoice=null, jpVoices=[], allVoices=0, cv=null, cvOff=false, cvCool=0, canSpeak=hasSynth, spkBtn=null;
+/* rank this device's Japanese voices: neural and enhanced first, novelty and compact ones last */
+function voiceScore(v){
+  const n=v.name||''; let s=0;
+  if(/natural|neural|online/i.test(n)) s+=50;
+  if(/premium|プレミアム/i.test(n)) s+=45;
+  if(/enhanced|拡張|高品質/i.test(n)) s+=40;
+  if(/siri/i.test(n)) s+=40;
+  if(/google/i.test(n)) s+=30;
+  if(/nanami|keita|kyoko|otoya|o-ren|hattori|haruka|ayumi|ichiro|sayaka/i.test(n)) s+=10;
+  if(/compact|espeak|eloquence/i.test(n)) s-=30;
+  if(/^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bahh|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|bad news|good news)\b/i.test(n)) s-=60;
+  if(v.localService===false) s+=3;
+  if((v.lang||'').replace('_','-')==='ja-JP') s+=2;
+  return s;
+}
+function pickVoice(){
+  if(hasSynth){
+    let vs=[]; try{ vs=speechSynthesis.getVoices()||[]; }catch(e){}
+    allVoices=vs.length;
+    jpVoices=vs.filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith('ja')).sort((a,b)=>voiceScore(b)-voiceScore(a));
+    jpVoice=jpVoices.find(v=>v.name===settings.voice)||jpVoices[0]||null;
+  }
+  renderVoices();
+}
+function renderVoices(){
+  const sel=$('voiceSel'); if(!sel) return;
+  const cvOn=!!cv&&!cvOff;
+  canSpeak=cvOn||(hasSynth&&!(allVoices>0&&!jpVoices.length));     /* a device with voices but no Japanese one stays silent rather than garbling */
+  let h=`<option value="auto">Auto · ${esc(jpVoices[0]?jpVoices[0].name:(cvOn?'Claude voice':'none found'))}</option>`;
+  jpVoices.forEach(v=>{ h+=`<option value="${esc(v.name)}">${esc(v.name)}</option>`; });
+  if(cvOn) h+='<option value="claude">Claude voice · online</option>';
+  else if(settings.voice==='claude') h+='<option value="claude" disabled>Claude voice · not available here</option>';
+  sel.innerHTML=h;
+  sel.value=settings.voice; if(sel.value!==settings.voice) sel.value='auto';
+  const hint=$('voiceHint');
+  if(cvOff&&(settings.voice==='claude'||!jpVoices.length)) hint.textContent='Reading aloud is switched off for this page in its Permissions menu.'+(jpVoices.length?' Pick a device voice here to hear audio.':'');
+  else if(!jpVoices.length&&!cvOn) hint.textContent=hasSynth?'No Japanese voice found on this device. Add one in your system speech settings, then reload.':'This browser cannot speak, so the audio games are skipped.';
+  else hint.textContent='Sounds robotic? Try another voice. Ones marked Enhanced, Premium or Natural are the clearest; you can download them in your device speech settings.';
+}
+if(hasSynth){ try{ speechSynthesis.onvoiceschanged=pickVoice; }catch(e){} }
+pickVoice(); setTimeout(pickVoice,600); setTimeout(pickVoice,2000);
+/* the Claude voice, where the page is allowed one */
+if(window.claude&&typeof window.claude.use==='function'){
+  window.claude.use('tts').then(async t=>{
+    if(!t) return;
+    let langs; try{ langs=t.languages?await t.languages():undefined; }catch(e){}
+    if(Array.isArray(langs)&&!langs.some(l=>/^ja/i.test(l))) return;
+    cv=t;
+    try{ t.onState(({state})=>$('stopSpk').classList.toggle('hidden',state==='idle')); }catch(e){}
+    renderVoices();
+  }).catch(()=>{});
+}
+const useClaude=()=>!!cv&&!cvOff&&Date.now()>cvCool&&(settings.voice==='claude'||!jpVoice);
+
+/* What to hand the voice. Kanji stay (they give the best intonation) except where the reading is a coin toss for a machine. */
+const SAY={'辛|から':'から','十分|じゅうぶん':'じゅうぶん','空|あ':'あ','空|す':'す','通|かよ':'かよ','方|ほう':'ほう','入|はい':'はい',
+  '家|いえ':'いえ','後|あと':'あと','辺|へん':'へん','描|か':'か','枝川|えだがわ':'エダガワ'};
+function sayText(segs){
+  if(segs.length===1&&typeof segs[0]!=='string'&&segs[0][0].length===1) return segs[0][1];      /* a lone kanji: read it as the word */
+  return segs.map(s=>typeof s==='string'?s:(SAY[s[0]+'|'+s[1]]||(/^[0-9]+人$/.test(s[0])?s[1]:s[0]))).join('')
+    .replace(/LINE/g,'ライン').replace(/SF/g,'エスエフ').replace(/Tシャツ/g,'ティーシャツ').replace(/「は」/g,'「わ」');
+}
+const SPEEDS={slow:.75, normal:.9, native:1};
+function clearTalk(){ if(spkBtn){ spkBtn.classList.remove('talking'); spkBtn=null; } }
+function stopSpeak(){
+  if(cv) try{ cv.stop().catch(()=>{}); }catch(e){}
+  if(hasSynth) try{ speechSynthesis.cancel(); }catch(e){}
+  clearTalk();
+}
+function synthSay(texts,btn,slow){
+  if(!hasSynth){ if(spkBtn===btn) clearTalk(); return; }
+  try{
+    const busy=speechSynthesis.speaking||speechSynthesis.pending;
+    speechSynthesis.cancel();
+    const base=SPEEDS[settings.speed]||.9;
+    const us=texts.map(t=>{ const u=new SpeechSynthesisUtterance(t); u.lang='ja-JP'; u.rate=slow?Math.max(.5,base*.68):base; u.pitch=1; if(jpVoice) u.voice=jpVoice; return u; });
+    if(btn){ const last=us[us.length-1]; last.onend=last.onerror=()=>{ if(spkBtn===btn) clearTalk(); }; }
+    const go=()=>{ try{ us.forEach(u=>speechSynthesis.speak(u)); }catch(e){} };
+    if(busy) setTimeout(go,80); else go();        /* some browsers drop speech queued in the same tick as cancel() */
+  }catch(e){ if(spkBtn===btn) clearTalk(); }
+}
+function say(texts,btn,slow){
+  const live=(hasSynth&&(speechSynthesis.speaking||speechSynthesis.pending))||(cv&&cv.active&&cv.active());
+  if(btn&&btn===spkBtn&&live){ stopSpeak(); return; }           /* tapping the button that is speaking stops it */
+  clearTalk();
+  if(cvOff&&(settings.voice==='claude'||!jpVoice)) return;       /* the viewer switched reading aloud off: stay quiet */
+  if(btn){ spkBtn=btn; btn.classList.add('talking'); }
+  const done=()=>{ if(btn&&spkBtn===btn) clearTalk(); };
+  if(useClaude()){
+    if(hasSynth) try{ speechSynthesis.cancel(); }catch(e){}
+    const rate=slow?.7:Math.min(1.5,Math.max(.7,(SPEEDS[settings.speed]||.9)+.02));
+    let pr; try{ pr=cv.speak(texts.length===1?texts[0]:texts.map(text=>({text})),{language:'ja',rate}); }catch(e){ pr=Promise.reject({code:'upstream_error'}); }
+    Promise.resolve(pr).then(done,err=>{
+      const code=err&&err.code;
+      if(code==='stopped'||code==='no_gesture'){ done(); return; }
+      if(code==='not_granted'){ cvOff=true; renderVoices(); done(); return; }
+      cvCool=Date.now()+60000;                                    /* busy, rate limit or service trouble: device voice for a minute */
+      if(jpVoice) synthSay(texts,btn,slow); else done();
+    });
     return;
   }
-  if(!hasSynth) return;
-  try{
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text); u.lang='ja-JP'; u.rate=rate||0.85;
-    if(jpVoice) u.voice=jpVoice;
-    if(btn){ btn.classList.add('talking'); u.onend=u.onerror=()=>btn.classList.remove('talking'); }
-    speechSynthesis.speak(u);
-  }catch(e){} }
+  if(cv) try{ if(cv.active&&cv.active()) cv.stop().catch(()=>{}); }catch(e){}
+  synthSay(texts,btn,slow);
+}
+function speak(text,btn,slow){ say([text],btn,slow); }
+function speakQueue(texts){ say(texts); }
 
 /* ================= SOUND FX + HAPTICS ================= */
 let actx=null;
@@ -1368,6 +1472,11 @@ function segInit(id,key,after){
 }
 segInit('dirSeg','dir');
 segInit('focusSeg','focus');
+segInit('speedSeg','speed');
+if(!SPEEDS[settings.speed]){ settings.speed='normal'; }
+$('voiceSel').addEventListener('change',e=>{ settings.voice=e.target.value; save(); stopSpeak(); pickVoice(); });
+$('voiceTest').addEventListener('click',()=>speak('お疲れ様です。今日は暑いですね。',$('voiceTest')));
+$('stopSpk').addEventListener('click',stopSpeak);
 function chipInit(id,key,apply){
   const el=$(id);
   const paint=()=>{ el.classList.toggle('on',!!settings[key]); el.setAttribute('aria-pressed',!!settings[key]); if(apply) apply(!!settings[key]); };
@@ -1406,7 +1515,7 @@ $('studyBtn').addEventListener('click',()=>{
       it.dataset.q=(jpPlain(p.jp)+' '+jpKana(p.jp)+' '+typeNorm(p.ro)+' '+p.ro+' '+p.en).toLowerCase();
       it.innerHTML=`<i class="dot ${dotClass(p)}"></i><div class="txt"><div class="study-jp">${rubyHTML(p.jp)}</div><div class="romaji">${esc(p.ro)}</div><div class="study-en">${esc(p.en)}</div></div>`;
       if(canSpeak){ const b=document.createElement('button'); b.className='spk'; b.textContent='🔊';
-        b.setAttribute('aria-label','Play audio'); b.onclick=()=>speak(jpPlain(p.jp),b); it.appendChild(b); }
+        b.setAttribute('aria-label','Play audio'); b.onclick=()=>speak(sayText(p.jp),b); it.appendChild(b); }
       if(p.cat==='mine'){
         const rb=document.createElement('button'); rb.className='mini-btn'; rb.textContent='Remove';
         rb.onclick=()=>{
@@ -1529,7 +1638,7 @@ $('reviewBtn').addEventListener('click',()=>{
   startLesson(buildLesson(pool, Math.max(pool.length, 4), true));
 });
 $('quitBtn').addEventListener('click',()=>{
-  if(canSpeak) try{speechSynthesis.cancel();}catch(e){}
+  stopSpeak();
   if(marks.length) showResults(); else show('home');
 });
 
@@ -1629,7 +1738,7 @@ function renderMC(ex,area){
   else html+=`<div class="prompt-row"><div class="prompt">${rubyHTML(p.jp)}</div>${canSpeak?'<button class="spk" id="pSpk" aria-label="Play">🔊</button>':''}</div><div class="romaji">${esc(p.ro)}</div>`;
   html+='<div class="choices" id="mcChoices"></div>';
   area.innerHTML=html;
-  if(!en2jp && canSpeak) $('pSpk').onclick=()=>speak(jpPlain(p.jp),$('pSpk'));
+  if(!en2jp && canSpeak) $('pSpk').onclick=()=>speak(sayText(p.jp),$('pSpk'));
   const opts=shuffle([p,...distractors(p,3)]);
   const box=$('mcChoices');
   opts.forEach((o,i)=>{
@@ -1643,7 +1752,7 @@ function renderMC(ex,area){
       const correct=o===p;
       const picked=correct?null:{ html:en2jp?rubyHTML(o.jp):esc(o.en),
         tail:'…actually means '+(en2jp?`"${esc(o.en)}"`:`${rubyHTML(o.jp)} (${esc(o.ro)})`) };
-      if(en2jp&&canSpeak) speak(jpPlain(p.jp));
+      if(en2jp&&canSpeak) speak(sayText(p.jp));
       finishEx(correct,p,picked);
     };
     box.appendChild(b);
@@ -1660,9 +1769,9 @@ function renderListen(ex,area){
     </div>
     <div class="hint-line">Tap to replay · 🐢 for slow · タップでもう一度</div>
     <div class="choices" id="lChoices"></div>`;
-  const play=()=>speak(jpPlain(p.jp),$('bigSpk'));
+  const play=()=>speak(sayText(p.jp),$('bigSpk'));
   $('bigSpk').onclick=play;
-  $('slowSpk').onclick=()=>speak(jpPlain(p.jp),$('slowSpk'),0.55);
+  $('slowSpk').onclick=()=>speak(sayText(p.jp),$('slowSpk'),0.55);
   const here=idx;
   setTimeout(()=>{ if(idx===here && !answered && !$('quiz').classList.contains('hidden') && $('bigSpk')) play(); },350);
   const opts=shuffle([p,...distractors(p,3)]);
@@ -1713,7 +1822,7 @@ function renderBuild(ex,area){
     const correct=attempt===roNorm(p.ro);
     check.disabled=true;
     const picked=correct?null:{ label:'Your order', html:esc(attempt), tail:'Not quite the natural order.' };
-    if(canSpeak) speak(jpPlain(p.jp));
+    if(canSpeak) speak(sayText(p.jp));
     finishEx(correct,p,picked);
   };
 }
@@ -1732,7 +1841,7 @@ function renderSpot(ex,area){
       if(answered) return;
       [...box.children].forEach((bb,j)=>{ bb.disabled=true; bb.classList.add(opts[j].good?'correct':'wrong'); });
       const extra=`The broken version swapped <b>${esc(c.from)}</b> → <b style="color:var(--ng)">${esc(c.to)}</b>. Correct particle here: <b>${esc(c.from)}</b>.`;
-      if(canSpeak) speak(jpPlain(p.jp));
+      if(canSpeak) speak(sayText(p.jp));
       finishEx(o.good,p,null,extra);
     };
     box.appendChild(b);
@@ -1817,7 +1926,7 @@ function renderType(ex,area){
     }
     inp.disabled=true; check.disabled=true; $('hintBtn').disabled=true;
     const picked=ok&&!near?null:{label:'You typed', html:esc(val)};
-    if(canSpeak) speak(jpPlain(p.jp));
+    if(canSpeak) speak(sayText(p.jp));
     finishEx(ok,p,picked,near?'Counted, with one small typo. Check the spelling below.':null,{noPromote:hinted});
   }
   if(window.matchMedia&&matchMedia('(pointer:fine)').matches) inp.focus({preventScroll:true});
@@ -1840,14 +1949,14 @@ function renderCard(ex,area){
       </div>
     </div>`;
   area.innerHTML=html;
-  if(!en2jp&&canSpeak) $('pSpk').onclick=()=>speak(jpPlain(p.jp),$('pSpk'));
+  if(!en2jp&&canSpeak) $('pSpk').onclick=()=>speak(sayText(p.jp),$('pSpk'));
   $('revealBtn').onclick=()=>{
     $('revealBtn').classList.add('hidden');
     $('ansContent').innerHTML=en2jp
       ?`<div class="prompt">${rubyHTML(p.jp)}</div><div class="romaji">${esc(p.ro)}</div>`
       :`<div class="prompt en-text">${esc(p.en)}</div>`;
     $('ansBox').classList.remove('hidden');
-    if(en2jp&&canSpeak) speak(jpPlain(p.jp));
+    if(en2jp&&canSpeak) speak(sayText(p.jp));
   };
   const done=ok=>{ $('gotBtn').disabled=$('notBtn').disabled=true; finishEx(ok,p,null); };
   $('gotBtn').onclick=()=>done(true);
@@ -1914,7 +2023,7 @@ function showResults(){
       const it=document.createElement('div'); it.className='miss-item';
       it.innerHTML=`<div class="txt"><div class="miss-jp">${rubyHTML(p.jp)}</div><div class="romaji">${esc(p.ro)}</div><div class="miss-en">${esc(p.en)}</div>${p.note?`<div class="miss-note">${p.note}</div>`:''}</div>`;
       if(canSpeak){ const b=document.createElement('button'); b.className='spk'; b.textContent='🔊';
-        b.setAttribute('aria-label','Play audio'); b.onclick=()=>speak(jpPlain(p.jp),b); it.appendChild(b); }
+        b.setAttribute('aria-label','Play audio'); b.onclick=()=>speak(sayText(p.jp),b); it.appendChild(b); }
       ml.appendChild(it);
     });
   }
@@ -2016,14 +2125,6 @@ function gameOK(g,pool,review){
   if(g==='word') return !review&&wordPool().length>=4;
   return ['mc','build','spot','type','card'].includes(g);
 }
-function speakQueue(texts){
-  if(!('speechSynthesis' in window)) return;
-  try{
-    speechSynthesis.cancel();
-    texts.forEach(t=>{ const u=new SpeechSynthesisUtterance(t); u.lang='ja-JP'; u.rate=0.85; if(jpVoice) u.voice=jpVoice; speechSynthesis.speak(u); });
-  }catch(e){}
-}
-
 /* ---------- things locals say to you (listening) ---------- */
 [
  ['こっちに来(き)てください。','Kotchi ni kite kudasai.','Please come over here.'],
@@ -2144,7 +2245,7 @@ function renderSwap(ex,area){
       }
       extra+=`<div class="reveal-jp">${rubyHTML(full.segs)}</div><div class="romaji">${esc(full.ro)}</div><div class="tr">${esc(full.en)}</div>
         ${rubyHTML(x.word.jp)} = ${esc(x.word.en)}. Say the whole sentence out loud.`;
-      if(canSpeak) speak(jpPlain(full.segs));
+      if(canSpeak) speak(sayText(full.segs));
       finishEx(correct,null,null,extra);
     };
     box.appendChild(b);
@@ -2222,9 +2323,9 @@ function renderNum(ex,area){
     :`<div class="prompt-row"><div class="prompt">${esc(jpKana(q.segs))}</div></div>`)
     +'<div class="choices" id="mcChoices"></div>';
   if(canSpeak){
-    const play=()=>speak(jpPlain(q.segs),$('bigSpk'));
+    const play=()=>speak(sayText(q.segs),$('bigSpk'));
     $('bigSpk').onclick=play;
-    $('slowSpk').onclick=()=>speak(jpPlain(q.segs),$('slowSpk'),0.55);
+    $('slowSpk').onclick=()=>speak(sayText(q.segs),$('slowSpk'),0.55);
     const here=idx;
     setTimeout(()=>{ if(idx===here&&!answered&&!$('quiz').classList.contains('hidden')&&$('bigSpk')) play(); },350);
   }
@@ -2301,8 +2402,8 @@ function renderDialog(ex,area){
     if(canSpeak){
       const row=document.createElement('div'); row.className='bub-btns';
       const hb=document.createElement('button'); hb.className='bb'; hb.textContent='🔊 Hear';
-      hb.onclick=()=>speak(jpPlain(t.q),hb); row.appendChild(hb); bub.appendChild(row);
-      if(first){ const here=idx; setTimeout(()=>{ if(idx===here&&!answered&&ti===0&&!$('quiz').classList.contains('hidden')) speak(jpPlain(t.q),hb); },350); }
+      hb.onclick=()=>speak(sayText(t.q),hb); row.appendChild(hb); bub.appendChild(row);
+      if(first){ const here=idx; setTimeout(()=>{ if(idx===here&&!answered&&ti===0&&!$('quiz').classList.contains('hidden')) speak(sayText(t.q),hb); },350); }
     }
     thread.appendChild(bub); lastThem=bub;
     box.innerHTML='';
@@ -2323,10 +2424,10 @@ function renderDialog(ex,area){
         ti++;
         if(ti<d.turns.length){
           sfx.match(); ask(false);
-          speakQueue([jpPlain(o.segs),jpPlain(d.turns[ti].q)]);
+          speakQueue([sayText(o.segs),sayText(d.turns[ti].q)]);
         } else {
           box.innerHTML='';
-          if(canSpeak) speak(jpPlain(o.segs));
+          if(canSpeak) speak(sayText(o.segs));
           finishEx(misses===0,null,null,(misses?`${misses} wrong pick${misses>1?'s':''} along the way. `:'')+'Read the whole exchange out loud once, both parts, before you move on.');
         }
       };
@@ -2404,7 +2505,7 @@ function renderReply(ex,area){
   area.innerHTML=`<div class="prompt-row"><div class="prompt">${rubyHTML(r.q)}</div>${canSpeak?'<button class="spk" id="pSpk" aria-label="Play">🔊</button>':''}</div>
     <div class="romaji">${esc(r.qro)}</div><div class="choices" id="mcChoices"></div>`;
   if(canSpeak){
-    const play=()=>speak(jpPlain(r.q),$('pSpk'));
+    const play=()=>speak(sayText(r.q),$('pSpk'));
     $('pSpk').onclick=play;
     const here=idx;
     setTimeout(()=>{ if(idx===here&&!answered&&$('pSpk')&&!$('quiz').classList.contains('hidden')) play(); },350);
@@ -2425,7 +2526,7 @@ function renderReply(ex,area){
       extra+=`<div class="reveal-jp">${rubyHTML(r.q)}</div><div class="romaji">${esc(r.qro)}</div><div class="tr">${esc(r.qen)}</div>
         <div class="reveal-jp">→ ${rubyHTML(r.a)}</div><div class="romaji">${esc(r.aro)}</div><div class="tr">${esc(r.aen)}</div>
         Say the reply out loud before you move on.`;
-      if(canSpeak) speak(jpPlain(r.a));
+      if(canSpeak) speak(sayText(r.a));
       finishEx(correct,null,null,extra);
     };
     box.appendChild(b);
