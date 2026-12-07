@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文法あそび Grammar Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* Festival-stall look on the Study Hub's indigo night: washi cards with thick ink outlines and hard
+     drop shadows, one lantern colour per game. Mochiy Pop One for display, Zen Maru Gothic for the rest. */
+  :root{
+    --night:#16223F; --night-d:#0B1330; --night-l:#283962;
+    --washi:#F7EFDC; --washi-d:#E6D9BC; --tint:#FFFAEC;
+    --ink:#1B2444; --soft:#5C6388; --mist:#AAB8D8;
+    --shu:#E2503A; --shu-d:#B5371F;
+    --yama:#F6B63A; --yama-d:#CF8F12;
+    --matcha:#2F9A64; --matcha-d:#22754B;
+    --asagi:#2490BD; --asagi-d:#196E92;
+    --fuji:#8B6CD6; --fuji-d:#6A4DB3;
+    --momo:#E35B88; --momo-d:#BB3F69;
+    --kaki:#D96A1E; --kaki-d:#AD5012;
+    --take:#1F998A; --take-d:#167568;
+    --ai:#4865BE; --ai-d:#324A94;
+    --cha:#A7744B; --cha-d:#7E5330;
+    --ff:'Zen Maru Gothic','Hiragino Maru Gothic ProN','Yu Gothic','Noto Sans JP',system-ui,sans-serif;
+    --ff-pop:'Mochiy Pop One','Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  html{background:var(--night);color-scheme:dark}
+  body{
+    font-family:var(--ff);font-weight:500;color:var(--ink);min-height:100vh;overflow-x:hidden;
+    background-color:var(--night);
+    background-image:
+      radial-gradient(circle,transparent 0 18.5px,rgba(170,184,216,.07) 18.5px 20px,transparent 20px),
+      radial-gradient(circle,transparent 0 18.5px,rgba(170,184,216,.07) 18.5px 20px,transparent 20px);
+    background-size:40px 40px;background-position:0 0,20px 20px;
+  }
+  button{font-family:inherit;color:inherit}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--yama);outline-offset:3px}
+  [hidden]{display:none!important}
+  rt{font-size:.5em;font-weight:500;letter-spacing:0}
+  .no-furi rt{display:none}
+  .wrap{max-width:780px;margin:0 auto;padding:18px 16px 60px;position:relative}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:10px 14px;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand h1{font-family:var(--ff-pop);font-weight:400;font-size:clamp(24px,5.4vw,32px);margin:0;line-height:1.15;color:var(--washi);letter-spacing:1px}
+  .brand p{margin:2px 0 0;font-weight:700;color:var(--yama);font-size:13.5px}
+  .daruma{width:58px;height:58px;flex:none}
+  .daruma #eyeR{transition:opacity .4s}
+  .stats{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    font-weight:700;background:var(--washi);color:var(--ink);border:0;border-radius:14px;padding:7px 12px;font-size:14.5px;
+    display:flex;align-items:center;gap:6px;box-shadow:0 4px 0 var(--night-d);text-decoration:none;font-variant-numeric:tabular-nums;
+  }
+  .chip b{font-size:16px;font-weight:900}
+  .chip .star{color:var(--yama-d)}
+  a.chip,button.chip{cursor:pointer;transition:transform .08s}
+  a.chip:active,button.chip:active{transform:translateY(3px);box-shadow:0 1px 0 var(--night-d)}
+  .timer-chip.off{background:#C9C4B5;color:var(--soft)}
+
+  /* ---------- screens ---------- */
+  .screen{display:none}
+  .screen.on{display:block;animation:pop .3s cubic-bezier(.2,1.3,.5,1)}
+  @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+  .panel{background:var(--washi);border:3px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--night-d)}
+
+  /* ---------- start ---------- */
+  .hero{text-align:center;padding:26px 18px 24px}
+  .hero h2{font-family:var(--ff-pop);font-weight:400;font-size:clamp(26px,6vw,36px);margin:0 0 6px;line-height:1.3}
+  .hero p{margin:0 auto;color:var(--soft);font-weight:700;font-size:15px;max-width:44ch}
+  .lvpick{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+  @media(max-width:600px){.lvpick{grid-template-columns:1fr}}
+  .lv{cursor:pointer;text-align:left;border:3px solid var(--ink);border-radius:20px;padding:14px 16px;background:#fff;
+    box-shadow:0 6px 0 var(--ink);transition:transform .08s}
+  .lv:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+  .lv b{display:block;font-family:var(--ff-pop);font-weight:400;font-size:26px;line-height:1.2}
+  .lv span{display:block;font-size:13.5px;font-weight:700;color:var(--soft);line-height:1.45;margin-top:4px}
+  .lv:nth-child(1) b{color:var(--matcha-d)}.lv:nth-child(2) b{color:var(--shu-d)}.lv:nth-child(3) b{color:var(--fuji-d)}
+
+  /* ---------- home ---------- */
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
+  .seg{display:inline-flex;background:var(--night-l);border-radius:14px;padding:4px;gap:4px}
+  .seg button,.tog{cursor:pointer;border:0;border-radius:10px;padding:7px 14px;font-weight:700;font-size:14px;background:transparent;color:var(--mist)}
+  .seg button[aria-pressed="true"]{background:var(--washi);color:var(--ink)}
+  .tog{background:var(--night-l);border-radius:14px;padding:11px 14px;display:inline-flex;align-items:center;gap:8px}
+  .tog::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid currentColor}
+  .tog[aria-pressed="true"]{color:var(--washi)}
+  .tog[aria-pressed="true"]::before{background:var(--yama);border-color:var(--yama)}
+  .bar h2{font-family:var(--ff-pop);font-weight:400;color:var(--washi);font-size:20px;margin:0 auto 0 0}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:680px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:430px){.grid{grid-template-columns:1fr}}
+  .mode{
+    --c:var(--ai);--cd:var(--ai-d);
+    cursor:pointer;text-align:left;background:var(--washi);border:3px solid var(--c);border-radius:22px;padding:14px;
+    box-shadow:0 7px 0 var(--cd);position:relative;transition:transform .08s;display:flex;flex-direction:column;gap:8px;min-width:0;
+  }
+  .mode:active{transform:translateY(4px);box-shadow:0 3px 0 var(--cd)}
+  .mode[disabled]{opacity:.55;cursor:default}
+  .mode .seal{width:52px;height:52px;border-radius:14px;background:var(--c);color:#fff;display:grid;place-items:center;
+    font-family:var(--ff-pop);font-size:27px;line-height:1}
+  .mode .jp{font-family:var(--ff-pop);font-size:18px;line-height:1.3;display:block}
+  .mode .t{font-weight:900;font-size:14.5px;display:block;color:var(--cd)}
+  .mode .d{font-weight:500;font-size:13.5px;line-height:1.45;color:var(--soft);display:block}
+  .mode .best{position:absolute;top:12px;right:14px;font-size:15px;letter-spacing:2px;color:var(--washi-d)}
+  .mode .best i{font-style:normal;color:var(--yama-d)}
+  .mode.wide{grid-column:span 2;flex-direction:row;align-items:center;gap:14px}
+  @media(max-width:680px){.mode.wide{grid-column:1/-1}}
+  @media(max-width:430px){.mode,.mode.wide{flex-direction:row;align-items:center;gap:12px;padding:12px}.mode .best{top:8px;right:12px}}
+  .mode.dark{background:var(--ink);border-color:var(--yama);box-shadow:0 7px 0 var(--yama-d)}
+  .mode.dark .jp{color:var(--washi)}.mode.dark .t{color:var(--yama)}.mode.dark .d{color:var(--mist)}
+  .mode.dark .seal{background:var(--yama);color:var(--ink)}.mode.dark .best{color:#3b4670}.mode.dark .best i{color:var(--yama)}
+  .mode.dark:active{box-shadow:0 3px 0 var(--yama-d)}
+  .c-asagi{--c:var(--asagi);--cd:var(--asagi-d)}.c-fuji{--c:var(--fuji);--cd:var(--fuji-d)}.c-shu{--c:var(--shu);--cd:var(--shu-d)}
+  .c-matcha{--c:var(--matcha);--cd:var(--matcha-d)}.c-momo{--c:var(--momo);--cd:var(--momo-d)}.c-kaki{--c:var(--kaki);--cd:var(--kaki-d)}
+  .c-take{--c:var(--take);--cd:var(--take-d)}.c-ai{--c:var(--ai);--cd:var(--ai-d)}.c-cha{--c:var(--cha);--cd:var(--cha-d)}
+  .topics{margin-top:22px;color:var(--mist);font-weight:700;font-size:13px;line-height:1.7}
+  .topics span{display:inline-block;background:var(--night-l);color:var(--washi);border-radius:30px;padding:3px 11px;margin:3px 2px}
+
+  /* ---------- game frame ---------- */
+  .gbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .back{font-weight:700;background:var(--washi);border:0;border-radius:14px;padding:9px 14px;cursor:pointer;box-shadow:0 4px 0 var(--night-d);font-size:14.5px}
+  .back:active{transform:translateY(3px);box-shadow:0 1px 0 var(--night-d)}
+  .progress{flex:1;height:14px;background:var(--night-l);border-radius:20px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--yama),var(--shu));border-radius:20px;transition:width .3s}
+  #hearts{color:var(--shu);letter-spacing:2px;font-size:17px}
+  .qcard{padding:20px 18px}
+  .tags{display:flex;gap:6px;margin-bottom:12px}
+  .tag{font-weight:700;font-size:12.5px;color:#fff;background:var(--fuji-d);border-radius:30px;padding:4px 12px}
+  .tag.lvl{background:var(--ink)}
+  .prompt{font-weight:900;font-size:clamp(18px,4vw,22px);margin:0 0 4px;line-height:1.35}
+  .sub{color:var(--soft);font-weight:700;font-size:14.5px;margin:0 0 14px;line-height:1.5;min-height:1px}
+  .sentence{font-size:clamp(20px,4.6vw,24px);font-weight:700;background:var(--tint);border:2px dashed var(--washi-d);
+    border-radius:16px;padding:16px 16px 12px;margin:0 0 16px;line-height:2.1;text-align:center}
+  .gap{display:inline-block;min-width:1.7em;margin:0 3px;border-bottom:4px solid var(--shu);color:var(--shu);text-align:center;line-height:1.3}
+  .gap.filled{color:var(--matcha-d);border-color:var(--matcha)}
+
+  .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(max-width:480px){.opts{grid-template-columns:1fr}}
+  .opts.one{grid-template-columns:1fr}
+  .opt{font-weight:700;font-size:20px;line-height:1.9;background:#fff;border:2px solid var(--ink);border-radius:18px;padding:9px 14px;cursor:pointer;
+    box-shadow:0 5px 0 var(--ink);transition:transform .08s,background .15s;color:var(--ink)}
+  .opt.en{font-size:16px;line-height:1.45;padding:13px 14px;text-align:left}
+  .opt:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+  .opt.good,.word.good,.tile.good{background:var(--matcha);color:#fff;border-color:var(--matcha-d);box-shadow:0 5px 0 var(--matcha-d)}
+  .opt.bad,.word.bad,.tile.bad{background:var(--shu);color:#fff;border-color:var(--shu-d);box-shadow:0 5px 0 var(--shu-d);animation:shake .4s}
+  .opt:disabled,.word:disabled{cursor:default}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+  /* particle pop */
+  .pond{position:relative;height:236px;border:2px solid var(--ink);border-radius:20px;overflow:hidden;
+    background:linear-gradient(180deg,#E4F5FB,#B9E2F2)}
+  .bubble{position:absolute;top:0;left:calc(46px + (100% - 92px)*var(--x,.5));width:78px;height:78px;border-radius:50%;cursor:pointer;
+    border:2.5px solid var(--asagi-d);color:var(--ink);font-weight:900;font-size:25px;line-height:1;padding:0;
+    background:radial-gradient(circle at 30% 26%,#fff 0 13%,rgba(255,255,255,.7) 14% 42%,rgba(255,255,255,.35));
+    animation:rise 9s linear infinite}
+  @keyframes rise{0%{transform:translate(-50%,250px)}25%{transform:translate(-36%,165px)}50%{transform:translate(-50%,80px)}75%{transform:translate(-64%,-5px)}100%{transform:translate(-50%,-90px)}}
+  @media(max-width:480px){.bubble{width:66px;height:66px;font-size:21px;left:calc(40px + (100% - 80px)*var(--x,.5))}}
+  .pond.done .bubble{animation-play-state:paused;opacity:.3;cursor:default}
+  .pond.done .bubble.good{opacity:1;background:var(--matcha);border-color:var(--matcha-d);color:#fff}
+  .pond.done .bubble.bad{opacity:1;background:var(--shu);border-color:var(--shu-d);color:#fff}
+
+  /* conjugation machine */
+  .machine{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--ink);border-radius:22px;padding:12px;margin-bottom:16px}
+  .reel{text-align:center;color:var(--mist);font-weight:700;font-size:13px;min-width:0}
+  .reel .win{background:var(--washi);color:var(--ink);border-radius:14px;min-height:84px;display:grid;place-items:center;
+    font-weight:900;font-size:clamp(22px,5.4vw,30px);line-height:1.7;margin:6px 0;padding:4px 6px;border:3px solid var(--yama)}
+  .reel .en{color:var(--yama);font-size:14px}
+
+  /* tap-the-mistake pieces */
+  .words{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-bottom:8px}
+  .word{font-weight:700;font-size:21px;line-height:1.9;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:6px 14px;cursor:pointer;
+    box-shadow:0 4px 0 var(--ink);transition:transform .08s;color:var(--ink)}
+  .word:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+
+  /* draggable tiles */
+  .tiles,.pool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:64px;background:var(--tint);
+    border:2px dashed var(--washi-d);border-radius:18px;padding:14px;margin-bottom:14px}
+  .tile{font-weight:700;font-size:20px;line-height:1.9;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:5px 14px;
+    box-shadow:0 4px 0 var(--ink);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .tile.dragging{cursor:grabbing;box-shadow:0 12px 22px rgba(11,19,48,.35);transform:scale(1.06) rotate(-2deg)}
+  .tile.sel{background:#EFE8FF;border-color:var(--fuji-d);box-shadow:0 4px 0 var(--fuji-d)}
+  .tile.lock{cursor:default}
+  .ph{background:rgba(139,108,214,.18);border:2px dashed var(--fuji);box-shadow:none}
+  .bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+  .bin{background:var(--tint);border:3px solid var(--washi-d);border-radius:18px;padding:10px;min-height:104px;transition:border-color .15s,background .15s;cursor:pointer}
+  .bin .lbl{font-weight:900;text-align:center;font-size:15px;line-height:1.7;margin-bottom:8px;color:var(--soft)}
+  .bin .drop{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:50px}
+  .bin .tile,.pool .tile{font-size:18px}
+  .bin.over,.pool.over{border-color:var(--fuji);background:#F3EDFF}
+  .pool.warn{border-color:var(--shu);background:#FBE5E0}
+
+  /* lightning ○× */
+  .fuse{height:12px;background:var(--washi-d);border-radius:20px;overflow:hidden;margin-bottom:18px}
+  .fuse i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--shu),var(--yama));border-radius:20px}
+  .oxrow{display:flex;justify-content:center;gap:26px}
+  .ox{width:112px;height:112px;border-radius:50%;background:#fff;border:4px solid currentColor;cursor:pointer;
+    font-size:64px;font-weight:900;line-height:1;display:grid;place-items:center;padding:0 0 6px;box-shadow:0 6px 0 currentColor;transition:transform .08s}
+  .ox:active{transform:translateY(4px);box-shadow:0 2px 0 currentColor}
+  .ox.maru{color:var(--shu)}.ox.batsu{color:var(--ai)}
+  .ox:disabled{cursor:default;opacity:.35}
+  .ox.picked{opacity:1;background:currentColor}
+  .ox.picked span{color:#fff}
+  .ox.truth{opacity:1;outline:4px solid var(--matcha);outline-offset:4px}
+  .keys{text-align:center;color:var(--soft);font-size:13px;font-weight:700;margin-top:14px}
+
+  /* chat */
+  .thread{background:var(--tint);border:2px dashed var(--washi-d);border-radius:18px;padding:14px;display:grid;gap:10px;margin-bottom:14px}
+  .msg{display:flex;gap:10px;align-items:flex-end}
+  .msg.me{justify-content:flex-end}
+  .ava{width:40px;height:40px;border-radius:50%;background:var(--ai);color:#fff;display:grid;place-items:center;font-family:var(--ff-pop);font-size:19px;flex:none}
+  .bub{max-width:82%;padding:8px 14px;border-radius:18px 18px 18px 6px;background:#fff;border:2px solid var(--ink);font-size:19px;font-weight:700;line-height:1.9}
+  .msg.me .bub{border-radius:18px 18px 6px 18px}
+  .bub.good{background:#DDF1E5;border-color:var(--matcha-d)}
+  .bub.bad{background:#FBE0DB;border-color:var(--shu)}
+  .bub small{display:block;font-size:12.5px;font-weight:900;color:var(--matcha-d);line-height:1.4}
+  .bub .mini{display:inline-block;margin:2px 8px 0 0;background:none;border:0;padding:0;font-size:13px;font-weight:700;color:var(--ai-d);text-decoration:underline;cursor:pointer}
+  .bub .tren{display:block;font-size:14px;font-weight:500;color:var(--soft);line-height:1.5}
+  .dots{display:inline-flex;gap:5px;padding:10px 2px}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--soft);animation:dot 1s infinite}
+  .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+  @keyframes dot{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+
+  /* listen */
+  .player{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 18px;flex-wrap:wrap}
+  .play{width:96px;height:96px;border-radius:50%;border:0;background:var(--asagi);color:#fff;cursor:pointer;box-shadow:0 6px 0 var(--asagi-d);
+    font-weight:900;font-size:15px;display:grid;place-items:center;transition:transform .08s}
+  .play:active{transform:translateY(4px);box-shadow:0 2px 0 var(--asagi-d)}
+  .play svg{width:40px;height:40px;display:block;margin:0 auto -2px}
+  .ghost{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+  .ghost:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+
+  /* memory */
+  .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:480px){.mgrid{grid-template-columns:repeat(3,1fr)}}
+  .mcard{min-height:92px;border:2px solid var(--ink);border-radius:16px;cursor:pointer;padding:6px;box-shadow:0 5px 0 var(--ink);
+    background:var(--fuji);color:#fff;display:grid;place-items:center;transition:transform .08s}
+  .mcard:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+  .mcard .f{font-family:var(--ff-pop);font-size:30px}
+  .mcard .b{display:none;font-weight:700;font-size:19px;line-height:1.8;color:var(--ink);text-align:center}
+  .mcard .b.sm{font-size:14.5px;line-height:1.4}
+  .mcard.open{background:#fff;animation:flip .22s ease-out;cursor:default}
+  .mcard.open .f{display:none}.mcard.open .b{display:block}
+  .mcard.matched{background:#DDF1E5;border-color:var(--matcha-d);box-shadow:0 5px 0 var(--matcha-d)}
+  @keyframes flip{from{transform:scaleX(.05)}to{transform:scaleX(1)}}
+
+  /* feedback + actions */
+  .fb{margin-top:16px;border-radius:18px;padding:13px 16px;font-weight:700;display:none;align-items:flex-start;gap:12px;font-size:15.5px;line-height:1.75}
+  .fb.show{display:flex}
+  .fb.win{background:#DDF1E5;border:2px solid var(--matcha);color:#1C5E3C}
+  .fb.lose{background:#FBE5E0;border:2px solid var(--shu);color:#8E2A17}
+  .fb .em{font-size:28px;line-height:1.2;font-weight:900}
+  .fb b{font-weight:900;margin-right:4px}
+  .fb .j{font-weight:900}
+  .actions{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap}
+  .btn{font-weight:900;font-size:17px;border:0;cursor:pointer;color:#fff;border-radius:18px;padding:14px 22px;transition:transform .08s;flex:1;min-width:130px;
+    text-decoration:none;text-align:center}
+  .btn:active{transform:translateY(4px)}
+  .btn-go{background:var(--fuji);box-shadow:0 6px 0 var(--fuji-d)}
+  .btn-next{background:var(--matcha);box-shadow:0 6px 0 var(--matcha-d)}
+  .btn-say{background:#fff;color:var(--ink);box-shadow:0 6px 0 var(--ink);border:2px solid var(--ink);flex:0 1 auto;min-width:0}
+
+  /* results */
+  .result{text-align:center;padding:30px 22px}
+  .result h2{font-family:var(--ff-pop);font-weight:400;font-size:30px;margin:6px 0 4px;line-height:1.4}
+  .bigstars{font-size:46px;letter-spacing:8px;margin:4px 0;color:var(--yama-d);line-height:1.2}
+  .bigstars .s{opacity:.22}
+  .bigstars .s.lit{opacity:1;display:inline-block;animation:starpop .5s cubic-bezier(.2,1.6,.4,1) both}
+  .bigstars .s.lit:nth-child(2){animation-delay:.15s}.bigstars .s.lit:nth-child(3){animation-delay:.3s}
+  @keyframes starpop{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1) rotate(0)}}
+  .result .score{font-weight:900;font-size:20px;margin:6px 0}
+  .result .msg{color:var(--soft);font-weight:700;margin:6px auto 18px;max-width:44ch;line-height:1.6}
+
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+  .cf{position:absolute;width:11px;height:15px;will-change:transform,opacity;border-radius:2px}
+  .overlay{position:fixed;inset:0;z-index:9998;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(11,19,48,.72)}
+  .overlay.on{display:flex}
+  .donecard{text-align:center;max-width:440px;width:100%;padding:30px 24px}
+  .donecard h2{font-family:var(--ff-pop);font-weight:400;font-size:27px;margin:6px 0;line-height:1.4}
+  .donecard p{color:var(--soft);font-weight:700;margin:0 0 18px;line-height:1.6}
+  .donecard .actions{justify-content:center}
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .pond{height:auto;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding:22px 12px}
+    .bubble{position:static}
+  }
+</style>
+</head>
+<body>
+<div id="confetti" aria-hidden="true"></div>
+
+<div id="doneOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+  <div class="panel donecard">
+    <div class="bigstars" aria-hidden="true">★★★</div>
+    <h2 id="doneTitle" lang="ja">今日はここまで！</h2>
+    <p>That is ten minutes of practice. Take a break and stretch your legs.</p>
+    <div class="actions">
+      <button class="btn btn-go" id="restartBtn" type="button">Play ten more minutes</button>
+      <a class="btn btn-next" href="japanese-hub.html">Back to the Study Hub</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="daruma" viewBox="0 0 100 100" aria-hidden="true">
+        <ellipse cx="50" cy="54" rx="39" ry="41" fill="#E2503A" stroke="#0B1330" stroke-width="4"/>
+        <ellipse cx="50" cy="43" rx="28" ry="21" fill="#F7EFDC" stroke="#0B1330" stroke-width="3"/>
+        <path d="M27 34q9-9 17-1M73 34q-9-9-17-1" stroke="#1B2444" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+        <circle cx="38" cy="45" r="7" fill="#fff" stroke="#1B2444" stroke-width="2.5"/>
+        <circle cx="62" cy="45" r="7" fill="#fff" stroke="#1B2444" stroke-width="2.5"/>
+        <circle cx="38" cy="45" r="3.6" fill="#1B2444"/>
+        <circle id="eyeR" cx="62" cy="45" r="3.6" fill="#1B2444" opacity="0"/>
+        <path d="M44 56q6 4 12 0" stroke="#1B2444" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M34 76q16 9 32 0" stroke="#F6B63A" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M38 85q12 6 24 0" stroke="#F6B63A" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1 lang="ja">文法あそび</h1>
+        <p>Grammar Playground, N5 and N4</p>
+      </div>
+    </div>
+    <div class="stats">
+      <a class="chip" href="japanese-hub.html">Study Hub</a>
+      <button class="chip timer-chip" id="timerToggle" type="button" title="Turn the ten-minute timer on or off" aria-pressed="true">⏱ <b id="timeLeft">10:00</b></button>
+      <div class="chip" title="Stars earned this session"><span class="star">★</span> <b id="starCount">0</b></div>
+      <div class="chip" title="Correct answers in a row">🔥 <b id="streakCount">0</b></div>
+    </div>
+  </header>
+
+  <!-- START -->
+  <section id="start" class="screen on">
+    <div class="panel hero">
+      <h2 lang="ja">さあ、あそぼう！</h2>
+      <p>Ten minutes of grammar games. Pick your level to start the clock.</p>
+      <div class="lvpick">
+        <button class="lv" type="button" data-level="N5"><b>N5</b><span>Particles, です and ます, the て-form, adjectives, counting</span></button>
+        <button class="lv" type="button" data-level="N4"><b>N4</b><span>Can do, is done to, giving and receiving, if and when</span></button>
+        <button class="lv" type="button" data-level="both"><b>N5 + N4</b><span>Both levels shuffled together</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOME -->
+  <section id="home" class="screen">
+    <div class="bar">
+      <h2 lang="ja">どれであそぶ？</h2>
+      <div class="seg" role="group" aria-label="Level" id="levelSeg">
+        <button type="button" data-level="N5">N5</button><button type="button" data-level="N4">N4</button><button type="button" data-level="both">Both</button>
+      </div>
+      <button class="tog" id="furiTog" type="button" aria-pressed="true">Furigana</button>
+      <button class="tog" id="soundTog" type="button" aria-pressed="true">Sound</button>
+    </div>
+    <div class="grid" id="modes"></div>
+    <div class="topics" id="topics"></div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen">
+    <div class="gbar">
+      <button class="back" id="backBtn" type="button">Menu</button>
+      <div class="progress"><i id="progFill"></i></div>
+      <div class="chip" id="hearts" hidden></div>
+      <div class="chip" id="qCount"></div>
+    </div>
+    <div class="panel qcard">
+      <div class="tags"><span class="tag" id="qTag"></span><span class="tag lvl" id="qLv"></span></div>
+      <h3 class="prompt" id="qPrompt"></h3>
+      <p class="sub" id="qSub"></p>
+      <div id="qBody"></div>
+      <div class="fb" id="fb" aria-live="polite"><span class="em" id="fbEm" aria-hidden="true"></span><span id="fbText"></span></div>
+      <div class="actions" id="actions"></div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="screen">
+    <div class="panel result">
+      <div class="bigstars" id="resStars" aria-hidden="true"><span class="s">★</span><span class="s">★</span><span class="s">★</span></div>
+      <h2 id="resTitle" lang="ja"></h2>
+      <p class="score" id="resScore"></p>
+      <p class="msg" id="resMsg"></p>
+      <div class="actions">
+        <button class="btn btn-next" id="againBtn" type="button">Play again</button>
+        <button class="btn btn-go" id="homeBtn" type="button">Choose another game</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   QUESTION BANKS: JLPT N5 and N4 grammar. Everything runs offline.
+   Japanese is written as {漢字|よみ} so furigana can be switched on and off.
+   ===================================================================== */
+
+/* [level, sentence with ＿, answer, wrong particles, English, why] */
+const PART=[
+ [5,'{私|わたし}＿{学生|がくせい}です。','は',['を','に','で'],'I am a student.','は marks the topic: “as for me”.'],
+ [5,'{水|みず}＿{飲|の}みます。','を',['に','で','と'],'I drink water.','を marks the thing the verb acts on.'],
+ [5,'{学校|がっこう}＿{行|い}きます。','に',['を','で','が'],'I go to school.','に marks a destination.'],
+ [5,'{図書館|としょかん}＿{勉強|べんきょう}します。','で',['に','を','が'],'I study at the library.','で marks the place where an action happens.'],
+ [5,'バス＿{会社|かいしゃ}に{行|い}きます。','で',['を','に','と'],'I go to work by bus.','で marks the means: by bus, with chopsticks, in Japanese.'],
+ [5,'{友達|ともだち}＿{映画|えいが}を{見|み}ました。','と',['を','へ','で'],'I watched a film with a friend.','と after a person means “together with”.'],
+ [5,'{猫|ねこ}＿{好|す}きです。','が',['を','に','で'],'I like cats.','{好|す}き takes が for the thing you like.'],
+ [5,'{机|つくえ}の{上|うえ}＿{本|ほん}があります。','に',['で','を','と'],'There is a book on the desk.','に marks where something exists. で is for actions.'],
+ [5,'これは{私|わたし}＿かばんです。','の',['は','を','に'],'This is my bag.','の joins two nouns: my bag.'],
+ [5,'{七時|しちじ}＿{起|お}きます。','に',['で','を','が'],'I get up at seven.','に marks a point in time.'],
+ [5,'{九時|くじ}＿{五時|ごじ}まで{働|はたら}きます。','から',['を','で','と'],'I work from nine to five.','から means “from”, and pairs with まで.'],
+ [5,'{東京|とうきょう}から{大阪|おおさか}＿{新幹線|しんかんせん}で{行|い}きます。','まで',['を','が','と'],'I go from Tokyo as far as Osaka by bullet train.','まで means “as far as” or “until”.'],
+ [5,'{田中|たなか}さんは{学生|がくせい}です。{私|わたし}＿{学生|がくせい}です。','も',['を','に','で'],'Tanaka is a student. I am a student too.','も takes the place of は to mean “too”.'],
+ [5,'これは{何|なん}です＿。','か',['よ','を','に'],'What is this?','か at the end turns a sentence into a question.'],
+ [5,'パン＿{卵|たまご}を{食|た}べました。','と',['に','で','が'],'I ate bread and eggs.','と joins two nouns: A and B.'],
+ [5,'{誰|だれ}＿{来|き}ましたか。','が',['は','を','に'],'Who came?','A question word as the subject takes が, never は.'],
+ [5,'{日本語|にほんご}＿{分|わ}かります。','が',['に','で','と'],'I understand Japanese.','{分|わ}かります takes が for what you understand.'],
+ [5,'{部屋|へや}＿{入|はい}ります。','に',['を','で','が'],'I go into the room.','{入|はい}ります takes に for the place you enter.'],
+ [5,'{電車|でんしゃ}＿{降|お}ります。','を',['で','に','と'],'I get off the train.','を marks the place you leave: get off, go out of.'],
+ [5,'{友達|ともだち}＿{会|あ}います。','に',['を','で','が'],'I meet a friend.','{会|あ}います takes に (not を) for the person you meet.'],
+ [5,'{兄|あに}は{背|せ}＿{高|たか}いです。','が',['を','に','で'],'My older brother is tall.','The pattern is A は B が …: as for my brother, his height is tall.'],
+ [5,'{一週間|いっしゅうかん}＿{二回|にかい}{泳|およ}ぎます。','に',['で','を','が'],'I swim twice a week.','Period + に + number of times: twice per week.'],
+ [5,'はし＿{食|た}べます。','で',['を','に','が'],'I eat with chopsticks.','で marks the tool you use.'],
+ [4,'{日本語|にほんご}＿{話|はな}せます。','が',['に','で','と'],'I can speak Japanese.','With a potential verb, the thing you can do usually takes が.'],
+ [4,'{私|わたし}は{先生|せんせい}＿ほめられました。','に',['を','が','で'],'I was praised by the teacher.','In a passive sentence, the person who did it takes に.'],
+ [4,'{母|はは}は{弟|おとうと}＿{野菜|やさい}を{食|た}べさせました。','に',['を','が','で'],'Mum made my little brother eat vegetables.','Causative with an object: the person made to do it takes に.'],
+ [4,'{友達|ともだち}＿{本|ほん}を{貸|か}してもらいました。','に',['を','が','で'],'I had a friend lend me a book.','〜てもらう: the person who does the favour takes に.'],
+ [4,'{田中|たなか}さん＿{私|わたし}に{花|はな}をくれました。','が',['に','を','で'],'Tanaka gave me flowers.','くれる: the giver is the subject (が), and the receiver is me (に).'],
+ [4,'{妹|いもうと}＿プレゼントをあげました。','に',['を','が','で'],'I gave my little sister a present.','あげる: the person who receives takes に.'],
+ [4,'ドア＿{閉|し}まっています。','が',['を','に','で'],'The door is closed.','{閉|し}まる is intransitive, so the door is the subject: が.'],
+ [4,'{電気|でんき}＿{消|け}してください。','を',['が','に','で'],'Please turn off the light.','{消|け}す is transitive: someone does it to something, so を.'],
+ [4,'{東京|とうきょう}は{大阪|おおさか}＿{大|おお}きいです。','より',['ほど','まで','から'],'Tokyo is bigger than Osaka.','A は B より …: A is more … than B.'],
+ [4,'{今日|きょう}は{昨日|きのう}＿{寒|さむ}くないです。','ほど',['より','まで','だけ'],'Today is not as cold as yesterday.','A は B ほど … ない: A is not as … as B.'],
+ [4,'{千円|せんえん}＿{持|も}っていません。','しか',['だけ','まで','より'],'I only have 1,000 yen.','しか goes with a negative verb and means “nothing but”.'],
+ [4,'{水|みず}＿{飲|の}みました。','だけ',['しか','より','ほど'],'I drank only water.','だけ means “only” with a positive verb. しか needs a negative.'],
+ [4,'{風邪|かぜ}＿{学校|がっこう}を{休|やす}みました。','で',['に','を','が'],'I was off school because of a cold.','で after a noun can give the cause.'],
+ [4,'{日本|にほん}に{来|き}て{三年|さんねん}＿なります。','に',['を','で','が'],'It has been three years since I came to Japan.','〜になります: “comes to”, “becomes”.'],
+ [4,'{医者|いしゃ}＿なりたいです。','に',['を','が','で'],'I want to become a doctor.','Noun + に + なる: become something.'],
+ [4,'{行|い}く＿どうか{分|わ}かりません。','か',['と','が','を'],'I do not know whether I will go.','〜かどうか: whether or not.'],
+ [4,'{明日|あした}は{雨|あめ}だ＿{思|おも}います。','と',['を','に','が'],'I think it will rain tomorrow.','と marks what you think or say.'],
+ [4,'これは{日本語|にほんご}で{何|なん}＿{言|い}いますか。','と',['を','が','に'],'What is this called in Japanese?','〜と{言|い}います: “is called”.'],
+ [4,'{駅|えき}＿{着|つ}いたら、{電話|でんわ}してください。','に',['を','で','が'],'Call me when you get to the station.','{着|つ}く takes に for the place you arrive at.'],
+ [4,'{橋|はし}＿{渡|わた}ります。','を',['に','で','が'],'I cross the bridge.','を marks a place you move through or across.'],
+ [4,'{雨|あめ}＿{降|ふ}られました。','に',['を','が','で'],'I got rained on.','The “suffering” passive: the thing that troubled you takes に.']
+];
+
+/* [level, pieces, index of the wrong piece, corrected piece, English, why] */
+const ERR=[
+ [5,['{私|わたし}は','{学校|がっこう}を','{行|い}きます。'],1,'{学校|がっこう}に','I go to school.','A destination takes に (or へ), not を.'],
+ [5,['{昨日|きのう}','{映画|えいが}を','{見|み}ます。'],2,'{見|み}ました。','I watched a film yesterday.','{昨日|きのう} is in the past, so the verb ends in ました.'],
+ [5,['この','{本|ほん}は','{高|たか}いじゃないです。'],2,'{高|たか}くないです。','This book is not expensive.','い-adjectives make the negative by swapping い for くない.'],
+ [5,['{部屋|へや}は','{静|しず}かくないです。'],1,'{静|しず}かじゃないです。','The room is not quiet.','な-adjectives make the negative with じゃない.'],
+ [5,['{公園|こうえん}に','{子供|こども}が','あります。'],2,'います。','There are children in the park.','People and animals use います. Things use あります.'],
+ [5,['{机|つくえ}の{上|うえ}に','{本|ほん}が','います。'],2,'あります。','There is a book on the desk.','Things use あります. People and animals use います.'],
+ [5,['{昨日|きのう}は','{暑|あつ}いでした。'],1,'{暑|あつ}かったです。','It was hot yesterday.','い-adjectives make the past by swapping い for かった.'],
+ [5,['ちょっと','{待|ま}ちて','ください。'],1,'{待|ま}って','Please wait a moment.','A Group 1 verb ending in つ: its て-form ends in って.'],
+ [5,['{図書館|としょかん}に','{本|ほん}を','{読|よ}みます。'],0,'{図書館|としょかん}で','I read books at the library.','The place where an action happens takes で.'],
+ [5,['{私|わたし}は','{猫|ねこ}を','{好|す}きです。'],1,'{猫|ねこ}が','I like cats.','{好|す}き takes が, not を.'],
+ [5,['きれい','{花|はな}','ですね。'],0,'きれいな','What pretty flowers.','A な-adjective needs な before a noun.'],
+ [5,['{新|あたら}しいな','{車|くるま}を','{買|か}いました。'],0,'{新|あたら}しい','I bought a new car.','An い-adjective goes straight before a noun. No な.'],
+ [5,['{明日|あした}','{東京|とうきょう}に','{行|い}きました。'],2,'{行|い}きます。','I am going to Tokyo tomorrow.','{明日|あした} is in the future, so the verb ends in ます.'],
+ [5,['{毎朝|まいあさ}','コーヒーが','{飲|の}みます。'],1,'コーヒーを','I drink coffee every morning.','The thing you drink takes を.'],
+ [5,['{誰|だれ}は','{来|き}ましたか。'],0,'{誰|だれ}が','Who came?','A question word as the subject takes が, never は.'],
+ [5,['りんごを','{三本|さんぼん}','ください。'],1,'{三|みっ}つ','Three apples, please.','{本|ほん} counts long thin things. Apples use つ.'],
+ [5,['{友達|ともだち}が','{二|ふた}つ','います。'],1,'{二人|ふたり}','I have two friends.','People are counted with {人|にん}: ひとり, ふたり, さんにん.'],
+ [5,['テレビを','{見|み}って','います。'],1,'{見|み}て','I am watching TV.','{見|み}る is Group 2: take off る and add て.'],
+ [5,['{日本語|にほんご}は','{難|むずか}しいですが、','{面白|おもしろ}くです。'],2,'{面白|おもしろ}いです。','Japanese is difficult but interesting.','An い-adjective keeps its い before です.'],
+ [5,['ここで','{写真|しゃしん}を','{撮|と}ってないで','ください。'],2,'{撮|と}らないで','Please do not take photos here.','“Please don’t” is the ない-form + でください: {撮|と}らないで.'],
+ [5,['{私|わたし}は','すしを','{食|た}べたいます。'],2,'{食|た}べたいです。','I want to eat sushi.','〜たい behaves like an い-adjective, so it is followed by です.'],
+ [5,['{七時|しちじ}で','{起|お}きます。'],0,'{七時|しちじ}に','I get up at seven.','A clock time takes に.'],
+ [5,['{一緒|いっしょ}に','{昼|ひる}ごはんを','{食|た}べるましょう。'],2,'{食|た}べましょう。','Let us eat lunch together.','ましょう goes on the ます-stem: {食|た}べ + ましょう.'],
+ [4,['{私|わたし}は','{漢字|かんじ}が','{読|よ}められます。'],2,'{読|よ}めます。','I can read kanji.','Group 1 potential: む shifts to め. {読|よ}む → {読|よ}める.'],
+ [4,['{雨|あめ}が','{降|ふ}るたら、','{行|い}きません。'],1,'{降|ふ}ったら、','If it rains, I will not go.','たら is built on the た-form: {降|ふ}った + ら.'],
+ [4,['{日本|にほん}に','{行|い}くことが','あります。'],1,'{行|い}ったことが','I have been to Japan.','For experience, use the た-form + ことがあります.'],
+ [4,['{彼|かれ}は','{来|き}ますと','{思|おも}います。'],1,'{来|く}ると','I think he will come.','Before と{思|おも}います the verb is in its plain form.'],
+ [4,['{先生|せんせい}が','{私|わたし}に','{本|ほん}を','あげました。'],3,'くれました。','The teacher gave me a book.','When someone gives to me, the verb is くれる.'],
+ [4,['{私|わたし}は','{友達|ともだち}に','{手伝|てつだ}って','くれました。'],3,'もらいました。','I had my friend help me.','With {私|わたし}は as the subject and the helper marked by に, use 〜てもらう.'],
+ [4,['{電気|でんき}が','{消|け}して','います。'],1,'{消|き}えて','The light is off.','A state needs the intransitive verb: {電気|でんき}が{消|き}えています.'],
+ [4,['ケーキを','{食|た}べる','すぎました。'],1,'{食|た}べ','I ate too much cake.','すぎる attaches to the ます-stem: {食|た}べすぎる.'],
+ [4,['この','{漢字|かんじ}は','{書|か}くにくい','です。'],2,'{書|か}きにくい','This kanji is hard to write.','にくい attaches to the ます-stem: {書|か}きにくい.'],
+ [4,['{薬|くすり}を','{飲|の}まなくては','いいです。'],1,'{飲|の}まなくても','You do not have to take the medicine.','“Do not have to” is 〜なくてもいいです.'],
+ [4,['ここで','タバコを','{吸|す}っては','いけます。'],3,'いけません。','You must not smoke here.','“Must not” is 〜てはいけません.'],
+ [4,['{寝|ね}た{前|まえ}に、','{歯|は}を','{磨|みが}きます。'],0,'{寝|ね}る{前|まえ}に、','I brush my teeth before going to bed.','{前|まえ}に always follows the dictionary form.'],
+ [4,['ごはんを','{食|た}べる{後|あと}で、','{散歩|さんぽ}します。'],1,'{食|た}べた{後|あと}で、','After eating, I go for a walk.','{後|あと}で always follows the た-form.'],
+ [4,['{安|やす}いければ、','{買|か}います。'],0,'{安|やす}ければ、','If it is cheap, I will buy it.','い-adjective ば-form: swap い for ければ.'],
+ [4,['この','ケーキは','おいしいそう','です。'],2,'おいしそう','This cake looks tasty.','“Looks …” drops the い: おいしそう. おいしいそう means “I hear it is tasty”.'],
+ [4,['{母|はは}は','{私|わたし}に','{部屋|へや}を','{掃除|そうじ}されました。'],3,'{掃除|そうじ}させました。','Mum made me clean my room.','Making someone do something is the causative: させる.'],
+ [4,['{来年|らいねん}','{日本|にほん}に','{行|い}きようと','{思|おも}っています。'],2,'{行|い}こうと','I am thinking of going to Japan next year.','Group 1 volitional: く shifts to こ and adds う. {行|い}こう.'],
+ [4,['{宿題|しゅくだい}を','{忘|わす}れて','おきました。'],2,'しまいました。','I went and forgot my homework.','Regret about something done is 〜てしまう. 〜ておく means doing it on purpose in advance.'],
+ [4,['{漢字|かんじ}が','{読|よ}める','ように','しました。'],3,'なりました。','I have become able to read kanji.','A change in what you can do is 〜ようになる.'],
+ [4,['{音楽|おんがく}を','{聞|き}くながら、','{勉強|べんきょう}します。'],1,'{聞|き}きながら、','I study while listening to music.','ながら attaches to the ます-stem: {聞|き}きながら.'],
+ [4,['{彼|かれ}は','{学生|がくせい}','そうです。'],1,'{学生|がくせい}だ','I hear he is a student.','Hearsay そうです follows the plain form, so a noun needs だ.']
+];
+
+/* [level, pieces in order, English, other accepted orders | 'free' (any order with the last piece last)] */
+const ORD=[
+ [5,['{毎朝|まいあさ}','コーヒーを','{飲|の}みます。'],'I drink coffee every morning.',[[1,0,2]]],
+ [5,['これは','{友達|ともだち}の','{本|ほん}','です。'],'This is my friend’s book.'],
+ [5,['{昨日|きのう}','{友達|ともだち}と','{京都|きょうと}に','{行|い}きました。'],'I went to Kyoto with a friend yesterday.','free'],
+ [5,['{机|つくえ}の','{下|した}に','{猫|ねこ}が','います。'],'There is a cat under the desk.',[[2,0,1,3]]],
+ [5,['ちょっと','{待|ま}って','ください。'],'Please wait a moment.'],
+ [5,['ここで','{写真|しゃしん}を','{撮|と}っても','いいですか。'],'May I take a photo here?',[[1,0,2,3]]],
+ [5,['おいしい','すしが','{食|た}べたい','です。'],'I want to eat some tasty sushi.'],
+ [5,['{六時|ろくじ}に','{起|お}きて、','{朝|あさ}ごはんを','{食|た}べます。'],'I get up at six and eat breakfast.'],
+ [5,['{東京|とうきょう}は','にぎやかな','{町|まち}','です。'],'Tokyo is a lively city.'],
+ [5,['{一緒|いっしょ}に','{映画|えいが}を','{見|み}に','{行|い}きませんか。'],'Shall we go and see a film together?',[[1,0,2,3],[1,2,0,3]]],
+ [5,['{電車|でんしゃ}は','バスより','{速|はや}い','です。'],'The train is faster than the bus.'],
+ [5,['{今|いま}','{日本語|にほんご}を','{勉強|べんきょう}して','います。'],'I am studying Japanese right now.',[[1,0,2,3]]],
+ [5,['ここで','タバコを','{吸|す}わないで','ください。'],'Please do not smoke here.',[[1,0,2,3]]],
+ [5,['この','{赤|あか}い','かばんは','いくら','ですか。'],'How much is this red bag?'],
+ [5,['{日曜日|にちようび}は','どこにも','{行|い}きません','でした。'],'I did not go anywhere on Sunday.'],
+ [5,['コーヒーを','{二|ふた}つ','ください。'],'Two coffees, please.'],
+ [5,['{私|わたし}の','{部屋|へや}は','{狭|せま}いですが、','きれいです。'],'My room is small but clean.'],
+ [5,['{宿題|しゅくだい}を','してから、','テレビを','{見|み}ます。'],'I watch TV after doing my homework.'],
+ [4,['{明日|あした}は','{雨|あめ}が','{降|ふ}ると','{思|おも}います。'],'I think it will rain tomorrow.'],
+ [4,['{漢字|かんじ}を','{少|すこ}し','{書|か}くことが','できます。'],'I can write a little kanji.',[[1,0,2,3]]],
+ [4,['{富士山|ふじさん}に','{登|のぼ}った','ことが','あります。'],'I have climbed Mount Fuji.'],
+ [4,['{雨|あめ}が','{降|ふ}ったら、','{行|い}きません。'],'If it rains, I will not go.'],
+ [4,['{私|わたし}は','{先生|せんせい}に','{叱|しか}られました。'],'I was told off by the teacher.'],
+ [4,['{友達|ともだち}が','{日本語|にほんご}を','{教|おし}えて','くれました。'],'My friend taught me Japanese.',[[1,0,2,3]]],
+ [4,['{薬|くすり}を','{飲|の}んだ','ほうが','いいですよ。'],'You had better take some medicine.'],
+ [4,['{明日|あした}は','{早|はや}く','{起|お}きなければ','なりません。'],'I have to get up early tomorrow.'],
+ [4,['これは','{母|はは}が','{作|つく}った','ケーキ','です。'],'This is the cake my mother made.'],
+ [4,['{試験|しけん}に','{合格|ごうかく}できる','ように','{勉強|べんきょう}しています。'],'I am studying so that I can pass the exam.'],
+ [4,['{彼|かれ}が','{来|く}るか','どうか','{分|わ}かりません。'],'I do not know whether he will come.'],
+ [4,['{雨|あめ}が','{降|ふ}り','そう','です。'],'It looks like it is going to rain.'],
+ [4,['{音楽|おんがく}を','{聞|き}きながら、','{料理|りょうり}を','します。'],'I cook while listening to music.'],
+ [4,['{毎日|まいにち}','{運動|うんどう}する','ことに','しました。'],'I have decided to exercise every day.'],
+ [4,['{友達|ともだち}が','{来|く}る{前|まえ}に、','{部屋|へや}を','{掃除|そうじ}して','おきます。'],'I will clean my room before my friend comes.'],
+ [4,['{雨|あめ}が','{降|ふ}っても、','{行|い}きます。'],'Even if it rains, I will go.'],
+ [4,['この','{漢字|かんじ}の','{読|よ}み{方|かた}を','{教|おし}えて','ください。'],'Please tell me how to read this kanji.']
+];
+
+/* items: [word, index of its box] */
+const SORT=[
+ {lv:5,topic:'Verb groups',prompt:'Which group does each verb belong to?',bins:['Group 1','Group 2','Irregular'],
+  items:[['{行|い}く',0],['{飲|の}む',0],['{帰|かえ}る',0],['{食|た}べる',1],['{見|み}る',1],['{起|お}きる',1],['する',2],['{来|く}る',2]]},
+ {lv:5,topic:'Adjectives',prompt:'Is it an い-adjective or a な-adjective?',bins:['い-adjective','な-adjective'],
+  items:[['{高|たか}い',0],['{静|しず}か',1],['きれい',1],['{新|あたら}しい',0],['{有名|ゆうめい}',1],['おいしい',0],['{嫌|きら}い',1],['{楽|たの}しい',0]]},
+ {lv:5,topic:'あります and います',prompt:'Which verb says that it exists?',bins:['あります','います'],
+  items:[['{本|ほん}',0],['{猫|ねこ}',1],['{先生|せんせい}',1],['{車|くるま}',0],['{鳥|とり}',1],['{机|つくえ}',0],['{友達|ともだち}',1],['{時間|じかん}',0]]},
+ {lv:5,topic:'Tense',prompt:'Is it in the past, or not?',bins:['Past','Not past'],
+  items:[['{行|い}きました',0],['{食|た}べます',1],['{高|たか}かったです',0],['{静|しず}かでした',0],['{見|み}ません',1],['{暑|あつ}いです',1],['{飲|の}みませんでした',0],['{学生|がくせい}です',1]]},
+ {lv:5,topic:'Counters',prompt:'Which counter does each one take?',bins:['〜{人|にん} people','〜{枚|まい} flat things','〜{本|ほん} long things'],
+  items:[['{学生|がくせい}',0],['{切符|きっぷ}',1],['{鉛筆|えんぴつ}',2],['{友達|ともだち}',0],['{紙|かみ}',1],['{傘|かさ}',2],['シャツ',1],['ビール',2]]},
+ {lv:5,topic:'に or で',prompt:'Which particle fills the gap?',bins:['に','で'],
+  items:[['{公園|こうえん}＿{遊|あそ}びます',1],['{東京|とうきょう}＿{住|す}んでいます',0],['{学校|がっこう}＿{行|い}きます',0],['レストラン＿{食|た}べます',1],['{机|つくえ}の{上|うえ}＿あります',0],['{図書館|としょかん}＿{勉強|べんきょう}します',1]]},
+ {lv:5,topic:'Verb forms',prompt:'Which form is each verb in?',bins:['て-form','た-form','ない-form'],
+  items:[['{読|よ}んで',0],['{読|よ}んだ',1],['{読|よ}まない',2],['{書|か}いて',0],['{書|か}いた',1],['{書|か}かない',2],['{行|い}って',0],['{来|こ}ない',2]]},
+ {lv:4,topic:'Transitive and intransitive',prompt:'Does someone do it (を), or does it happen (が)?',bins:['Transitive: を','Intransitive: が'],
+  items:[['{開|あ}ける',0],['{開|あ}く',1],['{閉|し}める',0],['{閉|し}まる',1],['つける',0],['つく',1],['{消|け}す',0],['{消|き}える',1]]},
+ {lv:4,topic:'Verb forms',prompt:'Can do, is done to, or made to do?',bins:['Potential','Passive','Causative'],
+  items:[['{読|よ}める',0],['{読|よ}まれる',1],['{書|か}かせる',2],['{話|はな}せる',0],['{言|い}われる',1],['{待|ま}たせる',2],['{行|い}ける',0],['{叱|しか}られる',1],['{食|た}べさせる',2]]},
+ {lv:4,topic:'Plain and polite',prompt:'Polite style or plain style?',bins:['Polite','Plain'],
+  items:[['{行|い}きます',0],['{行|い}く',1],['{食|た}べました',0],['{食|た}べた',1],['{静|しず}かです',0],['{静|しず}かだ',1],['{行|い}きません',0],['{行|い}かない',1]]},
+ {lv:4,topic:'What it attaches to',prompt:'What does each ending attach to?',bins:['ます-stem','て-form','Dictionary form'],
+  items:[['〜たい',0],['〜ながら',0],['〜やすい',0],['〜ください',1],['〜もいいです',1],['〜しまう',1],['〜{前|まえ}に',2],['〜ことができる',2],['〜つもりです',2]]},
+ {lv:4,topic:'Respectful language',prompt:'Does the verb raise them, or lower me?',bins:['Honorific: raises them','Humble: lowers me'],
+  items:[['いらっしゃる',0],['{参|まい}る',1],['{召|め}し{上|あ}がる',0],['いただく',1],['おっしゃる',0],['{申|もう}す',1],['ご{覧|らん}になる',0],['{拝見|はいけん}する',1]]}
+];
+
+/* [level, scene, their line, English, [right reply, wrong, wrong], why] */
+const CHAT=[
+ [5,'A classmate at lunchtime','{一緒|いっしょ}に{昼|ひる}ごはんを{食|た}べませんか。','Shall we have lunch together?',['いいですね。{食|た}べましょう。','いいえ、{食|た}べませんでした。','はい、{食|た}べませんか。'],'〜ませんか is an invitation. Accept with いいですね and 〜ましょう.'],
+ [5,'A tourist at a temple','ここで{写真|しゃしん}を{撮|と}ってもいいですか。','May I take a photo here?',['はい、どうぞ。','はい、{撮|と}りたいです。','いいえ、{撮|と}りませんでした。'],'〜てもいいですか asks permission. はい、どうぞ gives it.'],
+ [5,'A colleague at one o’clock','もう{昼|ひる}ごはんを{食|た}べましたか。','Have you eaten lunch yet?',['いいえ、まだです。','いいえ、まだ{食|た}べました。','はい、まだです。'],'もう…ましたか is answered with はい、もう{食|た}べました or いいえ、まだです.'],
+ [5,'Your teacher, the next day','どうして{昨日|きのう}{来|き}ませんでしたか。','Why did you not come yesterday?',['{頭|あたま}が{痛|いた}かったからです。','{頭|あたま}が{痛|いた}かったですか。','{頭|あたま}が{痛|いた}いでしょう。'],'A どうして question is answered with a reason + からです.'],
+ [5,'A host offering drinks','コーヒーと{紅茶|こうちゃ}と、どちらがいいですか。','Which would you like, coffee or tea?',['コーヒーのほうがいいです。','はい、いいです。','コーヒーはどこですか。'],'A どちら question is answered with 〜のほうが….'],
+ [5,'A new friend','{日本|にほん}の{食|た}べ{物|もの}はどうですか。','How do you find Japanese food?',['とてもおいしいです。','はい、そうです。','すしです。'],'どうですか asks for your impression, so answer with an adjective.'],
+ [5,'Someone holding up an umbrella','これは{誰|だれ}のかさですか。','Whose umbrella is this?',['{田中|たなか}さんのです。','はい、かさです。','あそこです。'],'{誰|だれ}の asks whose. Answer with a name + の.'],
+ [5,'Small talk at a party','お{仕事|しごと}は{何|なん}ですか。','What do you do for work?',['{会社員|かいしゃいん}です。','{会社|かいしゃ}にです。','はい、{仕事|しごと}です。'],'A {何|なん}ですか question is answered with noun + です.'],
+ [5,'A colleague in a warm room','{窓|まど}を{開|あ}けましょうか。','Shall I open the window?',['はい、お{願|ねが}いします。','いいえ、{開|あ}けませんでした。','はい、{開|あ}けています。'],'〜ましょうか offers to do something for you. Accept with お{願|ねが}いします.'],
+ [5,'Monday morning','{週末|しゅうまつ}は{何|なに}をしましたか。','What did you do at the weekend?',['{友達|ともだち}と{映画|えいが}を{見|み}ました。','{友達|ともだち}と{映画|えいが}を{見|み}ます。','{友達|ともだち}と{映画|えいが}を{見|み}ましょう。'],'The question is in the past, so the answer is too: ました.'],
+ [5,'Asking the way','{駅|えき}までどのくらいかかりますか。','How long does it take to the station?',['{歩|ある}いて{十分|じゅっぷん}ぐらいです。','{十時|じゅうじ}です。','{駅|えき}の{前|まえ}です。'],'どのくらい asks how long, so answer with a length of time.'],
+ [5,'A classmate, and you need your book','この{本|ほん}を{借|か}りてもいいですか。','May I borrow this book?',['すみません、それはちょっと…。','いいえ、{借|か}りません。','はい、{借|か}りてもいいですか。'],'A soft refusal trails off with ちょっと…. Nobody has to say no.'],
+ [4,'A new friend','{日本|にほん}に{行|い}ったことがありますか。','Have you ever been to Japan?',['はい、{一度|いちど}あります。','はい、{行|い}くことです。','いいえ、{行|い}きませんです。'],'〜たことがありますか asks about experience. Answer with あります or ありません.'],
+ [4,'Your teacher','{漢字|かんじ}が{読|よ}めますか。','Can you read kanji?',['ええ、{少|すこ}し{読|よ}めます。','ええ、{少|すこ}し{読|よ}まれます。','ええ、{少|すこ}し{読|よ}ませます。'],'{読|よ}める is the potential (“can read”). {読|よ}まれる is passive and {読|よ}ませる is causative.'],
+ [4,'A friend who looks unwell','{頭|あたま}が{痛|いた}いんです。','I have a headache.',['{薬|くすり}を{飲|の}んだほうがいいですよ。','{薬|くすり}を{飲|の}むほうがいいでした。','{薬|くすり}を{飲|の}んではいけませんよ。'],'Advice is the た-form + ほうがいいです.'],
+ [4,'Planning a picnic','{明日|あした}の{天気|てんき}はどうでしょうか。','What will the weather be like tomorrow?',['{雨|あめ}が{降|ふ}るかもしれません。','{雨|あめ}が{降|ふ}ったことがあります。','{雨|あめ}が{降|ふ}ってください。'],'〜かもしれません means “might”.'],
+ [4,'A friend with a cake','このケーキ、{食|た}べてみてください。','Try this cake.',['わあ、おいしそうですね。いただきます。','わあ、おいしいそうですね。','わあ、おいしかったそうですね。'],'For how something looks, drop the い: おいしそう. おいしいそう is hearsay.'],
+ [4,'A teacher asking about your plans','{卒業|そつぎょう}したら、どうしますか。','What will you do after you graduate?',['{日本|にほん}で{働|はたら}こうと{思|おも}っています。','{日本|にほん}で{働|はたら}いたことがあります。','{日本|にほん}で{働|はたら}かなければなりませんでした。'],'Volitional + と{思|おも}っています says what you intend to do.'],
+ [4,'A stranger at the station','{荷物|にもつ}、{重|おも}そうですね。{持|も}ちましょうか。','That luggage looks heavy. Shall I carry it?',['ありがとうございます。{助|たす}かります。','はい、{持|も}ってあげます。','いいえ、{持|も}ちましょう。'],'〜ましょうか is an offer to help, so thank them.'],
+ [4,'Your boss, as you arrive late','どうして{遅|おく}れたんですか。','Why were you late?',['{電車|でんしゃ}が{止|と}まってしまったんです。','{電車|でんしゃ}が{止|と}まっておきます。','{電車|でんしゃ}を{止|と}まりましょう。'],'〜てしまう marks something unwelcome, and 〜んです gives the explanation.'],
+ [4,'A visitor on the street','すみません、{駅|えき}への{行|い}き{方|かた}を{教|おし}えていただけませんか。','Excuse me, could you tell me the way to the station?',['ええ、あの{角|かど}を{右|みぎ}に{曲|ま}がると、{駅|えき}があります。','ええ、{教|おし}えてもらいました。','いいえ、{行|い}き{方|かた}を{教|おし}えてくださいませんか。'],'Dictionary form + と gives a sure result: turn right and the station is there.'],
+ [4,'A friend admiring your watch','{誰|だれ}にその{時計|とけい}をもらったんですか。','Who gave you that watch?',['{父|ちち}がくれました。','{父|ちち}があげました。','{父|ちち}にくれました。'],'When someone gives to me, the giver takes が and the verb is くれる.'],
+ [4,'Your manager before a meeting','{会議|かいぎ}の{前|まえ}に、{何|なに}をしておきますか。','What will you get done before the meeting?',['{資料|しりょう}をコピーしておきます。','{資料|しりょう}をコピーしてしまいました。','{資料|しりょう}がコピーされませんでした。'],'〜ておく means doing something in advance, ready for later.'],
+ [4,'A colleague','{田中|たなか}さんは{今日|きょう}{来|き}ますか。','Is Tanaka coming today?',['いいえ、{来|こ}ないと{思|おも}います。','いいえ、{来|き}ませんと{思|おも}います。','いいえ、{来|こ}ないだと{思|おも}います。'],'Before と{思|おも}います use the plain form, and no だ after a verb.'],
+ [4,'A junior colleague in the office','{先生|せんせい}はもうお{帰|かえ}りになりましたか。','Has the teacher already gone home?',['はい、もう{帰|かえ}られました。','はい、もうお{帰|かえ}りしました。','はい、もう{帰|かえ}らせました。'],'Keep the respect for the teacher: {帰|かえ}られました. お〜する is humble, for your own actions.']
+];
+
+/* pairs for the memory game */
+const MEMO=[
+ {lv:5,title:'Dictionary form and て-form',pairs:[['{行|い}く','{行|い}って'],['{飲|の}む','{飲|の}んで'],['{書|か}く','{書|か}いて'],['{話|はな}す','{話|はな}して'],['{食|た}べる','{食|た}べて'],['{来|く}る','{来|き}て'],['{買|か}う','{買|か}って'],['{泳|およ}ぐ','{泳|およ}いで']]},
+ {lv:5,title:'Pattern and meaning',pairs:[['〜たいです','want to'],['〜ましょう','let us'],['〜てください','please do'],['〜てもいいですか','may I?'],['〜ないでください','please do not'],['〜ています','am doing'],['〜ませんか','won’t you? (invitation)'],['〜から','because']]},
+ {lv:5,title:'Now and past',pairs:[['{行|い}きます','{行|い}きました'],['{高|たか}いです','{高|たか}かったです'],['{静|しず}かです','{静|しず}かでした'],['{食|た}べません','{食|た}べませんでした'],['いいです','よかったです'],['{学生|がくせい}です','{学生|がくせい}でした'],['{暑|あつ}くないです','{暑|あつ}くなかったです']]},
+ {lv:4,title:'Transitive and intransitive partners',pairs:[['{開|あ}ける','{開|あ}く'],['{閉|し}める','{閉|し}まる'],['つける','つく'],['{消|け}す','{消|き}える'],['{入|い}れる','{入|はい}る'],['{出|だ}す','{出|で}る'],['{始|はじ}める','{始|はじ}まる'],['{止|と}める','{止|と}まる']]},
+ {lv:4,title:'Pattern and meaning',pairs:[['〜たことがあります','have done before'],['〜たほうがいい','had better'],['〜なければなりません','must'],['〜かもしれません','might'],['〜てしまいました','ended up doing'],['〜ておきます','do in advance'],['〜ながら','while doing'],['〜つもりです','plan to'],['〜てみます','try doing']]},
+ {lv:4,title:'Dictionary form and potential',pairs:[['{読|よ}む','{読|よ}める'],['{話|はな}す','{話|はな}せる'],['{食|た}べる','{食|た}べられる'],['する','できる'],['{書|か}く','{書|か}ける'],['{泳|およ}ぐ','{泳|およ}げる'],['{買|か}う','{買|か}える'],['{待|ま}つ','{待|ま}てる']]},
+ {lv:4,title:'Everyday verb and honorific verb',pairs:[['{行|い}く','いらっしゃる'],['{食|た}べる','{召|め}し{上|あ}がる'],['{言|い}う','おっしゃる'],['{見|み}る','ご{覧|らん}になる'],['する','なさる'],['くれる','くださる']]}
+];
+
+/* ---------- conjugation machine: built by rule, so it never runs out ---------- */
+/* [stem as written, ending, group (1, 2, 3 = する, 4 = 来る), English, level, note] */
+const VERBS=[
+ ['{行|い}','く',1,'go',5,'iku'],['{書|か}','く',1,'write',5],['{聞|き}','く',1,'listen',5],['{泳|およ}','ぐ',1,'swim',5],
+ ['{話|はな}','す',1,'speak',5],['{待|ま}','つ',1,'wait',5],['{遊|あそ}','ぶ',1,'play',5],['{飲|の}','む',1,'drink',5],
+ ['{読|よ}','む',1,'read',5],['{買|か}','う',1,'buy',5],['{会|あ}','う',1,'meet',5],['{帰|かえ}','る',1,'go home',5,'trap'],
+ ['{入|はい}','る',1,'enter',5,'trap'],['{作|つく}','る',1,'make',5],
+ ['{食|た}べ','る',2,'eat',5],['{見|み}','る',2,'see',5],['{起|お}き','る',2,'get up',5],['{寝|ね}','る',2,'sleep',5],['{教|おし}え','る',2,'teach',5],
+ ['','する',3,'do',5],['{勉強|べんきょう}','する',3,'study',5],['','くる',4,'come',5],
+ ['{走|はし}','る',1,'run',4,'trap'],['{切|き}','る',1,'cut',4,'trap'],['{持|も}','つ',1,'hold',4],['{使|つか}','う',1,'use',4],
+ ['{呼|よ}','ぶ',1,'call',4],['{選|えら}','ぶ',1,'choose',4],['{急|いそ}','ぐ',1,'hurry',4],['{貸|か}','す',1,'lend',4],
+ ['{借|か}り','る',2,'borrow',4],['{開|あ}け','る',2,'open',4],['{忘|わす}れ','る',2,'forget',4],['{考|かんが}え','る',2,'think',4],
+ ['{決|き}め','る',2,'decide',4],['{運動|うんどう}','する',3,'exercise',4]
+];
+const ROW={
+ a:{う:'わ',く:'か',ぐ:'が',す:'さ',つ:'た',ぬ:'な',ぶ:'ば',む:'ま',る:'ら'},
+ i:{う:'い',く:'き',ぐ:'ぎ',す:'し',つ:'ち',ぬ:'に',ぶ:'び',む:'み',る:'り'},
+ e:{う:'え',く:'け',ぐ:'げ',す:'せ',つ:'て',ぬ:'ね',ぶ:'べ',む:'め',る:'れ'},
+ o:{う:'お',く:'こ',ぐ:'ご',す:'そ',つ:'と',ぬ:'の',ぶ:'ぼ',む:'も',る:'ろ'}};
+const TE={う:'って',つ:'って',る:'って',む:'んで',ぶ:'んで',ぬ:'んで',く:'いて',ぐ:'いで',す:'して'};
+const FORMS=[
+ {id:'masu',lv:5,label:'ます-form',hint:'polite',row:'i',suf:'ます',ichi:'ます',suru:'します',kuru:'きます'},
+ {id:'masen',lv:5,label:'〜ません',hint:'polite negative',row:'i',suf:'ません',ichi:'ません',suru:'しません',kuru:'きません'},
+ {id:'mashita',lv:5,label:'〜ました',hint:'polite past',row:'i',suf:'ました',ichi:'ました',suru:'しました',kuru:'きました'},
+ {id:'mashou',lv:5,label:'〜ましょう',hint:'let us',row:'i',suf:'ましょう',ichi:'ましょう',suru:'しましょう',kuru:'きましょう'},
+ {id:'tai',lv:5,label:'〜たい',hint:'want to',row:'i',suf:'たい',ichi:'たい',suru:'したい',kuru:'きたい'},
+ {id:'te',lv:5,label:'て-form',hint:'and, please',row:'te',ichi:'て',suru:'して',kuru:'きて'},
+ {id:'ta',lv:5,label:'た-form',hint:'plain past',row:'ta',ichi:'た',suru:'した',kuru:'きた'},
+ {id:'nai',lv:5,label:'ない-form',hint:'plain negative',row:'a',suf:'ない',ichi:'ない',suru:'しない',kuru:'こない'},
+ {id:'pot',lv:4,label:'Potential',hint:'can do',row:'e',suf:'る',ichi:'られる',suru:'できる',kuru:'こられる'},
+ {id:'vol',lv:4,label:'Volitional',hint:'let’s, I will',row:'o',suf:'う',ichi:'よう',suru:'しよう',kuru:'こよう'},
+ {id:'pass',lv:4,label:'Passive',hint:'is done to',row:'a',suf:'れる',ichi:'られる',suru:'される',kuru:'こられる'},
+ {id:'caus',lv:4,label:'Causative',hint:'make or let do',row:'a',suf:'せる',ichi:'させる',suru:'させる',kuru:'こさせる'},
+ {id:'ba',lv:4,label:'ば-form',hint:'if',row:'e',suf:'ば',ichi:'れば',suru:'すれば',kuru:'くれば'},
+ {id:'tara',lv:4,label:'〜たら',hint:'if, when',row:'tara',ichi:'たら',suru:'したら',kuru:'きたら'},
+ {id:'nakereba',lv:4,label:'〜なければ',hint:'if not, must',row:'a',suf:'なければ',ichi:'なければ',suru:'しなければ',kuru:'こなければ'},
+ {id:'nagara',lv:4,label:'〜ながら',hint:'while doing',row:'i',suf:'ながら',ichi:'ながら',suru:'しながら',kuru:'きながら'}
+];
+const teLike=f=>f.row==='te'||f.row==='ta'||f.row==='tara';
+const teTo=(t,f)=>f.row==='te'?t:t.slice(0,-1)+(t.endsWith('で')?'だ':'た')+(f.row==='tara'?'ら':'');
+function godan(end,f,note){
+  if(teLike(f)) return teTo(note==='iku'?'って':TE[end],f);
+  return ROW[f.row][end]+f.suf;
+}
+function verbDict(v){return v[2]===4?'{来|く}る':v[0]+v[1];}
+function conj(v,f){
+  const [pre,end,g,,,note]=v;
+  if(g===1) return pre+godan(end,f,note);
+  if(g===2) return pre+f.ichi;
+  if(g===3) return pre+f.suru;
+  return f.kuru;
+}
+const SURU_WRONG={
+ masu:['すります','するます','すます'],masen:['すりません','するません','すません'],mashita:['すりました','するました','すました'],
+ mashou:['すりましょう','するましょう','すましょう'],tai:['すりたい','するたい','すたい'],nagara:['すりながら','するながら','すながら'],
+ te:['すって','するて','すて'],ta:['すった','するた','すた'],tara:['すったら','するたら','すたら'],
+ nai:['すらない','するない','さない'],nakereba:['すらなければ','するなければ','さなければ'],
+ pot:['すれる','しられる','すられる'],vol:['すろう','すよう','しろう'],pass:['しられる','すられる','するれる'],
+ caus:['しさせる','すらせる','するさせる'],ba:['しれば','すば','するば']};
+function kuruWrong(f){
+  const r=f.kuru, rest=r.slice(1);
+  if(f.id==='pot') return ['きられる','くられる','こえる'];
+  if(f.id==='pass') return ['きられる','くられる','こされる'];
+  if(f.id==='caus') return ['きさせる','くさせる','こらせる'];
+  if(f.id==='vol') return ['きよう','くよう','くろう'];
+  if(f.id==='ba') return ['きれば','これば','くば'];
+  if(r[0]==='こ') return ['き'+rest,'く'+rest,'くら'+rest];
+  if(teLike(f)) return ['く'+rest,'こ'+rest,'くっ'+rest];
+  return ['く'+rest,'こ'+rest,'くり'+rest];
+}
+function conjWrong(v,f){
+  const [pre,end,g]=v; let c=[];
+  if(g===1){
+    if(teLike(f)){
+      c=[pre+ROW.i[end]+teTo('て',f),pre+end+teTo('て',f),pre+teTo('て',f)];
+      ['って','んで','いて','して'].forEach(t=>c.push(pre+teTo(t,f)));
+    }else{
+      c=[pre+end+f.ichi,pre+f.ichi];
+      ['a','i','o'].filter(r=>r!==f.row).forEach(r=>c.push(pre+ROW[r][end]+f.suf));
+      if(end==='う'&&f.row==='a') c.push(pre+'あ'+f.suf);
+    }
+  }else if(g===2){
+    const S=pre,D=pre+'る';
+    if(teLike(f)) c=[S+teTo('って',f),D+teTo('て',f),S+teTo('いて',f),S+teTo('んで',f)];
+    else if(f.id==='pot') c=[D+'られる',S+'らえる',S+'りれる'];
+    else if(f.id==='pass') c=[D+'られる',S+'らせる',S+'される'];
+    else if(f.id==='caus') c=[D+'させる',S+'らせる',D+'せる'];
+    else if(f.id==='vol') c=[S+'ろう',D+'よう',S+'おう'];
+    else if(f.id==='ba') c=[D+'ば',S+'ば',S+'らば'];
+    else if(f.row==='a') c=[S+'ら'+f.suf,D+f.suf,S+'く'+f.suf];
+    else c=[S+'り'+f.suf,D+f.suf,S+'い'+f.suf];
+  }else if(g===3) c=SURU_WRONG[f.id].map(x=>pre+x);
+  else c=kuruWrong(f);
+  return c;
+}
+function conjWhy(v,f){
+  const [pre,end,g,,,note]=v;
+  if(g===3) return 'する is irregular: する → '+f.suru+'.';
+  if(g===4) return '{来|く}る is irregular and its reading shifts: くる → '+f.kuru+'.';
+  if(g===2) return 'Group 2 verb: take off る and add '+f.ichi+'.';
+  const trap=note==='trap'?' It looks like Group 2, but '+pre+end+' is Group 1.':'';
+  if(teLike(f)){
+    if(note==='iku') return '{行|い}く is the one exception to the く rule: it becomes {行|い}'+godan(end,f,note)+'.';
+    return 'Group 1 verb ending in '+end+': '+end+' becomes '+godan(end,f,note)+'.'+trap;
+  }
+  return 'Group 1 verb: shift '+end+' to the '+{a:'あ',i:'い',e:'え',o:'お'}[f.row]+'-row ('+ROW[f.row][end]+') and add '+f.suf+'.'+trap;
+}
+
+/* [word without its final い for い-adjectives, type, English, level] */
+const ADJS=[
+ ['{高|たか}','i','expensive',5],['{安|やす}','i','cheap',5],['{大|おお}き','i','big',5],['{新|あたら}し','i','new',5],
+ ['{暑|あつ}','i','hot',5],['{寒|さむ}','i','cold',5],['{楽|たの}し','i','fun',5],['{忙|いそが}し','i','busy',5],
+ ['おいし','i','tasty',5],['{難|むずか}し','i','difficult',5],['い','ii','good',5],
+ ['{静|しず}か','na','quiet',5],['{元気|げんき}','na','well',5],['{便利|べんり}','na','convenient',5],['{有名|ゆうめい}','na','famous',5],
+ ['きれい','na','pretty, clean',5],['{好|す}き','na','liked',5],['{簡単|かんたん}','na','simple',5],['{暇|ひま}','na','free',5]
+];
+const AFORMS=[
+ {id:'neg',lv:5,label:'Negative',hint:'is not',i:'くない',na:'じゃない'},
+ {id:'past',lv:5,label:'Past',hint:'was',i:'かった',na:'だった'},
+ {id:'pastneg',lv:5,label:'Past negative',hint:'was not',i:'くなかった',na:'じゃなかった'},
+ {id:'te',lv:5,label:'て-form',hint:'and…',i:'くて',na:'で'},
+ {id:'adv',lv:5,label:'Adverb',hint:'-ly',i:'く',na:'に'},
+ {id:'ba',lv:4,label:'If-form',hint:'if it is',i:'ければ',na:'なら'},
+ {id:'sou',lv:4,label:'〜そう',hint:'looks…',i:'そう',na:'そう'},
+ {id:'sugiru',lv:4,label:'〜すぎる',hint:'too…',i:'すぎる',na:'すぎる'}
+];
+const ADJ_WRONG={
+ i:{neg:['いじゃない','じゃない','いくない'],past:['いだった','いかった','くた'],pastneg:['いじゃなかった','くないだった','いくなかった'],te:['いで','いて','って'],adv:['いに','に','いく'],ba:['いければ','くば','けば'],sou:['いそう','くそう','いなそう'],sugiru:['いすぎる','くすぎる','かすぎる']},
+ na:{neg:['くない','いくない','なじゃない'],past:['かった','いだった','なだった'],pastneg:['くなかった','じゃないだった','なじゃなかった'],te:['くて','て','なで'],adv:['く','いに','なに'],ba:['ければ','ば','いなら'],sou:['なそう','いそう','くそう'],sugiru:['なすぎる','くすぎる','いすぎる']},
+ ii:{neg:['いくない','いいくない','よいくない'],past:['いかった','いいかった','いいだった'],pastneg:['いくなかった','いいくなかった','よくないだった'],te:['いくて','いいで','いいて'],adv:['いく','いいに','よに'],ba:['いければ','いいければ','よくば'],sou:['いそう','いいそう','よそう'],sugiru:['いすぎる','いいすぎる','よさすぎる']}};
+function adjDict(a){return a[1]==='i'?a[0]+'い':a[1]==='ii'?'いい':a[0];}
+function adjConj(a,f){
+  if(a[1]==='ii') return f.id==='sou'?'よさそう':'よ'+f.i;
+  return a[0]+(a[1]==='i'?f.i:f.na);
+}
+function adjWrong(a,f){return ADJ_WRONG[a[1]][f.id].map(x=>(a[1]==='ii'?'':a[0])+x);}
+function adjWhy(a,f){
+  if(a[1]==='ii') return 'いい is irregular. Its stem turns into よ: '+adjConj(a,f)+'.';
+  if(a[1]==='i') return 'い-adjective: take off い and add '+f.i+'.'+(f.id==='sou'?' Keeping the い ('+a[0]+'いそう) would mean “I hear it is…”.':'');
+  return 'な-adjective: add '+f.na+' straight onto the word.'+(a[0]==='きれい'||a[0]==='{嫌|きら}い'?' It ends in い, but it is a な-adjective.':'');
+}
+
+const pick=a=>a[Math.random()*a.length|0];
+function mix(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeConj(level){
+  const want=lv=>level==='both'||level==='N'+lv;
+  let word,wordEn,f,right,wrong,why,topic;
+  if(Math.random()<.28){
+    f=pick(AFORMS.filter(x=>want(x.lv)));const a=pick(ADJS);
+    word=adjDict(a);wordEn=a[2];right=adjConj(a,f);wrong=adjWrong(a,f);why=adjWhy(a,f);topic='Adjective forms';
+  }else{
+    f=pick(FORMS.filter(x=>want(x.lv)));const v=pick(VERBS.filter(x=>level!=='N5'||x[4]===5));
+    word=verbDict(v);wordEn=v[3];right=conj(v,f);why=conjWhy(v,f);topic='Verb forms';
+    const real=new Set(FORMS.map(x=>conj(v,x)));wrong=conjWrong(v,f).filter(w=>!real.has(w));   // never offer another real form as a wrong answer
+  }
+  wrong=mix([...new Set(wrong)].filter(w=>w!==right)).slice(0,3);
+  return {type:'machine',lv:f.lv,topic,word,wordEn,form:f.label,hint:f.hint,a:right,o:wrong,x:why};
+}
+
+/* one shuffled-ready list of questions per game type and level */
+function buildDeck(type,level){
+  const want=lv=>level==='both'||level==='N'+lv;
+  if(type==='bubbles') return PART.filter(p=>want(p[0])).map(p=>({type,lv:p[0],topic:'Particles',s:p[1],a:p[2],o:p[3],en:p[4],x:p[5]}));
+  if(type==='error') return ERR.filter(e=>want(e[0])).map(e=>({type,lv:e[0],topic:'Find the mistake',c:e[1],i:e[2],fix:e[3],en:e[4],x:e[5]}));
+  if(type==='order') return ORD.filter(o=>want(o[0])).map(o=>({type,lv:o[0],topic:'Word order',c:o[1],en:o[2],alt:o[3]}));
+  if(type==='sort') return SORT.filter(s=>want(s.lv)).map(s=>Object.assign({type},s));
+  if(type==='chat') return CHAT.filter(c=>want(c[0])).map(c=>({type,lv:c[0],topic:'Conversation',scene:c[1],them:c[2],themEn:c[3],opts:c[4],x:c[5]}));
+  if(type==='ox') return ERR.filter(e=>want(e[0])).map(e=>{
+    const right=e[1].map((c,i)=>i===e[2]?e[3]:c).join(''),ok=Math.random()<.5;
+    return {type,lv:e[0],topic:'Right or wrong',jp:ok?right:e[1].join(''),ok,right,en:e[4],x:e[5]};});
+  if(type==='listen'){
+    const seen=new Set();
+    const pool=[...ORD.filter(o=>want(o[0])).map(o=>({lv:o[0],jp:o[1].join(''),en:o[2]})),
+                ...PART.filter(p=>want(p[0])).map(p=>({lv:p[0],jp:p[1].replace('＿',p[2]),en:p[4]}))]
+               .filter(x=>!seen.has(x.en)&&seen.add(x.en));
+    return pool.map(s=>({type,lv:s.lv,topic:'Listening',jp:s.jp,en:s.en,
+      opts:[s.en,...mix(pool.filter(o=>o.en!==s.en)).slice(0,3).map(o=>o.en)]}));
+  }
+  if(type==='machine') return Array.from({length:12},()=>makeConj(level));
+  return [];
+}
+
+/* =====================================================================
+   HELPERS, SAVED SETTINGS, SOUND AND SPEECH
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const RB=/\{([^|}]+)\|([^}]+)\}/g;
+const R=s=>esc(s).replace(RB,'<ruby>$1<rt>$2</rt></ruby>');   // with furigana
+const P=s=>String(s).replace(RB,'$1');                         // as written, for speech
+const J=s=>'<span class="j" lang="ja">'+R(s)+'</span>';
+const JA=/[ぁ-ヿ一-鿿]/;
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
+const shuffle=mix, rand=pick;
+const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const KEY='jp-grammar-playground-v1';
+const store={best:{},surv:0,sound:true,furi:true,level:'N5'};
+try{Object.assign(store,JSON.parse(localStorage.getItem(KEY))||{});}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}};
+const want=lv=>store.level==='both'||store.level==='N'+lv;
+
+let actx=null;
+function tone(freq,dur,type,when,vol){
+  if(!store.sound)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+(when||0);
+    o.type=type||'sine';o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const sfx={
+  good(){tone(660,.12,'triangle');tone(990,.2,'triangle',.1);},
+  bad(){tone(180,.28,'sawtooth',0,.06);},
+  pop(){tone(540,.07,'sine');},
+  tick(){tone(880,.03,'square',0,.03);},
+  flip(){tone(420,.05,'triangle',0,.06);}
+};
+
+const synth=window.speechSynthesis||null;
+let voice=null;
+function pickVoice(){if(synth)voice=synth.getVoices().find(v=>/^ja/i.test(v.lang))||null;}
+if(synth){pickVoice();if('onvoiceschanged' in synth)synth.onvoiceschanged=pickVoice;}
+function say(text,slow){
+  if(!synth||!text)return;
+  synth.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';if(voice)u.voice=voice;u.rate=slow?0.6:0.9;
+  synth.speak(u);
+}
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+const MODES=[
+ {id:'bubbles',k:'泡',jp:'助詞バブル',t:'Particle Pop',d:'Pop the bubble holding the right particle.',c:'asagi'},
+ {id:'machine',k:'活',jp:'活用マシン',t:'Conjugation Machine',d:'The reels pick a word and a form. You build it.',c:'fuji'},
+ {id:'error',k:'探',jp:'まちがい探し',t:'Spot the Mistake',d:'Tap the one piece that is wrong.',c:'shu'},
+ {id:'order',k:'並',jp:'並べ替え',t:'Sentence Builder',d:'Drag the pieces into a sentence.',c:'matcha'},
+ {id:'sort',k:'分',jp:'仲間分け',t:'Sort it Out',d:'Drop each word into the box it belongs in.',c:'momo'},
+ {id:'memory',k:'札',jp:'神経衰弱',t:'Memory Match',d:'Flip the cards and find the pairs.',c:'kaki'},
+ {id:'ox',k:'速',jp:'○×クイズ',t:'Lightning ○×',d:'Right or wrong? Answer before the fuse burns out.',c:'ai'},
+ {id:'chat',k:'話',jp:'会話',t:'Chat Reply',d:'Someone messages you. Choose the natural reply.',c:'take'},
+ {id:'listen',k:'耳',jp:'聞き取り',t:'Listen Up',d:'Hear a sentence and pick what it means.',c:'cha'},
+ {id:'survival',k:'道',jp:'道場',t:'Dojo Survival',d:'Three hearts. See how far you get.',dark:true},
+ {id:'mix',k:'混',jp:'ごちゃまぜ',t:'Mega Mash-up',d:'Ten questions drawn from every game.',c:'fuji',wide:true}
+];
+const LEN={bubbles:8,machine:8,error:8,order:6,sort:4,ox:12,chat:6,listen:6,mix:10};
+const QUICK=['bubbles','machine','error','order','sort','ox','chat','listen'];
+const mixTypes=()=>synth?QUICK:QUICK.filter(t=>t!=='listen');
+const PRAISE=['正解！','すごい！','やったね！','ばっちり！','お見事！','その通り！','完璧！'];
+const RETRY=['おしい！','ドンマイ！','もう少し！','次はできる！'];
+const TOPICS={
+ N5:['は・が・を・に・で','です and ます','て-form','ない-form','い and な adjectives','あります and います','counters','〜たい','〜てください','〜てもいいですか','〜ませんか','past tense'],
+ N4:['potential','passive','causative','volitional','〜たら and 〜ば','あげる・くれる・もらう','transitive and intransitive','〜そうです','〜たことがあります','〜たほうがいい','〜てしまう and 〜ておく','より and ほど','だけ and しか','respectful verbs']
+};
+
+let totalStars=0, streak=0, game=null, cleanups=[], darumaDone=false;
+const decks={};
+function draw(type){
+  const k=type+'|'+store.level;
+  if(!decks[k]||!decks[k].length)decks[k]=shuffle(buildDeck(type,store.level));
+  return decks[k].pop();
+}
+function cleanup(){cleanups.forEach(f=>{try{f();}catch(e){}});cleanups=[];if(synth)synth.cancel();}
+function show(scr){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$(scr).classList.add('on');window.scrollTo(0,0);}
+function setStats(){$('starCount').textContent=totalStars;$('streakCount').textContent=streak;}
+
+/* =====================================================================
+   HOME
+   ===================================================================== */
+function drawHome(){
+  $('modes').innerHTML='';
+  MODES.forEach(m=>{
+    const b=el('button','mode'+(m.c?' c-'+m.c:'')+(m.wide?' wide':'')+(m.dark?' dark':''));b.type='button';
+    const best=m.id==='survival'?(store.surv?'<span class="best"><i>'+store.surv+'</i></span>':''):
+      (n=>n?'<span class="best" aria-label="Best: '+n+' of 3 stars"><i>'+'★'.repeat(n)+'</i>'+'★'.repeat(3-n)+'</span>':'')(store.best[m.id+':'+store.level]||0);
+    b.innerHTML='<span class="seal" lang="ja" aria-hidden="true">'+m.k+'</span><span><span class="jp" lang="ja">'+m.jp+'</span><span class="t">'+m.t+'</span><span class="d">'+m.d+'</span></span>'+best;
+    if(m.id==='listen'&&!synth){b.disabled=true;b.querySelector('.d').textContent='This browser cannot read Japanese aloud.';}
+    b.onclick=()=>startGame(m.id);
+    $('modes').appendChild(b);
+  });
+  document.querySelectorAll('#levelSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.level===store.level));
+  const t=store.level==='both'?[...TOPICS.N5,...TOPICS.N4]:TOPICS[store.level];
+  $('topics').innerHTML='This level covers '+t.map(x=>'<span>'+esc(x)+'</span>').join('');
+  $('furiTog').setAttribute('aria-pressed',store.furi);$('soundTog').setAttribute('aria-pressed',store.sound);
+  document.body.classList.toggle('no-furi',!store.furi);
+}
+function goHome(){cleanup();drawHome();show('home');}
+
+/* =====================================================================
+   ROUNDS
+   ===================================================================== */
+function startGame(mode){
+  cleanup();
+  game={mode,idx:0,correct:0,total:0,queue:[],lives:mode==='survival'?3:null,cur:null,last:null};
+  show('game');
+  if(mode==='memory')return startMemory();
+  if(mode==='survival')game.total=Infinity;
+  else{
+    if(mode==='mix'){const t=mixTypes();game.queue=shuffle([...t,...shuffle(t)].slice(0,LEN.mix)).map(draw);}
+    else game.queue=Array.from({length:LEN[mode]},()=>draw(mode));
+    game.total=game.queue.length;
+  }
+  renderQuestion();
+}
+function currentQ(){
+  if(game.mode!=='survival')return game.queue[game.idx];
+  if(!game.cur){let t;do{t=rand(mixTypes());}while(t===game.last);game.last=t;game.cur=draw(t);}
+  return game.cur;
+}
+function updateBar(answered){
+  const h=$('hearts');
+  if(game.mode==='survival'){
+    h.hidden=false;h.textContent='♥'.repeat(Math.max(0,game.lives))+'♡'.repeat(3-Math.max(0,game.lives));
+    h.setAttribute('aria-label',game.lives+' hearts left');
+    $('qCount').textContent=game.correct+' right';
+    $('progFill').style.width=Math.min(100,game.correct/15*100)+'%';
+  }else if(game.mode==='memory'){
+    h.hidden=true;$('qCount').textContent=game.correct+' / '+game.total+' pairs';
+    $('progFill').style.width=(game.correct/game.total*100)+'%';
+  }else{
+    h.hidden=true;$('qCount').textContent=(game.idx+1)+' / '+game.total;
+    $('progFill').style.width=((game.idx+(answered?1:0))/game.total*100)+'%';
+  }
+}
+function renderQuestion(){
+  cleanup();
+  const q=currentQ();
+  updateBar();
+  $('qTag').textContent=q.topic;$('qLv').textContent='N'+q.lv;
+  $('fb').className='fb';$('actions').innerHTML='';$('qSub').textContent='';
+  const body=$('qBody');body.innerHTML='';
+  RENDER[q.type](q,body);
+}
+
+/* shared: a set of answer buttons */
+function optionButtons(list,answer,done,ja){
+  const wrap=el('div','opts');
+  shuffle(list).forEach(o=>{
+    const b=el('button','opt'+(ja?'':' en'),ja?R(o):esc(o));b.type='button';if(ja)b.lang='ja';b.dataset.v=o;
+    b.onclick=()=>{
+      [...wrap.children].forEach(c=>c.disabled=true);
+      const ok=o===answer;b.classList.add(ok?'good':'bad');
+      if(!ok)[...wrap.children].forEach(c=>{if(c.dataset.v===answer)c.classList.add('good');});
+      done(ok,o);
+    };
+    wrap.appendChild(b);
+  });
+  return wrap;
+}
+
+/* ---------- 1. particle pop ---------- */
+function renderBubbles(q,body){
+  $('qPrompt').textContent='Pop the particle that fits the gap.';
+  $('qSub').textContent=q.en;
+  body.appendChild(el('div','sentence',R(q.s).replace('＿','<span class="gap" id="gap">？</span>'))).lang='ja';
+  const pond=el('div','pond'),opts=shuffle([q.a,...q.o]);
+  opts.forEach((o,i)=>{
+    const b=el('button','bubble');b.type='button';b.lang='ja';b.textContent=o;
+    b.style.setProperty('--x',(i+.5)/opts.length);
+    const dur=8+Math.random()*4;b.style.animationDuration=dur+'s';b.style.animationDelay=(-Math.random()*dur)+'s';
+    b.onclick=()=>{
+      if(pond.classList.contains('done'))return;
+      pond.classList.add('done');sfx.pop();
+      const ok=o===q.a;b.classList.add(ok?'good':'bad');
+      if(!ok)[...pond.children].forEach(c=>{if(c.textContent===q.a)c.classList.add('good');});
+      const g=$('gap');g.textContent=q.a;g.classList.add('filled');
+      finish(ok,R(q.x),P(q.s.replace('＿',q.a)));
+    };
+    pond.appendChild(b);
+  });
+  body.appendChild(pond);
+}
+
+/* ---------- 2. conjugation machine ---------- */
+const SPIN_W=VERBS.map(v=>P(verbDict(v))).concat(ADJS.map(a=>P(adjDict(a))));
+const SPIN_F=FORMS.map(f=>f.label).concat(AFORMS.map(f=>f.label));
+function renderMachine(q,body){
+  $('qPrompt').textContent='Change the word into the form the machine asks for.';
+  const m=el('div','machine','<div class="reel">Word<div class="win" lang="ja" id="reelA"></div><span class="en" id="reelAen">&nbsp;</span></div>'+
+    '<div class="reel">Change it to<div class="win" id="reelB"></div><span class="en" id="reelBen">&nbsp;</span></div>');
+  body.appendChild(m);
+  const wrap=optionButtons([q.a,...q.o],q.a,ok=>finish(ok,'The answer is '+J(q.a)+'. '+R(q.x),P(q.a)),true);
+  wrap.hidden=true;body.appendChild(wrap);
+  const land=()=>{
+    $('reelA').innerHTML='<span>'+R(q.word)+'</span>';$('reelAen').textContent=q.wordEn;
+    $('reelB').innerHTML='<span>'+R(q.form)+'</span>';$('reelBen').textContent=q.hint;wrap.hidden=false;
+  };
+  if(calm)return land();
+  let n=0;
+  const iv=setInterval(()=>{
+    $('reelA').textContent=rand(SPIN_W);$('reelB').textContent=rand(SPIN_F);sfx.tick();
+    if(++n>9){clearInterval(iv);land();sfx.pop();}
+  },70);
+  cleanups.push(()=>clearInterval(iv));
+}
+
+/* ---------- 3. spot the mistake ---------- */
+function renderError(q,body){
+  $('qPrompt').textContent='One piece is wrong. Tap it.';
+  $('qSub').textContent='It should say: '+q.en;
+  const wrap=el('div','words');
+  q.c.forEach((w,i)=>{
+    const b=el('button','word',R(w));b.type='button';b.lang='ja';
+    b.onclick=()=>{
+      [...wrap.children].forEach(c=>c.disabled=true);
+      const ok=i===q.i;b.classList.add(ok?'good':'bad');
+      if(!ok)wrap.children[q.i].classList.add('good');
+      finish(ok,J(q.c[q.i])+' should be '+J(q.fix)+'. '+R(q.x),P(q.c.map((c,k)=>k===q.i?q.fix:c).join('')));
+    };
+    wrap.appendChild(b);
+  });
+  body.appendChild(wrap);
+}
+
+/* ---------- 4. sentence builder ---------- */
+function orderOK(q,built){
+  const seq=a=>a.join('|'),good=[seq(q.c)];
+  if(Array.isArray(q.alt))q.alt.forEach(a=>good.push(seq(a.map(i=>q.c[i]))));
+  if(good.includes(seq(built)))return true;
+  return q.alt==='free'&&built[built.length-1]===q.c[q.c.length-1];
+}
+function renderOrder(q,body){
+  $('qPrompt').textContent='Build the sentence: “'+q.en+'”';
+  $('qSub').textContent='Drag the pieces into order, or tap two pieces to swap them.';
+  let mixed=shuffle(q.c),tries=0;
+  while(orderOK(q,mixed)&&tries++<20)mixed=shuffle(q.c);
+  const row=el('div','tiles');row.lang='ja';
+  let sel=null;
+  mixed.forEach(w=>{
+    const t=el('div','tile',R(w));t.dataset.k=w;row.appendChild(t);
+    makeReorderable(t,row,tile=>{
+      if(sel&&sel!==tile){const mark=document.createElement('i');sel.before(mark);tile.before(sel);mark.replaceWith(tile);sel.classList.remove('sel');sel=null;sfx.flip();}
+      else if(sel===tile){tile.classList.remove('sel');sel=null;}
+      else{sel=tile;tile.classList.add('sel');}
+    });
+  });
+  body.appendChild(row);
+  const go=el('button','btn btn-go');go.type='button';go.textContent='Check my sentence';
+  go.onclick=()=>{
+    const ok=orderOK(q,[...row.children].map(t=>t.dataset.k));
+    [...row.children].forEach(t=>{t.classList.remove('sel');t.classList.add('lock',ok?'good':'bad');});
+    finish(ok,(ok?'':'One natural order is ')+J(q.c.join(''))+(ok?' ':'. ')+'It means “'+esc(q.en)+'”',P(q.c.join('')));
+  };
+  $('actions').appendChild(go);
+}
+
+/* ---------- 5. sort into boxes ---------- */
+function renderSort(q,body){
+  $('qPrompt').textContent=q.prompt;
+  $('qSub').textContent='Drag each word into a box, or tap a word and then tap its box.';
+  let sel=null;
+  const place=zone=>{if(sel){zone.appendChild(sel);sel.classList.remove('sel');sel=null;sfx.flip();}};
+  const pool=el('div','pool dropzone');pool.lang='ja';
+  pool.addEventListener('click',e=>{if(!e.target.closest('.tile'))place(pool);});
+  shuffle(q.items).forEach(it=>{
+    const t=el('div','tile',R(it[0]));t.dataset.bin=it[1];pool.appendChild(t);
+    makeBinDraggable(t,tile=>{
+      if(sel)sel.classList.remove('sel');
+      sel=sel===tile?null:tile;if(sel)sel.classList.add('sel');
+    });
+  });
+  body.appendChild(pool);
+  const bins=el('div','bins');
+  q.bins.forEach((label,i)=>{
+    const bin=el('div','bin dropzone','<div class="lbl">'+R(label)+'</div><div class="drop" lang="ja"></div>');
+    bin.dataset.bin=i;bin.addEventListener('click',e=>{if(!e.target.closest('.tile'))place(bin.querySelector('.drop'));});
+    bins.appendChild(bin);
+  });
+  body.appendChild(bins);
+  const go=el('button','btn btn-go');go.type='button';go.textContent='Check my boxes';
+  go.onclick=()=>{
+    if(pool.children.length){pool.classList.add('warn');setTimeout(()=>pool.classList.remove('warn'),600);return;}
+    bins.querySelectorAll('.tile').forEach(t=>{
+      const right=t.dataset.bin===t.closest('.bin').dataset.bin;
+      t.classList.remove('sel');t.classList.add('lock',right?'good':'bad');
+    });
+    const miss=[...bins.querySelectorAll('.tile.bad')].map(t=>t.innerHTML+' → '+R(q.bins[t.dataset.bin]));
+    finish(!miss.length,miss.length?'Look at the red ones: <span class="j" lang="ja">'+miss.join('、 ')+'</span>.':'Every word is in the right box.');
+  };
+  $('actions').appendChild(go);
+}
+
+/* ---------- 6. lightning ○× ---------- */
+function renderOX(q,body){
+  $('qPrompt').textContent='Is this sentence correct?';
+  $('qSub').textContent='It is meant to say: '+q.en;
+  const T=10000;
+  const fuse=el('div','fuse','<i></i>');body.appendChild(fuse);
+  body.appendChild(el('div','sentence',R(q.jp))).lang='ja';
+  const row=el('div','oxrow'),o=el('button','ox maru','<span>○</span>'),x=el('button','ox batsu','<span>×</span>');
+  o.type=x.type='button';o.setAttribute('aria-label','Correct');x.setAttribute('aria-label','Wrong');
+  row.appendChild(o);row.appendChild(x);body.appendChild(row);
+  body.appendChild(el('p','keys','Keyboard: ← or O for ○, → or X for ×'));
+  const bar=fuse.firstChild;let done=false;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!done&&!calm){bar.style.transition='width '+T+'ms linear';bar.style.width='0%';}}));
+  const answer=v=>{
+    if(done)return;done=true;clearTimeout(to);
+    bar.style.width=getComputedStyle(bar).width;bar.style.transition='none';
+    o.disabled=x.disabled=true;
+    if(v!==null)(v?o:x).classList.add('picked');
+    (q.ok?o:x).classList.add('truth');
+    const ok=v===q.ok;
+    const why=q.ok?'This sentence is correct. '+R(q.x):'It should be '+J(q.right)+' '+R(q.x);
+    finish(ok,why,P(q.right),{auto:true,head:v===null?'時間切れ！':null});
+  };
+  const to=setTimeout(()=>answer(null),T);
+  const key=e=>{
+    if(e.key==='ArrowLeft'||e.key==='o'||e.key==='O')answer(true);
+    else if(e.key==='ArrowRight'||e.key==='x'||e.key==='X')answer(false);
+  };
+  document.addEventListener('keydown',key);
+  o.onclick=()=>answer(true);x.onclick=()=>answer(false);
+  cleanups.push(()=>{done=true;clearTimeout(to);document.removeEventListener('keydown',key);});
+}
+
+/* ---------- 7. chat reply ---------- */
+function renderChat(q,body){
+  $('qPrompt').textContent='Choose the reply that fits.';
+  $('qSub').textContent=q.scene;
+  const th=el('div','thread');
+  const them=el('div','msg them','<span class="ava" lang="ja" aria-hidden="true">友</span><div class="bub" lang="ja"><span class="dots" aria-label="typing"><i></i><i></i><i></i></span></div>');
+  th.appendChild(them);body.appendChild(th);
+  const wrap=optionButtons(q.opts,q.opts[0],(ok,choice)=>{
+    wrap.remove();
+    th.appendChild(el('div','msg me','<div class="bub '+(ok?'good':'bad')+'" lang="ja">'+R(choice)+'</div>'));
+    if(!ok)th.appendChild(el('div','msg me','<div class="bub good" lang="ja"><small lang="en">A natural reply</small>'+R(q.opts[0])+'</div>'));
+    finish(ok,R(q.x),P(q.them)+'　'+P(q.opts[0]));
+  },true);
+  wrap.classList.add('one');wrap.hidden=true;body.appendChild(wrap);
+  const reveal=()=>{
+    const bub=them.querySelector('.bub');
+    bub.innerHTML=R(q.them)+'<br>'+(synth?'<button type="button" class="mini" lang="en" data-a="say">Hear it</button>':'')+
+      '<button type="button" class="mini" lang="en" data-a="en">English</button><span class="tren" lang="en" hidden>'+esc(q.themEn)+'</span>';
+    bub.onclick=e=>{
+      const a=e.target.dataset&&e.target.dataset.a;
+      if(a==='say')say(P(q.them));
+      if(a==='en'){const t=bub.querySelector('.tren');t.hidden=!t.hidden;}
+    };
+    wrap.hidden=false;sfx.pop();
+  };
+  if(calm)return reveal();
+  const to=setTimeout(reveal,750);cleanups.push(()=>clearTimeout(to));
+}
+
+/* ---------- 8. listen up ---------- */
+function renderListen(q,body){
+  $('qPrompt').textContent='Listen. What does it mean?';
+  const pl=el('div','player');
+  const play=el('button','play','<span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4zm11.5 3a4 4 0 0 0-2-3.5v7a4 4 0 0 0 2-3.5zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>Play</span>');
+  play.type='button';play.onclick=()=>say(P(q.jp));
+  const slow=el('button','ghost');slow.type='button';slow.textContent='Play slowly';slow.onclick=()=>say(P(q.jp),true);
+  const peek=el('button','ghost');peek.type='button';peek.textContent='No sound? Show the text';
+  const text=el('div','sentence',R(q.jp));text.lang='ja';text.hidden=true;
+  peek.onclick=()=>{text.hidden=false;peek.hidden=true;};
+  pl.appendChild(play);pl.appendChild(slow);pl.appendChild(peek);body.appendChild(pl);body.appendChild(text);
+  const wrap=optionButtons(q.opts,q.en,ok=>{
+    text.hidden=false;peek.hidden=true;
+    finish(ok,'It said '+J(q.jp)+' “'+esc(q.en)+'”',P(q.jp));
+  },false);
+  wrap.classList.add('one');body.appendChild(wrap);
+  const to=setTimeout(()=>say(P(q.jp)),350);cleanups.push(()=>clearTimeout(to));
+}
+
+const RENDER={bubbles:renderBubbles,machine:renderMachine,error:renderError,order:renderOrder,sort:renderSort,ox:renderOX,chat:renderChat,listen:renderListen};
+
+/* ---------- 9. memory match (one board is one round) ---------- */
+function startMemory(){
+  const set=rand(MEMO.filter(s=>want(s.lv))),pairs=shuffle(set.pairs).slice(0,6);
+  game.total=pairs.length;game.turns=0;game.misses=0;
+  $('qTag').textContent='Memory';$('qLv').textContent='N'+set.lv;
+  $('qPrompt').textContent='Flip two cards to find a pair.';$('qSub').textContent=set.title;
+  $('fb').className='fb';$('actions').innerHTML='';
+  const body=$('qBody');body.innerHTML='';
+  const grid=el('div','mgrid');let first=null,busy=false;
+  shuffle(pairs.flatMap((p,i)=>[[i,p[0]],[i,p[1]]])).forEach(c=>{
+    const ja=JA.test(c[1]);
+    const b=el('button','mcard','<span class="f" aria-hidden="true">？</span><span class="b'+(ja?'':' sm')+'"'+(ja?' lang="ja"':'')+'>'+R(c[1])+'</span>');
+    b.type='button';b.dataset.id=c[0];b.setAttribute('aria-label','Face-down card');
+    b.onclick=()=>{
+      if(busy||b.classList.contains('open'))return;
+      b.classList.add('open');b.setAttribute('aria-label',P(c[1]));sfx.flip();
+      if(!first){first=b;return;}
+      const a=first;first=null;game.turns++;
+      if(a.dataset.id===b.dataset.id){
+        a.classList.add('matched');b.classList.add('matched');
+        game.correct++;streak++;totalStars++;sfx.good();setStats();updateBar();
+        const p=pairs[+b.dataset.id];
+        $('fb').className='fb show win';$('fbEm').textContent='◎';
+        $('fbText').innerHTML='<b lang="ja">'+rand(PRAISE)+'</b> '+J(p[0])+' goes with '+(JA.test(p[1])?J(p[1]):'“'+esc(p[1])+'”')+'.';
+        if(game.correct===game.total){burstConfetti();const t=setTimeout(endGame,1100);cleanups.push(()=>clearTimeout(t));}
+      }else{
+        game.misses++;streak=0;setStats();busy=true;
+        const t=setTimeout(()=>{[a,b].forEach(c2=>{c2.classList.remove('open');c2.setAttribute('aria-label','Face-down card');});busy=false;},calm?1400:950);
+        cleanups.push(()=>clearTimeout(t));
+      }
+    };
+    grid.appendChild(b);
+  });
+  body.appendChild(grid);
+  updateBar();
+}
+
+/* =====================================================================
+   DRAG ENGINE (pointer events: mouse and touch). A press that does not move counts as a tap.
+   ===================================================================== */
+function floatDrag(node,{onMove,onEnd,onTap}){
+  node.addEventListener('pointerdown',e=>{
+    if(node.classList.contains('lock'))return;
+    e.preventDefault();
+    const r=node.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top,sx=e.clientX,sy=e.clientY;
+    let last={x:sx,y:sy},moved=false;
+    const begin=()=>{
+      moved=true;node.classList.remove('sel');node.classList.add('dragging');
+      node.style.width=r.width+'px';node.style.height=r.height+'px';
+      node.style.position='fixed';node.style.zIndex='1000';node.style.pointerEvents='none';
+      node.style.left=r.left+'px';node.style.top=r.top+'px';
+    };
+    const move=ev=>{
+      last={x:ev.clientX,y:ev.clientY};
+      if(!moved){if(Math.hypot(last.x-sx,last.y-sy)<6)return;begin();}
+      node.style.left=(ev.clientX-ox)+'px';node.style.top=(ev.clientY-oy)+'px';
+      onMove&&onMove(last,node);
+    };
+    const up=()=>{
+      document.removeEventListener('pointermove',move);
+      document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);
+      if(!moved){onTap&&onTap(node);return;}
+      node.classList.remove('dragging');
+      ['position','left','top','width','height','zIndex','pointerEvents'].forEach(p=>node.style[p]='');
+      onEnd&&onEnd(last,node);
+    };
+    document.addEventListener('pointermove',move);
+    document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+  });
+}
+/* reorder: the tile floats while a placeholder finds its slot */
+function makeReorderable(node,row,onTap){
+  let ph=null;
+  floatDrag(node,{onTap,
+    onMove:pt=>{
+      if(!ph){ph=el('div','tile ph');ph.style.width=node.style.width;ph.style.height=node.style.height;row.insertBefore(ph,node.nextSibling);}
+      const tiles=[...row.children].filter(c=>c!==node&&c!==ph);let target=null;
+      for(const t of tiles){
+        const r=t.getBoundingClientRect();
+        if(pt.y<r.top||(pt.y<r.bottom&&pt.x<r.left+r.width/2)){target=t;break;}
+      }
+      if(target)row.insertBefore(ph,target);else row.appendChild(ph);
+    },
+    onEnd:()=>{if(ph){row.insertBefore(node,ph);ph.remove();ph=null;}}
+  });
+}
+/* sort: drop into whichever box is under the pointer */
+function zoneAt(x,y){
+  for(const e of document.elementsFromPoint(x,y)){const z=e.closest&&e.closest('.dropzone');if(z)return z;}
+  return null;
+}
+function makeBinDraggable(node,onTap){
+  const clear=()=>document.querySelectorAll('.dropzone').forEach(z=>z.classList.remove('over'));
+  floatDrag(node,{onTap,
+    onMove:pt=>{clear();const z=zoneAt(pt.x,pt.y);if(z)z.classList.add('over');},
+    onEnd:(pt,n)=>{clear();const z=zoneAt(pt.x,pt.y);if(z)(z.querySelector('.drop')||z).appendChild(n);}
+  });
+}
+
+/* =====================================================================
+   FINISH A QUESTION, FINISH A ROUND
+   ===================================================================== */
+function finish(ok,html,sayText,opt){
+  opt=opt||{};
+  $('fb').className='fb show '+(ok?'win':'lose');
+  $('fbEm').textContent=ok?'◎':'△';
+  $('fbText').innerHTML='<b lang="ja">'+(ok?rand(PRAISE):(opt.head||rand(RETRY)))+'</b> '+html;
+  if(ok){game.correct++;streak++;totalStars++;sfx.good();burstConfetti();}
+  else{streak=0;sfx.bad();if(game.lives!==null)game.lives--;}
+  setStats();updateBar(true);
+  const act=$('actions');act.innerHTML='';
+  if(sayText&&synth){const h=el('button','btn btn-say');h.type='button';h.textContent='Hear it';h.onclick=()=>say(sayText);act.appendChild(h);}
+  const last=game.mode==='survival'?game.lives<=0:game.idx+1>=game.total;
+  const next=el('button','btn btn-next');next.type='button';next.textContent=last?'See my results':'Next';
+  let gone=false;
+  const go=()=>{if(gone)return;gone=true;if(last)return endGame();game.idx++;game.cur=null;renderQuestion();};
+  next.onclick=go;act.appendChild(next);
+  if(ok&&opt.auto&&!last){const t=setTimeout(go,1100);cleanups.push(()=>clearTimeout(t));}
+  else next.focus({preventScroll:true});
+}
+
+function endGame(){
+  cleanup();
+  const m=game.mode,c=game.correct;let stars,score;
+  if(m==='survival'){
+    stars=c>=15?3:c>=8?2:c>=3?1:0;
+    const record=c>store.surv;if(record)store.surv=c;
+    score='You got '+c+' right before the hearts ran out.'+(record&&c?' That is a new best.':' Your best is '+store.surv+'.');
+  }else if(m==='memory'){
+    stars=game.misses<=4?3:game.misses<=8?2:1;
+    score='All '+game.total+' pairs found in '+game.turns+' turns.';
+  }else{
+    const pct=c/game.total;stars=pct>=.9?3:pct>=.6?2:pct>0?1:0;
+    score='You got '+c+' out of '+game.total+'.';
+  }
+  const k=m+':'+store.level;store.best[k]=Math.max(store.best[k]||0,stars);persist();
+  [...$('resStars').children].forEach((s,i)=>s.classList.toggle('lit',i<stars));
+  $('resScore').textContent=score;
+  const copy=[['もう一度！','Every answer came with the rule. Read them once more and have another go.'],
+              ['その調子！','A solid start. Another round will lock these patterns in.'],
+              ['よくできました！','Nearly a clean sweep. One more round should do it.'],
+              ['お見事！','Three stars. Try a different game, or move up a level.']][stars];
+  $('resTitle').textContent=copy[0];
+  let msg=copy[1];
+  if(stars===3&&!darumaDone){darumaDone=true;$('eyeR').setAttribute('opacity','1');msg='Three stars, so the daruma gets its second eye. That is what you paint in when a goal is reached.';}
+  $('resMsg').textContent=msg;
+  show('results');
+  if(stars>=2){const a=setTimeout(burstConfetti,250),b=setTimeout(burstConfetti,650);cleanups.push(()=>{clearTimeout(a);clearTimeout(b);});}
+}
+
+const CF_COLORS=['#E2503A','#F6B63A','#2F9A64','#2490BD','#8B6CD6','#E35B88'];
+function burstConfetti(){
+  if(calm)return;
+  const root=$('confetti');
+  for(let i=0;i<30;i++){
+    const p=el('div','cf');
+    p.style.left=(20+Math.random()*60)+'vw';p.style.top='-20px';p.style.background=CF_COLORS[i%CF_COLORS.length];
+    if(i%3===0)p.style.borderRadius='50%';
+    root.appendChild(p);
+    const dx=(Math.random()*2-1)*220,dy=window.innerHeight*(.6+Math.random()*.4),rot=(Math.random()*2-1)*720,dur=1100+Math.random()*900;
+    p.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:'translate('+dx+'px,'+dy+'px) rotate('+rot+'deg)',opacity:0}],
+      {duration:dur,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
+    setTimeout(()=>p.remove(),dur+50);
+  }
+}
+
+/* =====================================================================
+   SESSION TIMER: calls time after ten minutes of play. Tap the chip to switch it off.
+   ===================================================================== */
+const SESSION_SECONDS=10*60;
+let timeLeft=SESSION_SECONDS,timerId=null,timerOn=true,started=false;
+function renderTime(){
+  $('timeLeft').textContent=timerOn?Math.floor(timeLeft/60)+':'+String(timeLeft%60).padStart(2,'0'):'Off';
+  $('timerToggle').classList.toggle('off',!timerOn);$('timerToggle').setAttribute('aria-pressed',String(timerOn));
+}
+function startTimer(){
+  if(timerId||!timerOn||!started)return;
+  timerId=setInterval(()=>{
+    timeLeft--;
+    if(timeLeft<=0){timeLeft=0;stopTimer();renderTime();cleanup();$('doneOverlay').classList.add('on');$('restartBtn').focus();burstConfetti();return;}
+    renderTime();
+  },1000);
+}
+function stopTimer(){clearInterval(timerId);timerId=null;}
+function beginSession(){
+  started=true;timeLeft=SESSION_SECONDS;timerOn=true;stopTimer();renderTime();startTimer();goHome();
+}
+
+/* =====================================================================
+   WIRE UP
+   ===================================================================== */
+function setLevel(l){store.level=l;persist();}
+document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{setLevel(b.dataset.level);beginSession();});
+document.querySelectorAll('#levelSeg button').forEach(b=>b.onclick=()=>{setLevel(b.dataset.level);drawHome();});
+$('furiTog').onclick=()=>{store.furi=!store.furi;persist();drawHome();};
+$('soundTog').onclick=()=>{store.sound=!store.sound;persist();drawHome();if(store.sound)sfx.pop();};
+$('timerToggle').onclick=()=>{timerOn=!timerOn;if(timerOn)startTimer();else stopTimer();renderTime();};
+$('backBtn').onclick=goHome;
+$('homeBtn').onclick=goHome;
+$('againBtn').onclick=()=>startGame(game.mode);
+$('restartBtn').onclick=()=>{$('doneOverlay').classList.remove('on');beginSession();};
+document.body.classList.toggle('no-furi',!store.furi);
+setStats();renderTime();
+</script>
+</body>
+</html>
