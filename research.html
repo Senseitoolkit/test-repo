@@ -82,6 +82,26 @@ label{font-weight:700;display:block;margin:10px 0 4px}
 </div></header>
 
 <main>
+<style>
+.engine{background:var(--bg);border:3px solid var(--navy);border-radius:22px;padding:16px;box-shadow:0 6px 0 var(--sky2)}
+.engine .eh{font:800 20px "Baloo 2",sans-serif;color:var(--navy);margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.engine .eh svg{width:28px;height:28px}
+.engine form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.engine input[type=search]{width:100%;min-height:56px;padding:8px 16px;border:2px solid var(--sky2);border-radius:14px;font-size:20px;background:var(--bg)}
+.engine input[type=search]:focus{border-color:var(--navy)}
+.engine .go{min-height:56px;padding:8px 22px;border-radius:14px;border:0;background:var(--yel);color:#14264d;font:800 20px "Baloo 2",sans-serif}
+.engine .kw{min-height:26px;margin:8px 0 4px;font-size:15px;color:var(--soft)}
+.engine .kw b{color:var(--ink);background:var(--yel2);padding:1px 8px;border-radius:6px}
+.engine .srcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.engine .srcs span{font-weight:700;font-size:15px;margin-right:2px}
+.engine .srcs a{min-height:40px;display:inline-flex;align-items:center;padding:4px 12px;border-radius:99px;border:2px solid var(--navy);color:var(--navy);text-decoration:none;font-weight:700;font-size:15px}
+.engine .srcs a:hover{background:var(--sky)}
+.engine .srcs a[aria-disabled=true]{opacity:.45;pointer-events:none}
+.engine .fine{font-size:13px;color:var(--soft);margin:8px 0 0}
+#v-find .engine{margin:18px 0 26px}
+.hero .engine{margin:14px 0 4px}
+@media(max-width:480px){.engine form{grid-template-columns:minmax(0,1fr)}}
+</style>
 <!-- ============ HOME ============ -->
 <section class="view" id="v-home">
 <style>
@@ -106,6 +126,7 @@ label{font-weight:700;display:block;margin:10px 0 4px}
  <div>
   <h1>Welcome, Researchers!</h1>
   <p class="motto">Find information. Understand it. <span class="hl">Write it in your own words.</span></p>
+  <div class="engine"></div>
   <p>What would you like to do today?</p>
   <div class="big4">
    <a href="#find"><svg><use href="#i-search"/></svg>Find information</a>
@@ -169,6 +190,7 @@ label{font-weight:700;display:block;margin:10px 0 4px}
 <div class="band"><div class="wrap">
  <h1>Choose a research website</h1>
  <p>Start with a website made for young researchers. Every link opens in a new tab. Don't forget your <b>library books</b> too: they are great sources!</p>
+ <div class="engine"></div>
  <h3>Research tips before you read</h3>
  <ol class="tips">
   <li>Read the title first</li><li>Check the headings quickly</li><li>Look at the pictures</li><li>Read the topic sentences</li><li>Scan for keywords</li><li>Take short notes</li>
@@ -594,6 +616,34 @@ function setGrade(g){grade=g;
  $$('[data-grade]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.grade===g));
  $('#n13').hidden=g!=='13';$('#n45').hidden=g!=='45'}
 $$('[data-grade]').forEach(b=>b.addEventListener('click',()=>setGrade(b.dataset.grade)));
+
+
+/* ---------- research engine ---------- */
+const STOP=new Set('why how what when where who whom which whose do does did done is are was were be been am the a an of to in on at for and or but can could should would will might may must i my me we our you your about from with that this these those it its they them their there here find out facts fact tell please info information some any all more most very really thing things lot lots get got have has had make makes made'.split(' '));
+const keyWords=q=>q.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu,' ').split(/\s+/).filter(w=>w&&!STOP.has(w)).join(' ');
+const ENG=[
+ ['Kiddle','https://www.kiddle.co/s.php?q=',0],
+ ['Britannica Kids','https://kids.britannica.com/kids/search/articles?query=',0],
+ ['Simple Wikipedia','https://simple.wikipedia.org/w/index.php?search=',0],
+ ['Nat Geo Kids','https://www.natgeokids.com/?s=',0],
+ ['NASA Space Place','https://spaceplace.nasa.gov/search/',1]];
+const engines=$$('.engine');
+engines.forEach((el,n)=>{
+ el.innerHTML=`<p class="eh"><svg><use href="#i-search"/></svg>Research engine</p>
+ <form role="search"><label class="sr" for="eq${n}" style="position:absolute;left:-9999px">What do you want to find out?</label>
+ <input type="search" id="eq${n}" enterkeyhint="search" autocomplete="off" placeholder="What do you want to find out?">
+ <button class="go" type="submit">Search</button></form>
+ <p class="kw"></p>
+ <div class="srcs"><span>Look it up in:</span>${ENG.map((e,i)=>`<a data-e="${i}" target="_blank" rel="noopener" aria-disabled="true" href="#">${e[0]} ↗</a>`).join('')}</div>
+ <p class="fine">Opens in a new tab. Kiddle is filtered, but not perfect. If you see something that worries you, tell your teacher.</p>`;
+ const inp=el.querySelector('input'),kw=el.querySelector('.kw'),links=[...el.querySelectorAll('.srcs a')];
+ const up=()=>{const raw=inp.value.trim(),k=keyWords(raw)||raw;
+  links.forEach(a=>{const e=ENG[a.dataset.e];a.href=k?e[1]+(e[2]?encodeURIComponent(k.replace(/\s+/g,' ')):encodeURIComponent(k)):'#';a.setAttribute('aria-disabled',!k)});
+  kw.innerHTML=!raw?'Tip: type 1–3 <b>key words</b>, like <b>volcano eruption</b>.':k!==raw.toLowerCase()?`Searching for the key words: <b>${esc(k)}</b>`:`Searching for: <b>${esc(k)}</b>`};
+ inp.addEventListener('input',()=>{engines.forEach(o=>{const i=o.querySelector('input');if(i!==inp)i.value=inp.value});engines.forEach(o=>o.querySelector('input').dispatchEvent(new Event('sync')))});
+ inp.addEventListener('sync',up);up();
+ el.querySelector('form').addEventListener('submit',e=>{e.preventDefault();if(links[0].getAttribute('aria-disabled')==='true'){inp.focus();return}links[0].click()});
+});
 
 /* ---------- FIND: websites ---------- */
 const GROUPS=[
