@@ -179,6 +179,14 @@ textarea.txt{background:var(--panel2);border:1px solid var(--line);border-radius
   .appbar .spacer{display:none}
 }
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+#conv{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(370px,calc(100vw - 32px));background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 12px 34px rgba(0,0,0,.28);z-index:45;display:flex;flex-direction:column;gap:7px}
+#conv .ch{display:flex;align-items:baseline;gap:8px}
+#conv .ch b{font-family:var(--f-display);font-size:14.5px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#conv .ch span{color:var(--muted);font-size:12px;white-space:nowrap}
+#conv .cd{font-family:var(--f-mono);font-size:11.5px;color:var(--fg);font-variant-numeric:tabular-nums}
+#conv .cn{font-size:12px;color:var(--muted);line-height:1.4;margin:0}
+#conv .row{display:flex;justify-content:flex-end}
+#conv .ghost{padding:5px 12px;font-size:12.5px}
 </style>
 
 </head>
@@ -218,6 +226,7 @@ textarea.txt{background:var(--panel2);border:1px solid var(--line);border-radius
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="modal" id="modal" hidden><div class="dialog" id="dialog"></div></div>
 <div id="vidhold" aria-hidden="true"></div>
+<div id="conv" role="status" aria-live="polite" hidden></div>
 
 <script>
 'use strict';
@@ -617,16 +626,97 @@ function loadVideo(f){return new Promise((res,rej)=>{const url=URL.createObjectU
   $('#vidhold').appendChild(v);v.src=url})}
 async function loadAudio(f){ensureAudio();const ab=await f.arrayBuffer();const buf=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
   return{id:nid('m'),kind:'audio',buffer:buf,duration:buf.duration,name:f.name.replace(/\.[^.]+$/,''),wave:makeWave(buf)}}
-async function importFiles(files){files=[...files];if(!files.length)return;const problems=[];
+/* ---------- built-in converter (ffmpeg compiled to WebAssembly) ----------
+   Used when the browser can't decode a video itself (H.265/HEVC from phones, GoPro, DJI, VLC;
+   MPEG-TS; DivX; AVI…). It runs in a background worker so the editor stays usable. */
+const FF_BASE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/';
+const FF_WORKER=`let core=null;
+self.onmessage=async e=>{const d=e.data;try{
+  if(d.type==='load'){importScripts(d.coreURL);
+    core=await createFFmpegCore({mainScriptUrlOrBlob:d.coreURL+'#'+btoa(JSON.stringify({wasmURL:d.wasmURL}))});
+    core.setLogger(m=>self.postMessage({type:'log',message:m.message}));self.postMessage({type:'loaded'});return}
+  if(d.type==='run'){const FS=core.FS;try{FS.mkdir('/in')}catch(x){}
+    FS.mount(FS.filesystems.WORKERFS,{files:[d.file]},'/in');let ret;
+    try{core.reset();ret=core.exec(...d.args.map(a=>a==='{IN}'?'/in/'+d.file.name:a))}finally{try{FS.unmount('/in')}catch(x){}}
+    if(ret!==0){try{FS.unlink(d.out)}catch(x){}throw new Error('ffmpeg exited with code '+ret)}
+    const data=FS.readFile(d.out);FS.unlink(d.out);self.postMessage({type:'done',data},[data.buffer])}
+}catch(err){self.postMessage({type:'error',message:String(err&&err.message||err)})}};`;
+const FF={urls:null,worker:null,ready:null,job:null};
+async function fetchBlobURL(url,type,onp){const r=await fetch(url);if(!r.ok)throw new Error('Download failed ('+r.status+')');
+  const total=+r.headers.get('content-length')||0;
+  if(!r.body||!onp)return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type}));
+  const rd=r.body.getReader(),parts=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(got,total)}
+  return URL.createObjectURL(new Blob(parts,{type}))}
+function ffKill(){if(FF.worker)FF.worker.terminate();FF.worker=null;FF.ready=null}
+function ffStart(onp){if(FF.ready)return FF.ready;
+  FF.ready=(async()=>{
+    if(!FF.urls){const coreURL=await fetchBlobURL(FF_BASE+'ffmpeg-core.js','text/javascript');
+      const wasmURL=await fetchBlobURL(FF_BASE+'ffmpeg-core.wasm','application/wasm',onp);FF.urls={coreURL,wasmURL}}
+    const w=new Worker(URL.createObjectURL(new Blob([FF_WORKER],{type:'text/javascript'})));
+    await new Promise((res,rej)=>{w.onmessage=e=>{if(e.data.type==='loaded')res();else if(e.data.type==='error')rej(new Error(e.data.message))};
+      w.onerror=e=>{if(e.preventDefault)e.preventDefault();rej(new Error(e.message||'The converter couldn’t start'))};w.postMessage({type:'load',...FF.urls})});
+    FF.worker=w;return w})();
+  FF.ready.catch(()=>ffKill());return FF.ready}
+function ffRun(w,file,args,out,onLog){return new Promise((res,rej)=>{FF.job={rej};
+  w.onmessage=e=>{const d=e.data;if(d.type==='log')onLog(d.message);else if(d.type==='done'){FF.job=null;res(d.data)}else if(d.type==='error'){FF.job=null;rej(new Error(d.message))}};
+  w.onerror=e=>{if(e.preventDefault)e.preventDefault();FF.job=null;ffKill();rej(new Error(e.message||'The converter stopped (the file may be too large for browser memory)'))};
+  w.postMessage({type:'run',file,args,out})})}
+const conv={total:0,done:0,cancelled:false,cur:null};let convChain=Promise.resolve();
+function queueConvert(f){conv.total++;renderConv();
+  const p=convChain.then(()=>{if(conv.cancelled)throw new Error('cancelled');return doConvert(f)});
+  convChain=p.catch(()=>{}).then(()=>{conv.done++;conv.cur=null;if(conv.done>=conv.total){conv.total=conv.done=0;conv.cancelled=false}renderConv()});
+  return p}
+function cancelConvert(){if(!conv.total)return;conv.cancelled=true;if(FF.job){const j=FF.job;FF.job=null;ffKill();j.rej(new Error('cancelled'))}renderConv()}
+const tsec=(h,m,s)=>+h*3600+ +m*60+ +s;
+async function doConvert(f){conv.cur={name:f.name,stage:'start',pct:0,eta:null,speed:0};renderConv();
+  const w=await ffStart((got,total)=>{if(conv.cur){conv.cur.stage='download';conv.cur.pct=total?got/total:0;conv.cur.got=got;renderConv()}});
+  if(conv.cancelled)throw new Error('cancelled');
+  conv.cur.stage='convert';conv.cur.pct=0;renderConv();
+  const mp4=!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"'),out=mp4?'/out.mp4':'/out.webm';
+  const Hc=Math.max(480,Math.min(1080,+ui.quality||720));
+  const args=['-i','{IN}','-map','0:V:0','-map','0:a:0?','-sn','-dn','-vf',`scale=-2:'min(${Hc},ih)':flags=bilinear,format=yuv420p`,'-fpsmax','30',
+    ...(mp4?['-c:v','libx264','-preset','ultrafast','-crf','22','-c:a','aac','-b:a','160k','-ac','2']
+           :['-c:v','libvpx','-deadline','realtime','-cpu-used','8','-b:v',Hc>=1080?'6M':'3M','-c:a','libopus','-b:a','128k','-ac','2']),out];
+  let dur=0;const t0=performance.now();
+  const data=await ffRun(w,f,args,out,msg=>{let m=/Duration: (\d+):(\d+):([\d.]+)/.exec(msg);if(m&&!dur)dur=tsec(m[1],m[2],m[3]);
+    m=/time=(\d+):(\d+):([\d.]+)/.exec(msg);if(m&&dur&&conv.cur){const d=tsec(m[1],m[2],m[3]),el=(performance.now()-t0)/1000,p=clamp(d/dur,0,1);
+      conv.cur.pct=p;conv.cur.speed=el>0?d/el:0;conv.cur.eta=p>.005?el*(1-p)/p:null;renderConv()}});
+  return new File([data],f.name.replace(/\.[^.]+$/,'')+(mp4?'.mp4':'.webm'),{type:mp4?'video/mp4':'video/webm'})}
+const fmtEta=s=>s==null?'working out time left…':s<60?'under a minute left':s<3600?`about ${Math.round(s/60)} min left`:`about ${Math.floor(s/3600)} h ${Math.round(s%3600/60)} min left`;
+function renderConv(){const el=$('#conv');if(!conv.total){el.hidden=true;el.innerHTML='';return}el.hidden=false;const c=conv.cur;
+  const n=Math.min(conv.total,conv.done+1),of=conv.total>1?`${n} of ${conv.total}`:'';
+  let title='Preparing to convert…',det='',pct=0;
+  if(conv.cancelled){title='Cancelling…'}
+  else if(c&&c.stage==='download'){title='Getting the converter ready';pct=c.pct;det=`Downloading once: ${(c.got/1048576).toFixed(0)} of ~31 MB`}
+  else if(c&&c.stage==='convert'){title=`Converting ${c.name}`;pct=c.pct;det=`${Math.round(pct*100)}% · ${fmtEta(c.eta)}${c.speed?` · ${c.speed.toFixed(2)}× speed`:''}`}
+  else if(c){title=`Converting ${c.name}`;det='Starting…'}
+  el.innerHTML=`<div class="ch"><b>${esc(title)}</b><span>${of}</span></div><div class="progress"><i style="width:${(pct*100).toFixed(1)}%"></i></div>${det?`<div class="cd">${esc(det)}</div>`:''}<p class="cn">This browser can’t play H.265/HEVC (and some other formats), so Frameline is converting these clips here on your device. Clips appear in the storyboard as each one finishes. You can keep editing; keep this tab open.</p><div class="row"><button class="ghost" id="convCancel">Cancel conversion</button></div>`;
+  $('#convCancel').onclick=cancelConvert}
+window.addEventListener('beforeunload',e=>{if(conv.total){e.preventDefault();e.returnValue=''}});
+
+const natural=(a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
+async function importFiles(files){files=[...files].sort(natural);if(!files.length)return;const problems=[];
   const audio=files.filter(f=>fileKind(f)==='audio'),vis=files.filter(f=>['image','video'].includes(fileKind(f)));
   for(const f of files)if(!fileKind(f))problems.push({name:f.name,msg:'Frameline doesn’t recognise this type of file. Add videos (MP4, MOV, WebM), photos or music.'});
-  if(vis.length){toast(`Adding ${vis.length} item${vis.length>1?'s':''}…`);const add=[];
-    for(const f of vis){const k=fileKind(f);try{const m=k==='image'?await loadImage(f):await loadVideo(f);media.set(m.id,m);
-      add.push(baseClip(m.kind==='video'?{mediaId:m.id,trimIn:0,trimOut:m.duration}:{mediaId:m.id,dur:7}))}
-      catch(e){if(k==='video')problems.push({name:f.name,msg:await explainVideoFail(f,e&&e.message),vlc:true});
-        else problems.push({name:f.name,msg:/\.hei[cf]$/i.test(f.name)?'HEIC photos can’t be read by this browser. Export it as JPEG first.':'This browser can’t read this image format.'})}}
-    if(add.length){pushHistory();clearSample();const sc=selClip();let at=sc?project.clips.indexOf(sc)+1:project.clips.length;project.clips.splice(at,0,...add);
-      sel={type:'clip',id:add[0].id};invalidate(true);seek(itemOf(add[0].id).start);toast(`Added ${add.length} item${add.length>1?'s':''}`)}}
+  if(vis.length){toast(`Adding ${vis.length} item${vis.length>1?'s':''}…`);
+    const sc0=selClip(),batch={after:sc0?sc0.id:null,last:null,first:null,count:0};let cancelled=0;
+    const place=async m=>{while(exporting)await new Promise(r=>setTimeout(r,500));
+      media.set(m.id,m);pushHistory();clearSample();
+      const c=baseClip(m.kind==='video'?{mediaId:m.id,trimIn:0,trimOut:m.duration}:{mediaId:m.id,dur:7});
+      const iL=batch.last?project.clips.findIndex(x=>x.id===batch.last):-1,iA=batch.after?project.clips.findIndex(x=>x.id===batch.after):-1;
+      const at=iL>=0?iL+1:iA>=0?iA+1:project.clips.length;project.clips.splice(at,0,c);batch.last=c.id;batch.count++;
+      if(!batch.first){batch.first=c.id;sel={type:'clip',id:c.id};invalidate(true);seek(itemOf(c.id).start)}else invalidate(true)};
+    for(const f of vis){const k=fileKind(f);let m=null;
+      try{m=k==='image'?await loadImage(f):await loadVideo(f)}
+      catch(e){
+        if(k!=='video'){problems.push({name:f.name,msg:/\.hei[cf]$/i.test(f.name)?'HEIC photos can’t be read by this browser. Export it as JPEG first.':'This browser can’t read this image format.'});continue}
+        const why=e&&e.message;
+        try{const cf=await queueConvert(f);m=await loadVideo(cf);m.name=f.name}
+        catch(e2){const msg=e2&&e2.message;if(msg==='cancelled'){cancelled++;continue}
+          problems.push({name:f.name,msg:(await explainVideoFail(f,why))+` Frameline tried to convert it but couldn’t${msg&&msg!=='decode'&&msg!=='novideo'&&msg!=='timeout'?` (${esc(msg)})`:''}.`,vlc:true});continue}}
+      await place(m)}
+    if(batch.count)toast(`Added ${batch.count} item${batch.count>1?'s':''}${cancelled?` · ${cancelled} conversion${cancelled>1?'s':''} cancelled`:''}`);
+    else if(cancelled)toast('Conversion cancelled')}
   for(const f of audio)await addMusicFile(f,addMusicAt);
   showImportProblems(problems)}
 let addMusicAt='start';
