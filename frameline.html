@@ -213,8 +213,8 @@ textarea.txt{background:var(--panel2);border:1px solid var(--line);border-radius
   </main>
   <footer class="status" id="status"></footer>
 </div>
-<input type="file" id="fileMedia" multiple accept="image/*,video/*" hidden>
-<input type="file" id="fileMusic" accept="audio/*" hidden>
+<input type="file" id="fileMedia" multiple accept="image/*,video/*,.mp4,.m4v,.mov,.mkv,.webm,.ogv,.3gp,.jpg,.jpeg,.png,.gif,.webp" hidden>
+<input type="file" id="fileMusic" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac" hidden>
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="modal" id="modal" hidden><div class="dialog" id="dialog"></div></div>
 <div id="vidhold" aria-hidden="true"></div>
@@ -554,22 +554,81 @@ function makeWave(buf){const n=600,c=document.createElement('canvas');c.width=n;
   g.fillStyle='#000';let mx=0;const pk=[];for(let i=0;i<n;i++){let m=0;for(let j=i*step;j<(i+1)*step&&j<d.length;j+=8)m=Math.max(m,Math.abs(d[j]));pk.push(m);mx=Math.max(mx,m)}
   pk.forEach((m,i)=>{const hh=Math.max(1,m/(mx||1)*38);g.fillRect(i,20-hh/2,1,hh)});return c.toDataURL()}
 function loadImage(f){return new Promise((res,rej)=>{const url=URL.createObjectURL(f),img=new Image();img.onload=()=>res({id:nid('m'),kind:'image',el:img,url,w:img.naturalWidth,h:img.naturalHeight,name:f.name,thumb:makeThumb(img,img.naturalWidth,img.naturalHeight)});img.onerror=()=>rej();img.src=url})}
-function loadVideo(f){return new Promise((res,rej)=>{const url=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
-  let done=false;const fail=()=>{if(!done){done=true;rej()}};v.onerror=fail;setTimeout(fail,20000);
-  v.onloadedmetadata=()=>{let d=v.duration;if(!isFinite(d)||!d)d=10;v.currentTime=Math.min(1,d*.1);
-    v.onseeked=()=>{if(done)return;done=true;res({id:nid('m'),kind:'video',url,w:v.videoWidth,h:v.videoHeight,duration:d,name:f.name,thumb:makeThumb(v,v.videoWidth||16,v.videoHeight||9)})}};
+/* Work out what a file is. Many systems (often Windows PCs where VLC owns .mp4/.mkv)
+   hand the browser an empty or generic MIME type, so fall back to the file extension. */
+const EXT_VIDEO=/\.(mp4|m4v|mov|qt|mkv|webm|ogv|3gp|3g2|ts|mts|m2ts|avi|wmv|asf|flv|mpg|mpeg|vob|divx)$/i;
+const EXT_IMAGE=/\.(jpe?g|png|gif|webp|bmp|avif|svg|ico|heic|heif)$/i;
+const EXT_AUDIO=/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|weba)$/i;
+function fileKind(f){const t=(f.type||'').toLowerCase(),n=f.name||'';
+  if(t.startsWith('video/'))return'video';if(t.startsWith('image/'))return'image';
+  if(t.startsWith('audio/'))return EXT_VIDEO.test(n)?'video':'audio';
+  if(EXT_VIDEO.test(n))return'video';if(EXT_IMAGE.test(n))return'image';if(EXT_AUDIO.test(n))return'audio';return null}
+
+/* Peek inside a video that failed to open to explain why (container + codec). */
+async function sniffVideo(f){const out={container:null,codecs:[]};try{
+  const N=4<<20,parts=[f.slice(0,Math.min(N,f.size))];if(f.size>N)parts.push(f.slice(Math.max(N,f.size-N)));
+  const bufs=await Promise.all(parts.map(p=>p.arrayBuffer())),head=new Uint8Array(bufs[0]);
+  if(head.length>376&&head[0]===0x47&&head[188]===0x47&&head[376]===0x47){out.container='ts';return out}
+  const hs=String.fromCharCode(...head.subarray(0,12));
+  if(hs.slice(4,8)==='ftyp'||hs.slice(4,8)==='moov'||hs.slice(4,8)==='mdat'||hs.slice(4,8)==='free')out.container='mp4';
+  else if(head[0]===0x1a&&head[1]===0x45&&head[2]===0xdf&&head[3]===0xa3)out.container='mkv';
+  else if(hs.startsWith('RIFF')&&hs.slice(8,12)==='AVI ')out.container='avi';
+  else if(head[0]===0x30&&head[1]===0x26&&head[2]===0xb2&&head[3]===0x75)out.container='asf';
+  else if(hs.startsWith('FLV'))out.container='flv';
+  else if(head[0]===0&&head[1]===0&&head[2]===1&&head[3]===0xba)out.container='mpeg';
+  for(const b of bufs){const u=new Uint8Array(b);
+    for(let i=0;i+20<u.length;i++){if(u[i]===0x73&&u[i+1]===0x74&&u[i+2]===0x73&&u[i+3]===0x64){/* 'stsd' */
+      const fc=String.fromCharCode(u[i+16],u[i+17],u[i+18],u[i+19]);if(/^[\x20-\x7e]{4}$/.test(fc)&&!out.codecs.includes(fc))out.codecs.push(fc)}}}
+  if(out.container==='mkv'){const s=new TextDecoder('latin1').decode(bufs[0]);for(const id of['V_MPEGH/ISO/HEVC','V_MPEG4/ISO/AVC','V_VP9','V_VP8','V_AV1','V_MPEG4/ISO/ASP','V_MPEG2'])if(s.includes(id))out.codecs.push(id)}
+ }catch(e){}return out}
+const VLC_FIX='In VLC, open <b>Media → Convert / Save</b>, add the file, click <b>Convert / Save</b>, choose the profile <b>Video – H.264 + MP3 (MP4)</b>, pick a destination file name ending in .mp4 and click <b>Start</b>. Then add the new file to Frameline.';
+async function explainVideoFail(f,why){const s=await sniffVideo(f),c=s.codecs.join(' ');
+  if(s.container==='ts')return'It’s an MPEG-TS stream (what VLC’s Record button and many TV/camera recordings produce), even though it may be named .mp4. Browsers can’t play TS files.';
+  if(/hvc1|hev1|HEVC/.test(c))return'It uses H.265 / HEVC video. Most browsers can only play HEVC with hardware support, and this one can’t decode it.';
+  if(/mp4v|ASP|xvid|divx|DX50/i.test(c))return'It uses MPEG-4 Part 2 (DivX/Xvid-style) video, which browsers don’t play.';
+  if(/MPEG2|mp2v/.test(c)||s.container==='mpeg')return'It uses MPEG-2 video, which browsers don’t play.';
+  if(/av01|AV1/.test(c))return'It uses AV1 video, which this browser can’t decode.';
+  if(s.container==='avi'||s.container==='asf'||s.container==='flv')return`It’s an ${s.container.toUpperCase()} file. Browsers can’t play this container.`;
+  if(why==='novideo')return'The browser found no video picture it can decode in this file (it may be audio-only or use an unsupported video codec).';
+  if(why==='timeout')return'The browser took too long to read the file. It may be damaged, still being written, or use a codec this browser can’t decode.';
+  return'This browser can’t decode the video in it.'}
+function showImportProblems(list){if(!list.length)return;
+  openModal(`<h2>${list.length>1?`${list.length} files couldn’t be added`:'This file couldn’t be added'}</h2>${list.map(p=>`<p><b style="color:var(--fg)">${esc(p.name)}</b><br>${p.msg}</p>`).join('')}${list.some(p=>p.vlc)?`<p>${VLC_FIX}</p>`:''}<div class="row"><button class="primary" id="impOk">OK</button></div>`);
+  $('#impOk').onclick=closeModal}
+
+function loadVideo(f){return new Promise((res,rej)=>{const url=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');
+  let done=false,gotDur=false;
+  const cleanup=()=>{v.onerror=v.onloadedmetadata=v.onseeked=v.ondurationchange=null;v.removeAttribute('src');try{v.load()}catch(e){}v.remove()};
+  const fail=why=>{if(done)return;done=true;clearTimeout(timer);cleanup();URL.revokeObjectURL(url);rej(new Error(why||'decode'))};
+  const timer=setTimeout(()=>fail('timeout'),25000);
+  v.onerror=()=>fail('decode');
+  const grab=d=>{gotDur=true;v.ondurationchange=null;
+    v.onseeked=()=>{if(done)return;if(!v.videoWidth||!v.videoHeight){fail('novideo');return}
+      done=true;clearTimeout(timer);const m={id:nid('m'),kind:'video',url,w:v.videoWidth,h:v.videoHeight,duration:d,name:f.name,thumb:makeThumb(v,v.videoWidth,v.videoHeight)};cleanup();res(m)};
+    v.currentTime=Math.min(1,d*.1)};
+  v.onloadedmetadata=()=>{const d=v.duration;if(isFinite(d)&&d>0){grab(d);return}
+    /* Recordings from VLC and screen/stream recorders are often fragmented MP4s whose header has no
+       length, so the browser reports Infinity. Seeking far past the end makes it find the real length. */
+    v.ondurationchange=()=>{if(!gotDur&&isFinite(v.duration)&&v.duration>0)grab(v.duration)};
+    v.onseeked=()=>{if(gotDur)return;let d2=v.duration;
+      if(!isFinite(d2)||!(d2>0))d2=v.seekable.length?v.seekable.end(v.seekable.length-1):(v.buffered.length?v.buffered.end(v.buffered.length-1):0);
+      if(!isFinite(d2)||!(d2>0))d2=10;grab(d2)};
+    v.currentTime=1e101};
   $('#vidhold').appendChild(v);v.src=url})}
 async function loadAudio(f){ensureAudio();const ab=await f.arrayBuffer();const buf=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
   return{id:nid('m'),kind:'audio',buffer:buf,duration:buf.duration,name:f.name.replace(/\.[^.]+$/,''),wave:makeWave(buf)}}
-async function importFiles(files){files=[...files];if(!files.length)return;
-  const audio=files.filter(f=>f.type.startsWith('audio/')),vis=files.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/'));
+async function importFiles(files){files=[...files];if(!files.length)return;const problems=[];
+  const audio=files.filter(f=>fileKind(f)==='audio'),vis=files.filter(f=>['image','video'].includes(fileKind(f)));
+  for(const f of files)if(!fileKind(f))problems.push({name:f.name,msg:'Frameline doesn’t recognise this type of file. Add videos (MP4, MOV, WebM), photos or music.'});
   if(vis.length){toast(`Adding ${vis.length} item${vis.length>1?'s':''}…`);const add=[];
-    for(const f of vis){try{const m=f.type.startsWith('image/')?await loadImage(f):await loadVideo(f);media.set(m.id,m);
+    for(const f of vis){const k=fileKind(f);try{const m=k==='image'?await loadImage(f):await loadVideo(f);media.set(m.id,m);
       add.push(baseClip(m.kind==='video'?{mediaId:m.id,trimIn:0,trimOut:m.duration}:{mediaId:m.id,dur:7}))}
-      catch(e){toast(`Couldn't open ${f.name}. Your browser can't read this format.`)}}
+      catch(e){if(k==='video')problems.push({name:f.name,msg:await explainVideoFail(f,e&&e.message),vlc:true});
+        else problems.push({name:f.name,msg:/\.hei[cf]$/i.test(f.name)?'HEIC photos can’t be read by this browser. Export it as JPEG first.':'This browser can’t read this image format.'})}}
     if(add.length){pushHistory();clearSample();const sc=selClip();let at=sc?project.clips.indexOf(sc)+1:project.clips.length;project.clips.splice(at,0,...add);
       sel={type:'clip',id:add[0].id};invalidate(true);seek(itemOf(add[0].id).start);toast(`Added ${add.length} item${add.length>1?'s':''}`)}}
-  for(const f of audio)await addMusicFile(f,addMusicAt)}
+  for(const f of audio)await addMusicFile(f,addMusicAt);
+  showImportProblems(problems)}
 let addMusicAt='start';
 async function addMusicFile(f,where){try{const m=await loadAudio(f);media.set(m.id,m);pushHistory();clearSample();
     const lastEnd=Math.max(0,...project.music.map(x=>x.start+musLen(x)));
