@@ -77,6 +77,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="brand">
       <div class="mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
       <div><h1>Paragraph Builder</h1><p>Topic · Supporting · Concluding</p></div>
+      <button class="btn lesBtn" id="lesBtn" data-lesson title="Step-by-step lesson on writing paragraphs"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5c2-1 4-1 6 .5v9.5c-2-1.5-4-1.5-6-.5zM14 3.5c-2-1-4-1-6 .5v9.5c2-1.5 4-1.5 6-.5z"/></svg><span>Lesson</span></button>
     </div>
     <div class="topRight">
       <span id="ctx"></span>
@@ -84,14 +85,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <div class="label" style="margin-bottom:6px">Choose your level</div>
         <div class="levels" id="levels" role="group" aria-label="Scaffold level"></div>
       </div>
-      <div class="showWrap">
-        <div class="label" style="margin-bottom:6px">Show</div>
-        <div class="levels modes" id="modes" role="group" aria-label="Show starters, an example, or both">
-          <button data-m="starters" aria-pressed="true"><b>Starters</b></button>
-          <button data-m="example" aria-pressed="false"><b>Example</b></button>
-          <button data-m="both" aria-pressed="false"><b>Both</b></button>
-        </div>
-      </div>
+      <button class="btn exBtn" id="exBtn" data-pop="whole" title="Show an example to the class">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="8.4" rx="1.4"/><path d="M5.5 14h5M8 11.2V14"/></svg><span>Show example</span></button>
       <div class="sizer" role="group" aria-label="Text size">
         <button class="btn" id="smallerBtn" aria-label="Smaller text">A−</button>
         <span id="sizeOut" aria-live="polite">100%</span>
@@ -212,7 +207,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .example>span{font-size:12px;letter-spacing:.07em;text-transform:uppercase;font-weight:700;color:color-mix(in srgb,var(--sc) 70%,var(--ink))}
   .example p{margin:0;font-size:calc(var(--starter) * .82);line-height:1.4}
   .example b{color:var(--sc)}
+  .exOpen{margin-left:auto;align-self:start;border:1.5px solid color-mix(in srgb,var(--sc) 45%,var(--line));background:color-mix(in srgb,var(--sc) 8%,var(--surface));color:var(--sc);border-radius:999px;padding:6px 13px;font-size:14px;font-weight:700;display:inline-flex;gap:6px;align-items:center;min-height:38px;flex:none}
+  .exOpen svg{width:15px;height:15px}
+  .exOpen:hover{background:color-mix(in srgb,var(--sc) 16%,var(--surface))}
+  .btn.exBtn{border-color:var(--k);color:var(--k)}
+  .btn:disabled{opacity:.45;cursor:default}
   .example .none{color:var(--muted);font-size:15px;font-style:italic}
+  .exList{margin:0;padding-left:1.4em;display:grid;gap:6px;font-size:calc(var(--starter) * .82);line-height:1.4}
+  .exList li::marker{font-weight:800;color:var(--sc)}
+  #exsets button{min-width:44px;text-align:center;justify-items:center}
 
   .aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
   @media (max-width:960px){.aside{position:static}}
@@ -346,6 +349,10 @@ a.btn{text-decoration:none;color:var(--ink)}
   .fit .example>span{font-size:.5rem}
   .fit .example p{font-size:.82rem;line-height:1.3}
   .fit .example .none{font-size:.7rem}
+  .fit .exOpen{font-size:max(12px,.5rem);padding:.15rem .5rem;min-height:0;gap:.25rem;border-width:1.5px}
+  .fit .exOpen svg{width:max(12px,.5rem);height:max(12px,.5rem)}
+  .fit .exList{font-size:.82rem;line-height:1.3;gap:.15rem}
+  .fit #exsets button{min-width:0}
   .fit .aside{position:static;min-height:0}
   .fit .panel{grid-template-columns:repeat(var(--g,3),minmax(0,1fr));gap:.15rem .9rem;padding:.35rem .7rem .45rem;border-radius:.5rem}
   .fit .panel .sub{font-size:.55rem;margin:0;grid-row:1}
@@ -383,13 +390,146 @@ a.btn{text-decoration:none;color:var(--ink)}
         <div class="bRow">
           <button class="btn" id="bCopy">Copy paragraph</button>
           <button class="btn" id="bColour" aria-pressed="true">Colour code</button>
-          <button class="btn" id="bEx" aria-pressed="false">Show example</button>
+          <button class="btn" id="bEx" >Show examples</button>
           <button class="btn danger" id="bClear">Start again</button>
         </div>
         <p class="bMsg" id="bMsg" aria-live="polite"></p>
         <div class="paper" id="bExample" hidden></div>
       </div>
     </div>
+  </div>
+</div>
+
+<style>
+/* lesson: one 4-step routine that works for every paragraph type */
+.lesDlg{z-index:55;padding:max(10px,env(safe-area-inset-left,0px));padding-block:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-bottom,0px) + 10px)}
+.lesBox{background:var(--bg);color:var(--ink);border-radius:20px;width:min(1400px,100%);height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;overflow:hidden;box-shadow:0 20px 60px rgb(0 0 0 / .4)}
+.lesHead{display:flex;justify-content:space-between;align-items:start;gap:12px 16px;padding:16px 22px 10px;flex-wrap:wrap}
+.lesHead h2{font-size:clamp(24px,2.6vw,36px)}
+.lesCtl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lesTypes{display:flex;gap:6px;padding:0 22px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.lesTypes button{border:0;background:transparent;padding:10px 16px 9px;font:700 16px var(--display);border-bottom:3px solid transparent;color:var(--muted);min-height:44px}
+.lesTypes button small{display:block;font:400 12px var(--body);color:var(--muted)}
+.lesTypes button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+@media (max-width:700px){.lesTypes{flex-wrap:nowrap;overflow-x:auto;gap:0}.lesTypes button{flex:none;padding:8px 12px}.lesTypes button small{display:none}.lesHead{padding-bottom:6px}.lesSteps button{font-size:13px;min-height:40px}.lesSteps b{width:24px;height:24px;font-size:15px}}
+.lesSteps{list-style:none;margin:0;padding:12px 22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;counter-reset:none}
+.lesSteps button{width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 10px;display:flex;gap:10px;align-items:center;text-align:left;min-height:48px;font-weight:700;font-size:14.5px;line-height:1.2}
+.lesSteps b{font:800 18px/1 var(--display);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);flex:none}
+.lesSteps button.done b{background:var(--t);color:var(--surface)}
+.lesSteps button[aria-current="step"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.lesSteps button[aria-current="step"] b{background:var(--accent);color:var(--surface)}
+@media (max-width:700px){.lesSteps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lesBody{overflow:auto;padding:6px 22px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-content:start;font-size:clamp(16px,1.3vw,23px)}
+@media (max-width:900px){.lesBody{grid-template-columns:minmax(0,1fr)}}
+.lesExplain{display:grid;gap:.6em;align-content:start}
+.lesNum{font-size:.62em;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+.lesExplain h3{font-size:1.75em;color:var(--sc,var(--ink))}
+.lesQ{margin:0;padding:.5em .8em;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:.95em}
+.lesQ b{color:var(--sc,var(--accent))}
+.lesText{margin:0;font-size:1.05em;line-height:1.5}
+.lesList{margin:0;padding:0;list-style:none;display:grid;gap:.35em}
+.lesList li{padding-left:1.4em;position:relative;line-height:1.4}
+.lesList li::before{content:"✓";position:absolute;left:0;color:var(--t);font-weight:800}
+.lesStart{display:grid;gap:.35em}
+.lesStart .stChip{font-size:.72em;cursor:default;--starter:1em}
+.lesSide{display:grid;gap:14px;align-content:start}
+.lesCard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.8em 1em;display:grid;gap:.5em}
+.lesCard .label{font-size:.6em}
+.burgerRow{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:1em;align-items:center}
+@media (max-width:520px){.burgerRow{grid-template-columns:minmax(0,1fr)}}
+.burger{display:grid;gap:5px}
+.burger div{border-radius:6px;padding:.28em .5em;font:700 .62em/1.15 var(--body);color:var(--surface);background:var(--sc);opacity:.18;transition:opacity .25s}
+.burger .top{border-radius:40px 40px 8px 8px;padding-top:.6em;text-align:center}
+.burger .bot{border-radius:8px 8px 32px 32px;padding-bottom:.55em;text-align:center}
+.burger div.on{opacity:.55}
+.burger div.now{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--sc) 35%,transparent)}
+.lesPara{margin:0;line-height:1.65;text-indent:2em}
+.lesPara .pp{opacity:.35}
+.lesPara .pp.now{opacity:1}
+.lesPara .pp.on{opacity:.8;background:none;text-decoration-thickness:2px}
+.lesPara .pp b{color:var(--sc)}
+.lesPara .ghost{color:var(--muted);font-style:italic}
+.lesMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:.7em;color:var(--muted)}
+.lesMeta .seg button{font-size:13px;padding:5px 10px;min-height:32px}
+.quizQ{margin:0;font:700 1.25em/1.3 var(--display)}
+.quizOpts{display:flex;flex-wrap:wrap;gap:8px}
+.quizOpts button{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font-weight:700;font-size:.8em;min-height:44px}
+.quizOpts button.right{border-color:var(--t);background:color-mix(in srgb,var(--t) 14%,var(--surface))}
+.quizOpts button.wrong{border-color:var(--k);background:color-mix(in srgb,var(--k) 10%,var(--surface))}
+.quizFb{margin:0;font-size:.85em;min-height:1.3em}
+.quizFb b{color:var(--t)}
+.lesGo{display:flex;gap:10px;flex-wrap:wrap}
+.lesFoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 22px 14px;border-top:1px solid var(--line)}
+.lesFoot p{margin:0;font-size:13px;color:var(--muted)}
+.lesFoot div{display:flex;gap:8px}
+.lesFoot .btn.start{font-size:16px;padding:7px 18px}
+.btn.lesBtn{background:var(--t);border-color:var(--t);color:var(--surface)}
+.fit .btn.lesBtn{background:var(--t);color:var(--surface)}
+</style>
+<div class="dlg lesDlg" id="lesDlg" hidden>
+  <div class="lesBox" role="dialog" aria-modal="true" aria-labelledby="lesTitle">
+    <header class="lesHead">
+      <div><div class="label">Paragraph lesson · 4 steps for every type</div><h2 id="lesTitle">How to write a paragraph</h2></div>
+      <div class="lesCtl"><div class="seg" id="lesLv" role="group" aria-label="Level"></div><button class="btn" id="lesClose">Close</button></div>
+    </header>
+    <div class="lesTypes" id="lesTypes" role="tablist" aria-label="Paragraph type"></div>
+    <ol class="lesSteps" id="lesSteps"></ol>
+    <div class="lesBody" id="lesBody"></div>
+    <footer class="lesFoot">
+      <p>← → move between steps · Esc to close</p>
+      <div><button class="btn" id="lesPrev">‹ Back</button><button class="btn start" id="lesNext">Next step ›</button></div>
+    </footer>
+  </div>
+</div>
+
+<style>
+/* example pop-up: big model sentences for students, shown over the board */
+.popDlg{z-index:60;padding:max(10px,env(safe-area-inset-left,0px));padding-block:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-bottom,0px) + 10px)}
+.popBox{background:var(--bg);color:var(--ink);border-radius:20px;width:min(1500px,100%);height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;box-shadow:0 20px 60px rgb(0 0 0 / .4)}
+.popHead{display:flex;justify-content:space-between;align-items:start;gap:16px;padding:16px 22px 8px}
+.popHead h2{font-size:clamp(26px,3vw,40px);color:var(--pc,var(--ink))}
+.popHead .label{margin-bottom:2px}
+.popTabs{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:0 22px 12px;border-bottom:1px solid var(--line)}
+.popSecs{display:flex;flex-wrap:wrap;gap:6px}
+.popSecs button{border:1.5px solid color-mix(in srgb,var(--sc) 40%,var(--line));background:var(--surface);border-radius:999px;padding:5px 12px 5px 6px;font-weight:700;font-size:14px;display:inline-flex;gap:7px;align-items:center;min-height:38px;color:var(--sc)}
+.popSecs button[data-ps="whole"]{padding-left:12px}
+.popSecs .letter{width:24px;height:24px;font-size:15px;border-radius:6px}
+.popSecs button[aria-pressed="true"]{background:color-mix(in srgb,var(--sc) 14%,var(--surface));border-color:var(--sc);box-shadow:inset 0 0 0 1px var(--sc)}
+.popBody{overflow:hidden;padding:clamp(16px,2.4vw,36px) clamp(18px,3.4vw,56px);display:grid;align-content:center;gap:.7em;font-size:var(--pf,40px)}
+.popStems{margin:0;font-size:.5em;color:var(--muted);line-height:1.5;--starter:1em}
+.popStems>span{font-size:.62em;letter-spacing:.07em;text-transform:uppercase;font-weight:700;margin-right:.5em}
+.popStems b{color:var(--sc);font-weight:700}
+.popStems i{font-style:normal;margin:0 .35em}
+.popStems .blank{width:2.2em;border-bottom-width:.1em}
+.popItem{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5em;align-items:start}
+.popItem.solo{grid-template-columns:minmax(0,1fr)}
+.popNum{min-width:1.5em;text-align:center;font:800 .62em/1 var(--display);background:var(--sc,var(--ink));color:var(--surface);border-radius:.3em;padding:.22em .42em;margin-top:.25em}
+.popSent{margin:0;line-height:1.35;border-left:.14em solid var(--sc);padding-left:.55em}
+.popSent b{color:var(--sc)}
+.popWhole{display:grid;gap:.25em}
+.popWhole .popNum{justify-self:start;background:var(--ink)}
+.popPara{margin:0;line-height:1.6;text-indent:2em}
+.popPara .pp b{color:var(--sc)}
+.popFoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 22px 14px;border-top:1px solid var(--line)}
+.popFoot p{margin:0;font-size:13px;color:var(--muted)}
+.popNav{display:flex;gap:8px}
+@media (max-width:700px){.popTabs{justify-content:flex-start}}
+</style>
+<div class="dlg popDlg" id="popDlg" hidden>
+  <div class="popBox" role="dialog" aria-modal="true" aria-labelledby="popTitle">
+    <header class="popHead">
+      <div><div class="label" id="popCtx"></div><h2 id="popTitle">Example</h2></div>
+      <button class="btn" id="popClose">Close</button>
+    </header>
+    <div class="popTabs">
+      <div class="popSecs" id="popSecs" role="group" aria-label="Which part of the paragraph"></div>
+      <div class="seg" id="popSets" role="group" aria-label="Which example"></div>
+    </div>
+    <div class="popBody" id="popBody" aria-live="polite"></div>
+    <footer class="popFoot">
+      <p>← → change example · ↑ ↓ change part · Esc to close</p>
+      <div class="popNav"><button class="btn" id="popPrev">‹ Previous part</button><button class="btn" id="popNext">Next part ›</button></div>
+    </footer>
   </div>
 </div>
 
@@ -404,6 +544,9 @@ a.btn{text-decoration:none;color:var(--ink)}
         <div class="opt"><div class="label">Show in the guide</div>
           <div class="seg" id="shShow" role="group" aria-label="Show starters, an example, or both">
             <button data-v="starters">Starters</button><button data-v="example">Example</button><button data-v="both">Both</button></div></div>
+        <div class="opt" id="shExOpt"><div class="label">Which example</div>
+          <div class="seg" id="shEx" role="group" aria-label="Which example to print">
+            <button data-v="1">Example 1</button><button data-v="2">Example 2</button><button data-v="3">Example 3</button><button data-v="all">All 3</button></div></div>
         <div class="opt"><div class="label">Level</div>
           <div class="seg" id="shLevels" role="group" aria-label="Which levels to print">
             <button data-v="1">Level 1</button><button data-v="2">Level 2</button><button data-v="3">Level 3</button><button data-v="all">All three</button></div></div>
@@ -1084,6 +1227,364 @@ const CATS = [
  {title:"Our own topics", sub:"Add and edit your own", color:"#5A6478", own:true, topics:[]}
 ];
 
+/* ---------- two more model paragraphs per topic and level, so every card has three examples ---------- */
+const ALT = {};
+const X = (q, ...lv) => { ALT[q] = {}; lv.forEach((pair,i)=>{ ALT[q][i+1] = pair.map(a=>P(a[0], a.slice(1,-1), a[a.length-1])); }); };
+
+X("What makes a good friend?",
+ [["A good friend is someone who listens to you.","First, a good friend lets you talk about your day.","Also, a good friend remembers what you said.","That is why a good friend is a good listener."],
+  ["A good friend is someone who plays fair.","First, a good friend takes turns in games.","Also, a good friend does not cheat.","That is why a good friend is fair."]],
+ [["A good friend is someone who is caring and loyal.","One reason is that a caring friend notices when you feel left out.","Another reason is that a loyal friend sticks up for you when others are unkind.","The most important reason is that a good friend stays with you when things go wrong.","In conclusion, a good friend is caring, loyal and always there for you."],
+  ["I believe a good friend is someone who includes everyone for three reasons.","One reason is that nobody likes to feel left out at playtime.","Another reason is that including others helps you make even more friends.","The most important reason is that kindness to everyone shows a good heart.","For these reasons, a good friend makes sure everyone can join in."]],
+ [["There is no doubt that a good friend is someone who makes you a better person.","To begin with, good friends encourage you. For example, a friend might help you practise your spelling before a test.","In addition, good friends are honest about mistakes. This means they tell you kindly when you have been unfair.","Most importantly, good friends celebrate your success, which shows that they want the best for you.","In the end, the best friends help us grow into the people we want to be."],
+  ["Although some people think a good friend should always agree with you, I believe a good friend is someone who respects your differences.","To begin with, friends do not need to like the same things. For example, I love football, but my best friend prefers drawing.","In addition, different friends teach us new ideas. This means we try things we would never have chosen alone.","Most importantly, respect keeps a friendship strong during disagreements, which shows that friends can disagree and still care.","For all of these reasons, a good friend respects who you are, even when you are different."]]);
+
+X("What is your school like?",
+ [["My school is a place where I learn new things.","One fact is that my school has a music room.","Another fact is that we have art every Tuesday.","Now you know about my school."],
+  ["My school is a place where I see my friends.","One fact is that we eat lunch together in the hall.","Another fact is that my school has a big field.","Now you know about my school."]],
+ [["My school is a place where everyone helps each other.","To start with, older students read with younger students every Wednesday.","Another important fact is that we have school helpers who look after the playground.","In addition, every class takes turns caring for the school garden.","In conclusion, my school is a friendly place where everyone works together."],
+  ["Did you know that my school has its own vegetable garden?","To start with, each class plants seeds in spring.","Another important fact is that we cook the vegetables in our school kitchen.","In addition, we sell extra vegetables to parents to raise money for books.","As you can see, our garden teaches us about plants, cooking and teamwork."]],
+ [["Did you know that my school day starts with ten minutes of quiet reading? In fact, the whole school reads together, even the teachers.","To begin with, everyone chooses their own book. For instance, I am reading a mystery story while my friend reads about dinosaurs.","Furthermore, reading at the same time every day builds a habit, which means many students now read at home too.","Surprisingly, our headteacher reads in a different classroom each morning.","In summary, quiet reading gives our school a calm and happy start to every day."],
+  ["My school may seem ordinary from the outside, but inside it is full of surprises.","To begin with, we have a science room with real microscopes. For instance, last week we looked at onion cells up close.","Furthermore, our playground has a nature area with a pond, which means we can study frogs and insects in their habitat.","Surprisingly, our school also has a radio club that broadcasts news every Friday lunchtime.","Overall, my school offers far more than lessons, which shows that learning can happen everywhere."]]);
+
+X("Describe your favourite place.",
+ [["My favourite place is the beach.","I can see blue water and white sand.","I can hear waves splashing.","I love the beach."],
+  ["My favourite place is my bedroom.","I can see my books and my soft bed.","I can hear music from my radio.","I love my bedroom."]],
+ [["My favourite place is my uncle's farm.","I can see green fields, red tractors and fluffy sheep.","I can hear roosters crowing and cows mooing in the barn.","It smells like fresh hay and muddy boots.","I will always remember my summers on the farm."],
+  ["There is nothing quite like the library in my town.","I can see tall shelves filled with colourful books.","I can hear pages turning and people whispering.","It feels calm and quiet, like a secret world.","That is why the library is special to me."]],
+ [["The moment you open the gate to my grandpa's allotment, you step into a green, buzzing world.","The first thing you notice is the rows of tall bean plants climbing up their poles like green ladders.","Beyond that, bees hum lazily from flower to flower, and a robin hops along the path looking for worms.","Best of all, the air smells of warm soil and ripe tomatoes, which makes my mouth water.","Whenever I visit the allotment, I feel peaceful and proud of what we have grown."],
+  ["Imagine a tiny treehouse hidden among thick green leaves.","The first thing you notice is the wobbly rope ladder that sways as you climb.","Beyond that, sunlight flickers through the branches and the leaves whisper in the breeze.","Best of all, from the top you can see every rooftop in the street, while nobody can see you.","My treehouse is more than a few planks of wood; it is my own secret kingdom."]]);
+
+X("How do you make a sandwich?",
+ [["It is easy to make a sandwich if you have bread.","First, spread jam on a slice of bread.","Then, put another slice on top.","Now you can make a jam sandwich."],
+  ["It is easy to make a sandwich if you are careful.","First, put cheese on a slice of bread.","Then, add a second slice and cut it in half.","Now you can make a cheese sandwich."]],
+ [["It is easy to make a sandwich if you get everything ready first.","First, wash your hands and put your bread, butter and fillings on a plate.","Next, butter the bread and add slices of egg and cucumber.","Finally, put the top slice on and cut the sandwich into triangles.","That is how you make a fresh egg and cucumber sandwich."],
+  ["Here is how to make a cream cheese and banana sandwich.","First, spread cream cheese on two slices of bread.","Next, slice a banana and lay the pieces on one slice.","Finally, press the slices together and cut the sandwich in half.","Now you know how to make a sweet and healthy sandwich."]],
+ [["Have you ever wanted to make a sandwich that stays fresh until lunch? Here is how.","To start, choose firm bread so that it does not go soggy.","After that, spread a thin layer of butter on both slices. Be careful to cover the edges, because butter stops wet fillings soaking in.","Finally, put wet fillings like tomato in the middle, and wrap the sandwich tightly.","By following these steps, your sandwich will taste just as good at lunchtime as it did in the morning."],
+  ["Anyone can make a giant club sandwich by following a few simple steps.","To start, toast three slices of bread so that the sandwich is strong enough to hold together.","After that, layer chicken, lettuce and tomato on two of the slices. Be careful to spread the fillings evenly so the sandwich does not lean.","Finally, stack the layers, and push a cocktail stick through each quarter before cutting.","With a little practice, you will be able to build a tall sandwich that looks like it came from a café."]]);
+
+X("What is interesting about penguins?",
+ [["Penguins are black and white birds.","One fact is that penguins live in cold places.","Another fact is that penguins slide on their tummies.","Now you know about penguins."],
+  ["Penguins are birds that live in groups.","One fact is that a group of penguins is called a colony.","Another fact is that baby penguins are called chicks.","Now you know about penguins."]],
+ [["Penguins are amazing swimmers.","To start with, penguins use their flippers like wings to fly through the water.","Another important fact is that emperor penguins can hold their breath for more than twenty minutes.","In addition, their black and white colours help them hide from enemies in the sea.","In conclusion, penguins are built to live in the water."],
+  ["Did you know that not all penguins live in the snow?","To start with, some penguins live on warm beaches in South Africa.","Another important fact is that the Galápagos penguin lives very close to the equator.","In addition, little penguins live along the coasts of Australia and New Zealand.","As you can see, penguins can be found in many different places."]],
+ [["Few people know that penguins can drink seawater.","To begin with, penguins spend most of their lives at sea. For instance, some penguins stay in the ocean for months at a time.","Furthermore, they have a special gland above their eyes, which means they can remove the salt from the water they drink.","Surprisingly, penguins get rid of the salt by sneezing or shaking it out of their beaks.","In summary, penguins have clever bodies that let them live far from fresh water."],
+  ["Penguins may seem clumsy on land, but they are some of the most skilled hunters in the ocean.","To begin with, penguins can swim very fast. For instance, gentoo penguins can reach speeds of around 35 kilometres an hour.","Furthermore, their eyes work well underwater, which means they can spot fish even in deep, dark water.","Surprisingly, penguins have spiky tongues that help them grip slippery fish.","Overall, penguins are expert hunters, which shows that animals can be graceful in their own habitat."]]);
+
+X("Which animal makes the best pet?",
+ [["The best pet is a cat.","First, cats are soft and cuddly.","Also, cats are quiet.","That is why a cat is the best pet."],
+  ["The best pet is a fish.","First, fish are fun to watch.","Also, fish do not need walks.","That is why a fish is the best pet."]],
+ [["The best pet is a dog because dogs are loyal and fun.","One reason is that dogs love to play games like fetch.","Another reason is that walking a dog keeps you healthy.","The most important reason is that a dog is always happy to see you.","In conclusion, a dog is the best pet you can have."],
+  ["I believe a hamster is the best pet for three reasons.","One reason is that hamsters are small, so they do not need much space.","Another reason is that hamsters are cheap to feed.","The most important reason is that a hamster is a great first pet for learning how to care for an animal.","For these reasons, a hamster is the best pet for young children."]],
+ [["There is no doubt that a dog is the most rewarding pet a family can have.","To begin with, dogs are loyal. For example, many dogs wait by the door every day for their owners to come home.","In addition, dogs need daily walks. This means the whole family spends more time outdoors.","Most importantly, dogs can be trained to help people, which shows how clever and caring they are.","Clearly, dogs give back as much love as they receive, which is why they are the best pets."],
+  ["Although some people think big animals make the best pets, I believe a goldfish is the ideal choice for many homes.","To begin with, goldfish are peaceful. For example, watching them swim can help people relax after a busy day.","In addition, goldfish do not need walks or grooming. This means they suit families who are out at work and school.","Most importantly, looking after a tank teaches children responsibility, which shows that even a small pet can teach big lessons.","In the end, a goldfish is a calm, simple and educational pet for any home."]]);
+
+X("Describe a day at the zoo.",
+ [["A day at the zoo is exciting.","I can see big grey elephants.","I can hear monkeys chattering.","I love the zoo."],
+  ["A day at the zoo is full of animals.","I can see penguins swimming in the pool.","I can hear parrots squawking.","I love the zoo."]],
+ [["A day at the zoo is full of surprises.","I can see a tiger pacing quietly behind the glass.","I can hear the crunch of the gravel path and a peacock calling.","It feels exciting when the tiger looks straight at me.","That is why the zoo is special to me."],
+  ["There is nothing quite like the reptile house at the zoo.","I can see a huge python curled around a branch.","I can hear the hum of heat lamps and water dripping.","It feels warm and damp, like a tiny rainforest.","I will always remember the snakes at the zoo."]],
+ [["Imagine standing beside a pool as a huge hippo rises slowly from the water.","The first thing you notice is its enormous pink mouth, opening wide in a giant yawn.","Beyond that, little birds hop along its back, pecking at its thick, wrinkled skin.","Best of all, it sinks back under the water with a gentle swoosh, leaving only its ears and eyes peeping out.","Whenever I think of the zoo, I remember that sleepy, gentle giant."],
+  ["The moment you enter the butterfly house, warm, damp air wraps around you like a blanket.","The first thing you notice is the flutter of hundreds of wings dancing above your head.","Beyond that, bright flowers glow in every colour, and the sweet smell of nectar fills the air.","Best of all, a blue butterfly lands softly on your hand, its wings shimmering like silk.","The butterfly house is more than an exhibit; it is a living rainbow."]]);
+
+X("How do you look after a pet fish?",
+ [["Looking after a pet fish is easy if you are gentle.","First, put the fish tank away from the sun.","Then, feed your fish once a day.","Now you can look after a fish."],
+  ["Looking after a pet fish is easy if you have a clean tank.","First, fill the tank with clean water.","Then, put your fish in gently.","Now you can look after a fish."]],
+ [["Looking after a pet fish is easy if you follow a routine.","First, check that your fish are swimming happily every morning.","Next, give them a small pinch of food.","Finally, check the filter is working before you go to bed.","That is how you keep your fish healthy every day."],
+  ["It is easy to keep a fish tank clean if you do a little each week.","First, unplug the heater and filter with an adult.","Next, scoop out some old water and wipe the glass.","Finally, add fresh water that is the right temperature.","Now you know how to keep a fish tank clean."]],
+ [["Have you ever wanted to bring home a new pet fish? Here is how.","To start, float the fish's bag in the tank for about fifteen minutes so that the water temperatures match.","After that, add a little tank water to the bag. Be careful to do this slowly so the fish can get used to its new water.","Finally, gently net the fish into the tank, and turn off the light so it can rest.","By following these steps, your new fish will settle into its home safely."],
+  ["Anyone can keep a fish tank healthy by following a few simple steps.","To start, test the water every week so that you can spot problems early.","After that, clean the gravel with a siphon. Be careful to leave a little dirt, because it contains helpful bacteria.","Finally, rinse the filter sponge in old tank water, and never in tap water.","With a little practice, you will have a clear, healthy tank that your fish will love."]]);
+
+X("What is the best season?",
+ [["The best season is winter.","First, we can play in the snow.","Also, we drink hot chocolate.","That is why winter is the best season."],
+  ["The best season is spring.","First, flowers start to grow.","Also, baby animals are born.","That is why spring is the best season."]],
+ [["The best season is summer because it is full of fun.","One reason is that we have a long holiday from school.","Another reason is that we can go swimming and have picnics.","The most important reason is that the days are long, so we can play outside until late.","For these reasons, summer is the best season."],
+  ["I believe spring is the best season for three reasons.","One reason is that the weather gets warmer after the cold winter.","Another reason is that trees and flowers burst into colour.","The most important reason is that spring feels like a fresh new start.","In conclusion, spring is the best season of the year."]],
+ [["There is no doubt that autumn is the most beautiful season of the year.","To begin with, the trees change colour. For example, maple leaves turn bright red and orange before they fall.","In addition, the weather is cool and crisp. This means it is perfect for long walks without getting too hot.","Most importantly, autumn brings the harvest, which shows that it is a season of plenty.","Clearly, autumn is colourful, comfortable and generous, which is why it is my favourite season."],
+  ["Although some people think spring is too rainy, I believe it is the best season of all.","To begin with, rain helps everything grow. For example, the bare trees are covered in fresh green leaves within weeks.","In addition, the days get longer. This means we can play outside after school again.","Most importantly, spring is when cherry blossoms bloom, which shows how beautiful the world can be after winter.","In the end, spring brings new life and new energy to everyone."]]);
+
+X("Describe a rainy day.",
+ [["A rainy day is cold and wet.","I can see grey clouds in the sky.","I can hear thunder rumbling.","I love rainy days."],
+  ["A rainy day is fun.","I can see my red boots in a puddle.","I can hear splash, splash, splash.","I love rainy days."]],
+ [["A rainy day is perfect for staying inside.","I can see raindrops racing down the window.","I can hear the rain pattering on the roof.","It smells like hot soup cooking in the kitchen.","That is why a rainy day is special to me."],
+  ["When I think of a rainy day, I picture jumping in giant puddles.","I can see ripples spreading across the muddy water.","I can hear my boots squelching and my friends laughing.","It feels cold and wet, but very exciting.","I will always remember splashing in the rain with my friends."]],
+ [["The moment the storm begins, you hear a deep rumble roll across the sky.","The first thing you notice is the sudden darkness, as heavy clouds swallow the sun.","Beyond that, fat raindrops hammer on the roof, and a flash of lightning turns the garden silver.","Best of all, you are curled up inside with a blanket, safe and warm while the storm roars outside.","Whenever I hear a storm outside, I feel a little scared but very cosy."],
+  ["Imagine walking home through a soft summer shower.","The first thing you notice is the warm rain tickling your face and arms.","Beyond that, the pavement shines like glass and the smell of wet grass rises from the park.","Best of all, the sun peeks through the clouds and a rainbow arches over the rooftops.","A summer shower is more than rain; it is nature's way of refreshing the world."]]);
+
+X("How do rainbows form?",
+ [["A rainbow is very colourful.","One fact is that a rainbow is shaped like an arc.","Another fact is that red is always on the outside.","Now you know about rainbows."],
+  ["A rainbow is made of light.","One fact is that you see rainbows after rain.","Another fact is that the sun must be shining.","Now you know about rainbows."]],
+ [["A rainbow is light that has been split into colours.","To start with, sunlight looks white but is really made of many colours.","Another important fact is that raindrops act like tiny prisms.","In addition, each colour bends a different amount, so the colours spread out.","In conclusion, rainbows show us the hidden colours in sunlight."],
+  ["There are many interesting facts about rainbows.","To start with, you can sometimes see a double rainbow.","Another important fact is that the colours of the second rainbow are in reverse order.","In addition, you can make your own rainbow with a garden hose on a sunny day.","As you can see, rainbows are full of surprises."]],
+ [["Did you know that you can see a rainbow at night? In fact, these rare rainbows are called moonbows.","To begin with, moonbows form in the same way as normal rainbows. For instance, light from the Moon shines through drops of water.","Furthermore, moonlight is much weaker than sunlight, which means moonbows usually look pale or white.","Surprisingly, moonbows are often seen near big waterfalls, where there is plenty of spray.","In summary, rainbows are made not only by the Sun, but by the Moon too."],
+  ["Few people know that no two people ever see exactly the same rainbow.","To begin with, a rainbow depends on where you stand. For instance, the light reaching your eyes comes from different raindrops than the light reaching a friend's eyes.","Furthermore, a rainbow always appears opposite the Sun, which means it seems to move when you move.","Surprisingly, this is why you can never reach the end of a rainbow.","Overall, every rainbow is personal, which shows how light and position work together."]]);
+
+X("How do you build a snowman?",
+ [["Building a snowman is fun when you wear warm gloves.","First, make two big snowballs.","Then, give your snowman a carrot nose.","Now you can build a snowman."],
+  ["Building a snowman is fun when you have lots of snow.","First, roll a big ball for the bottom.","Then, add stones for eyes.","Now you can build a snowman."]],
+ [["Building a snowman is fun when you work as a team.","First, one person rolls the bottom ball while another rolls the middle.","Next, lift the middle ball onto the bottom one together.","Finally, add a head, two stick arms and a smiley face.","That is how you build a snowman with your friends."],
+  ["Here is how to build a snowman that lasts.","First, build it in a shady spot where the sun will not melt it.","Next, pack each snowball tightly with your gloves.","Finally, pile more snow around the bottom to make it strong.","Now you know how to build a snowman that lasts for days."]],
+ [["Anyone can build a giant snowman by following a few simple steps.","To start, roll a small snowball across fresh snow so that it picks up more snow and grows.","After that, keep rolling until the base is as high as your knees. Be careful to roll in different directions so it stays round.","Finally, ask an adult to help lift the top balls, and add a hat and scarf.","With a little practice, you could build a snowman taller than you are."],
+  ["Have you ever wanted to build a snowman with real personality? Here is how.","To start, plan a character, such as a pirate or a chef, so that you know what props to collect.","After that, build the body as normal. Be careful to make the head smooth so you can press in a face.","Finally, add props like an eye patch or a wooden spoon, and give your snowman a name.","By following these steps, your snowman will be the most memorable one on your street."]]);
+
+X("Should children eat breakfast every day?",
+ [["Children should eat breakfast every day because it is healthy.","First, fruit and cereal give you vitamins.","Also, milk makes your bones strong.","That is why breakfast is important."],
+  ["Children should eat breakfast every day because it helps them learn.","First, you can think better.","Also, you feel happier in class.","That is why children should eat breakfast."]],
+ [["In my opinion, every child should eat a healthy breakfast before school.","One reason is that breakfast stops you feeling tired in the morning.","Another reason is that children who eat breakfast are less likely to snack on sweets.","The most important reason is that breakfast gives you energy to play and learn.","For these reasons, children should never skip breakfast."],
+  ["Children should eat breakfast every day because it is the start of a good day.","One reason is that eating with your family is a nice way to begin the morning.","Another reason is that a healthy breakfast helps you concentrate.","The most important reason is that your body needs fuel after a long night without food.","In conclusion, breakfast sets you up for a great day."]],
+ [["Although some people think they are too busy for breakfast, I believe every child should make time for it.","To begin with, breakfast can be quick. For example, a banana and a bowl of yoghurt take only two minutes to prepare.","In addition, skipping breakfast can make children grumpy. This means they may find it harder to get along with others.","Most importantly, healthy habits formed in childhood often last a lifetime, which shows why breakfast matters so much.","For all of these reasons, a busy morning is no excuse to skip breakfast."],
+  ["There is no doubt that schools should help children eat breakfast every day.","To begin with, not every child eats at home. For example, some families leave very early for work.","In addition, breakfast clubs give children a calm start. This means they arrive in class ready to learn.","Most importantly, a healthy breakfast gives every child a fair chance at school, which shows that food and learning go together.","Clearly, breakfast is good for both health and learning, which is why schools should support it."]]);
+
+X("Why do we need sleep?",
+ [["We need sleep because our bodies get tired.","One fact is that we dream when we sleep.","Another fact is that sleep gives us energy.","Now you know why we need sleep."],
+  ["We need sleep because it keeps us healthy.","One fact is that babies sleep for most of the day.","Another fact is that sleep helps us feel happy.","Now you know why we need sleep."]],
+ [["We need sleep because it helps our brains work well.","To start with, sleep helps us remember what we learned at school.","Another important fact is that tired children find it harder to pay attention.","In addition, sleep helps us control our feelings, so we feel calmer.","As you can see, sleep is important for our brains."],
+  ["Did you know that we spend about a third of our lives asleep?","To start with, our sleep has different stages, including light sleep and deep sleep.","Another important fact is that most dreams happen in a stage called REM sleep.","In addition, screens before bed can make it harder to fall asleep.","In conclusion, sleep is a busy and important part of every day."]],
+ [["Sleep may seem like doing nothing, but it is one of the busiest times for our bodies.","To begin with, our muscles repair themselves at night. For instance, after a day of sport, sleep helps tired muscles recover.","Furthermore, the brain clears away waste while we sleep, which means we wake up feeling fresh.","Surprisingly, our eyes move quickly behind our eyelids when we dream.","Overall, a lot happens while we sleep, which shows that rest is never wasted time."],
+  ["Did you know that animals sleep in very different ways? In fact, some animals rest only half of their brain at a time.","To begin with, dolphins must keep breathing. For instance, they rest one side of the brain while the other side stays awake.","Furthermore, koalas sleep for up to twenty hours a day, which means they save energy for digesting tough leaves.","Surprisingly, giraffes may sleep for less than two hours a day.","In summary, every creature needs sleep, even if it rests in its own special way."]]);
+
+X("Describe your favourite meal.",
+ [["My favourite meal is pizza.","I can see melted cheese and red tomatoes.","I can hear the oven ding.","I love pizza."],
+  ["My favourite meal is rice and curry.","I can see yellow curry on white rice.","I can hear the rice cooker click.","I love rice and curry."]],
+ [["My favourite meal is my mum's Sunday roast.","I can see golden potatoes, green beans and thick gravy.","I can hear the chicken sizzling in the oven.","It smells like rosemary and roasting chicken.","That is why Sunday roast is special to me."],
+  ["There is nothing quite like a plate of hot pancakes.","I can see a stack of fluffy pancakes with berries on top.","I can hear the batter hiss as it hits the pan.","It smells like sweet syrup and warm butter.","I will always remember making pancakes with my dad."]],
+ [["Imagine a bubbling pot of hotpot in the middle of the table, with everyone gathered around.","The first thing you notice is the steam rising from the pot, carrying the smell of soy sauce and ginger.","Beyond that, thin slices of meat and vegetables swirl in the broth while chopsticks dip in and out.","Best of all, each warm mouthful tastes rich and savoury, especially on a freezing winter night.","Hotpot is more than a meal; it is a time for my family to talk, laugh and share."],
+  ["The moment you lift the lid off a fresh pizza box, a cloud of warm, cheesy steam rushes out.","The first thing you notice is the bubbling cheese, golden at the edges and stretchy in the middle.","Beyond that, the crust crackles as you tear off a slice and the cheese pulls into long strings.","Best of all, the first bite is hot, salty and tangy, with a sweet tomato sauce that makes you want more.","Whenever I eat pizza with my family, I know it is going to be a fun night."]]);
+
+X("How do you brush your teeth properly?",
+ [["Brushing your teeth properly is simple if you go slowly.","First, wet your toothbrush.","Then, brush the front and back of your teeth.","Now you can brush your teeth."],
+  ["Brushing your teeth properly is simple if you do it twice a day.","First, brush in the morning.","Then, brush again before bed.","Now you can keep your teeth clean."]],
+ [["Brushing your teeth properly is simple if you use a timer.","First, start a two-minute timer or play a short song.","Next, brush the top teeth for one minute and the bottom teeth for one minute.","Finally, spit out the toothpaste and rinse your brush.","That is how you make sure you brush for long enough."],
+  ["It is easy to keep your teeth healthy if you look after them every day.","First, brush your teeth after breakfast and before bed.","Next, eat fewer sugary snacks and drinks.","Finally, visit the dentist for regular check-ups.","Now you know how to keep your teeth healthy."]],
+ [["Have you ever wanted to give your teeth a really deep clean? Here is how.","To start, brush every tooth in small circles so that you reach the gaps between them.","After that, gently brush your tongue. Be careful not to press too hard.","Finally, ask an adult to show you how to use dental floss, and floss once a day.","By following these steps, you will remove the germs that a quick brush leaves behind."],
+  ["Anyone can protect their teeth from decay by following a few simple steps.","To start, use toothpaste with fluoride so that your teeth stay strong.","After that, brush for a full two minutes. Be careful to reach the back teeth, where holes often start.","Finally, choose water instead of fizzy drinks, and save sweets for special treats.","With a little practice, these habits will become part of your daily routine."]]);
+
+X("What is interesting about the Moon?",
+ [["The Moon is in the night sky.","One fact is that the Moon looks different each night.","Another fact is that there is no air on the Moon.","Now you know about the Moon."],
+  ["The Moon is smaller than the Earth.","One fact is that the Moon has lots of craters.","Another fact is that people first walked on the Moon in 1969.","Now you know about the Moon."]],
+ [["The Moon is Earth's closest neighbour in space.","To start with, it is about 384,000 kilometres away from Earth.","Another important fact is that the Moon has no air, so there is no weather.","In addition, it takes about three days to fly there by spacecraft.","In conclusion, the Moon is close but very different from Earth."],
+  ["Did you know that the Moon seems to change shape every night?","To start with, these shapes are called the phases of the Moon.","Another important fact is that we see different amounts of the Moon's sunlit side as it travels around Earth.","In addition, a full cycle of phases takes about a month.","As you can see, the Moon does not really change shape."]],
+ [["Few people know that the Moon is slowly moving away from Earth.","To begin with, the change is tiny. For instance, the Moon drifts about four centimetres further away each year.","Furthermore, this has been happening for billions of years, which means the Moon was once much closer to Earth.","Surprisingly, days on Earth are getting very slightly longer because of this.","In summary, the Moon and Earth are always changing, even if we cannot notice it."],
+  ["Did you know that twelve people have walked on the Moon? In fact, all of them visited between 1969 and 1972.","To begin with, the Apollo missions were dangerous. For instance, astronauts travelled for three days in a tiny spacecraft to get there.","Furthermore, they brought back hundreds of kilograms of Moon rock, which means scientists could study it on Earth.","Surprisingly, some astronauts even drove a buggy across the Moon's dusty surface.","Overall, the Moon landings were a huge achievement, which shows what people can do when they work together."]]);
+
+X("Would you like to travel to space?",
+ [["I would like to travel to space because I love stars.","First, I could see the stars up close.","Also, I could visit the Moon.","That is why I want to go to space."],
+  ["I would like to travel to space because it would be fun.","First, I could float around inside the spaceship.","Also, I could sleep in a bag tied to the wall.","That is why I want to go to space."]],
+ [["I would like to travel to space because I want to be an explorer.","One reason is that I could visit places no person has ever seen.","Another reason is that I could take amazing photos of the planets.","The most important reason is that I could inspire other children to follow their dreams.","For these reasons, I would love to travel to space."],
+  ["In my opinion, I would not like to travel to space.","One reason is that space is very dangerous.","Another reason is that I would miss my family and friends.","The most important reason is that I love being on Earth, with its fresh air and green trees.","In conclusion, I would rather explore our own beautiful planet."]],
+ [["There is no doubt that travelling to space would be the experience of a lifetime.","To begin with, very few people have ever been. For example, only a few hundred people have travelled to space in all of history.","In addition, astronauts do real science. This means I could help discover how plants and bodies change in space.","Most importantly, seeing Earth from above would remind me how precious our planet is, which shows that space travel changes how we see home.","In the end, I would go to space without a second thought."],
+  ["Although some people dream of going to space, I believe I would rather stay on Earth.","To begin with, space is a harsh place. For example, there is no air to breathe and the temperature can change wildly.","In addition, living in a spacecraft is uncomfortable. This means astronauts must exercise for hours every day to keep their bones strong.","Most importantly, Earth still has so much left to explore, which shows that adventure does not need a rocket.","For all of these reasons, I would happily explore oceans and forests instead of outer space."]]);
+
+X("Describe the night sky.",
+ [["The night sky is very quiet.","I can see little twinkling stars.","I can hear the wind in the trees.","I love the night sky."],
+  ["The night sky is dark blue.","I can see a thin silver moon.","I can hear frogs croaking.","I love the night sky."]],
+ [["The night sky is full of wonder.","I can see bright planets and tiny blinking aeroplanes.","I can hear the soft hoot of an owl in the woods.","It feels peaceful and a little mysterious.","That is why the night sky is special to me."],
+  ["There is nothing quite like the night sky on a camping trip.","I can see thousands of stars above our tent.","I can hear the campfire crackling and popping.","It smells like woodsmoke and toasted marshmallows.","I will always remember stargazing on our camping trip."]],
+ [["The moment you switch off the torch, your eyes slowly adjust to the darkness above.","The first thing you notice is one bright star, then another, until the sky is crowded with tiny lights.","Beyond that, the Moon rises over the hills like a glowing silver coin.","Best of all, the whole world is silent except for the gentle chirp of crickets.","Whenever I look at the night sky, I feel very small and very lucky."],
+  ["Imagine sitting on a dark beach, watching the stars reflected in the calm sea.","The first thing you notice is how the stars seem to shimmer on the water like scattered diamonds.","Beyond that, the waves whisper softly against the sand and a cool breeze brushes your cheeks.","Best of all, a shooting star streaks across the sky, and you quickly make a wish.","The night sky is more than a view; it is a place where dreams begin."]]);
+
+X("How do you grow a bean plant?",
+ [["Growing a bean plant is easy if you give it water.","First, put soil in a cup.","Then, push a bean into the soil.","Now you can grow a bean plant."],
+  ["Growing a bean plant is easy if you use a jar.","First, put wet paper towels in a jar.","Then, push a bean between the paper and the glass.","Now you can watch a bean grow."]],
+ [["Growing a bean plant is easy if you use a glass jar.","First, line a jar with damp kitchen paper.","Next, push two beans between the paper and the glass.","Finally, keep the paper damp and watch the roots grow day by day.","Now you know how to see a bean sprout up close."],
+  ["Here is how to grow a bean plant outdoors.","First, choose a sunny patch of soil after the last frost.","Next, plant your beans about five centimetres deep and fifteen centimetres apart.","Finally, push in a tall stick for each plant to climb.","That is how you grow beans in a garden."]],
+ [["Have you ever wanted to find out what helps beans grow best? Here is how.","To start, plant three beans in three identical pots so that the test is fair.","After that, put one pot in sunlight, one in a dark cupboard and one in the fridge. Be careful to give each pot the same amount of water.","Finally, measure each plant every two days, and record your results in a table.","By following these steps, you will discover what plants need to grow."],
+  ["Anyone can grow beans to eat by following a few simple steps.","To start, plant the beans in late spring so that they are not damaged by frost.","After that, water them regularly. Be careful to water the soil, not the leaves, to stop disease.","Finally, pick the pods when they are long and firm, and cook them for dinner.","With a little practice, you will grow enough beans for the whole family."]]);
+
+X("Why are trees important?",
+ [["Trees are important because they give us shade.","One fact is that trees keep us cool on hot days.","Another fact is that trees have big roots.","Now you know why trees are important."],
+  ["Trees are important because they give us food.","One fact is that apples grow on trees.","Another fact is that nuts grow on trees too.","Now you know why trees are important."]],
+ [["Trees are important because they help clean the air.","To start with, leaves take in carbon dioxide from the air.","Another important fact is that trees release oxygen for us to breathe.","In addition, trees can trap dust and pollution on their leaves.","In conclusion, trees are like the lungs of the planet."],
+  ["Did you know that we use trees every single day?","To start with, paper and cardboard are made from wood.","Another important fact is that many houses and tables are made from trees.","In addition, foods like oranges, cocoa and maple syrup come from trees.","As you can see, trees give us much more than shade."]],
+ [["Trees may seem to stand alone, but many trees are connected underground.","To begin with, roots link up through tiny threads of fungus. For instance, these threads can carry water and food between trees.","Furthermore, older trees can share nutrients with young trees nearby, which means a forest works a little like a community.","Surprisingly, scientists sometimes call this underground network the wood wide web.","Overall, trees help each other survive, which shows that forests are more connected than they look."],
+  ["Few people know that some trees are thousands of years old.","To begin with, trees grow a new ring every year. For instance, scientists can count the rings to find a tree's age.","Furthermore, rings are wider in good years and thinner in dry years, which means they record the weather of the past.","Surprisingly, some bristlecone pines in California are more than 4,000 years old.","In summary, trees are living history books that tell the story of our planet."]]);
+
+X("Should we ban plastic bags?",
+ [["I think plastic bags should not be used.","First, they are bad for the sea.","Also, cloth bags are stronger.","That is why we should not use plastic bags."],
+  ["I think plastic bags should be recycled.","First, recycling makes less rubbish.","Also, old bags can be made into new things.","That is why we should recycle plastic bags."]],
+ [["I think plastic bags should be banned in every shop.","One reason is that plastic bags take hundreds of years to break down.","Another reason is that they often blow away and become litter.","The most important reason is that sea animals can get tangled in them.","For these reasons, every shop should stop using plastic bags."],
+  ["I believe we should ban plastic bags for three reasons.","One reason is that most plastic is made from oil, which will one day run out.","Another reason is that plastic bags can block drains and cause floods.","The most important reason is that reusable bags are easy to carry and cheap to buy.","In conclusion, banning plastic bags is better for everyone."]],
+ [["Although some people think plastic bags are too useful to ban, I believe we can live without them.","To begin with, many countries have already banned them. For example, Kenya introduced one of the strictest bans in the world in 2017.","In addition, people adapt quickly. This means reusable bags soon become a normal habit.","Most importantly, less plastic means cleaner rivers and oceans, which shows that small changes help the whole planet.","Clearly, life without plastic bags is possible, which is why every country should ban them."],
+  ["There is no doubt that plastic bags are harming wildlife around the world.","To begin with, animals mistake plastic for food. For example, seabirds sometimes feed small pieces of plastic to their chicks.","In addition, plastic breaks into tiny pieces called microplastics. This means it can end up in the food we eat.","Most importantly, we already have easy alternatives, which shows that a ban would cause little difficulty.","For all of these reasons, banning plastic bags is a simple way to protect animals and people."]]);
+
+X("Describe a day at the beach.",
+ [["A day at the beach is sunny and warm.","I can see children making sandcastles.","I can hear the waves crashing.","I love the beach."],
+  ["A day at the beach is relaxing.","I can see boats on the sea.","I can hear seagulls calling.","I love the beach."]],
+ [["A day at the beach is full of things to explore.","I can see crabs hiding in rock pools and shells along the shore.","I can hear the waves rushing in and out.","It smells like salty seaweed and sun cream.","I will always remember exploring the rock pools."],
+  ["When I think of a day at the beach, I picture a big picnic on the sand.","I can see sandwiches, fruit and a cool box under a striped umbrella.","I can hear my family laughing and the waves splashing.","It feels hot and sandy, but the sea breeze keeps me cool.","That is why a beach picnic is special to me."]],
+ [["Imagine walking along an empty beach early in the morning, before anyone else is awake.","The first thing you notice is the smooth, untouched sand, marked only by the tiny footprints of birds.","Beyond that, the sea is calm and silver, gently lapping at the shore.","Best of all, the sun rises slowly over the water, painting the sky pink and gold.","A sunrise at the beach is more than a pretty view; it is a peaceful start to the day."],
+  ["The moment you dive under a wave, the noise of the beach disappears.","The first thing you notice is the cool water rushing past your ears.","Beyond that, tiny silver fish dart between the rocks and seaweed sways like dancing ribbons.","Best of all, you burst back to the surface into the bright sunshine, gasping and laughing.","Whenever I swim in the sea, I feel free and full of energy."]]);
+
+X("How can we reduce waste at home?",
+ [["We can reduce waste at home if we reuse things.","First, keep old jars for storage.","Then, use both sides of the paper.","Now you can help reduce waste."],
+  ["We can reduce waste at home if we recycle.","First, wash out plastic bottles.","Then, put them in the recycling bin.","Now you can help reduce waste."]],
+ [["We can reduce waste at home if we make a compost bin.","First, choose a spot in the garden for a compost bin.","Next, add fruit peels, vegetable scraps and dry leaves.","Finally, mix the compost every week so it breaks down into soil.","That is how you turn food waste into food for plants."],
+  ["It is easy to reduce food waste if you plan ahead.","First, check what food is already in the fridge before shopping.","Next, write a shopping list and only buy what you need.","Finally, use leftovers to make tasty new meals.","Now you know how to waste less food."]],
+ [["Have you ever wanted to make your home plastic-free? Here is how.","To start, look around the kitchen and bathroom so that you can see where most plastic comes from.","After that, replace one item at a time. Be careful to choose easy swaps, like bars of soap instead of liquid soap in bottles.","Finally, buy food loose or in paper packaging, and bring your own containers when you can.","With a little practice, your family could cut its plastic waste in half."],
+  ["Anyone can run a family waste challenge by following a few simple steps.","To start, weigh your rubbish bag at the end of one week so that you know your starting point.","After that, set a goal to make less waste next week. Be careful to choose a goal everyone can achieve.","Finally, weigh the bag again, and celebrate when the number goes down.","By following these steps, your family will turn reducing waste into a fun game."]]);
+
+X("What is the best sport to play?",
+ [["The best sport to play is tennis.","First, you can play with just one friend.","Also, hitting the ball is fun.","That is why tennis is the best sport."],
+  ["The best sport to play is basketball.","First, bouncing the ball is fun.","Also, you can play indoors when it rains.","That is why basketball is the best sport."]],
+ [["The best sport to play is football because anyone can join in.","One reason is that you only need a ball and some space.","Another reason is that football teaches you to work as a team.","The most important reason is that playing football keeps you fit and healthy.","For these reasons, football is the best sport to play."],
+  ["In my opinion, the best sport to play is badminton.","One reason is that it is easy to learn, even for beginners.","Another reason is that you can play it in a garden or a sports hall.","The most important reason is that it makes you quick on your feet.","In conclusion, badminton is the best sport for everyone."]],
+ [["There is no doubt that football is the most popular sport in the world, and I believe it is also the best to play.","To begin with, it brings people together. For example, millions of fans watch the World Cup from every corner of the globe.","In addition, it needs little equipment. This means children everywhere can play, even with a homemade ball.","Most importantly, football teaches teamwork and fair play, which shows it is about more than winning.","Clearly, football is simple, exciting and fair, which is why it is the best sport to play."],
+  ["Although some people think martial arts are only about fighting, I believe judo is the best sport to play.","To begin with, judo teaches respect. For example, players always bow to each other before and after a match.","In addition, judo builds strength and balance. This means players become fitter and more confident.","Most importantly, judo teaches you to stay calm under pressure, which shows that it trains the mind as well as the body.","In the end, judo helps you grow stronger, calmer and more respectful."]]);
+
+X("What are the Olympic Games?",
+ [["The Olympic Games are held every four years.","One fact is that there are many different sports.","Another fact is that the symbol is five coloured rings.","Now you know about the Olympic Games."],
+  ["The Olympic Games are an event for the best athletes.","One fact is that athletes train for years.","Another fact is that a torch carries the Olympic flame.","Now you know about the Olympic Games."]],
+ [["The Olympic Games are the biggest sports event in the world.","To start with, more than 200 countries and teams send athletes to compete.","Another important fact is that there are over thirty different sports.","In addition, billions of people watch the Games on screens around the world.","As you can see, the Olympics are a truly global event."],
+  ["Did you know that the Olympic flame travels a long way before each Games?","To start with, the flame is lit in Olympia, Greece, using the Sun's rays and a curved mirror.","Another important fact is that thousands of runners carry the torch in a relay.","In addition, the flame stays lit in a cauldron until the Games end.","In conclusion, the torch relay connects the modern Games to their ancient past."]],
+ [["The Olympic Games may seem to be only about winning medals, but they are also about friendship and peace.","To begin with, athletes from all countries live together. For instance, they share meals and stories in the Olympic Village.","Furthermore, the Paralympic Games follow the Olympics, which means athletes with disabilities compete at the very highest level too.","Surprisingly, in ancient Greece, a truce allowed athletes and fans to travel safely to the Games.","Overall, the Olympics are about bringing people together, which shows how sport can build peace."],
+  ["Few people know that Olympic gold medals are not made of solid gold.","To begin with, they are mostly silver. For instance, a modern gold medal is silver covered with a thin layer of gold.","Furthermore, every host city designs its own medals, which means each Games has a unique look.","Surprisingly, the medals at the Tokyo 2020 Games were made from metal recycled from old phones and electronics.","In summary, Olympic medals are full of history, design and even recycling."]]);
+
+X("Describe a sports day.",
+ [["Sports day is lots of fun.","I can see children in the sack race.","I can hear parents clapping.","I love sports day."],
+  ["Sports day is hot and busy.","I can see coloured flags blowing in the wind.","I can hear the teacher's whistle.","I love sports day."]],
+ [["Sports day is the most exciting day of the year.","I can see teams in red, blue, green and yellow shirts.","I can hear everyone shouting the names of their teams.","It feels amazing when my team wins the relay.","That is why sports day is special to me."],
+  ["When I think of sports day, I picture the egg and spoon race.","I can see wobbly eggs balanced on silver spoons.","I can hear groans every time an egg falls on the grass.","It feels tricky to walk fast and keep my hand steady.","I will always remember the egg and spoon race."]],
+ [["Imagine standing on the starting line of the relay, holding the baton tightly in your sweaty hand.","The first thing you notice is the silence just before the whistle, as every runner leans forward.","Beyond that, the crowd erupts into cheers as your teammate sprints towards you, arm stretched out.","Best of all, the baton slaps into your palm and you race away, feeling as fast as the wind.","Whenever I run in a relay, I feel proud to be part of a team."],
+  ["The moment you step onto the field, the smell of freshly cut grass and sun cream fills the air.","The first thing you notice is the long white track, freshly painted and gleaming in the sunshine.","Beyond that, younger children hop past in sacks, giggling as they tumble onto the soft grass.","Best of all, at the end of the day, everyone gathers together to cheer for the winning team.","Sports day is more than a competition; it is a celebration of our whole school."]]);
+
+X("How do you play rock, paper, scissors?",
+ [["It is easy to play rock, paper, scissors if you know the rules.","First, remember that rock beats scissors.","Then, remember that scissors beats paper, and paper beats rock.","Now you can play rock, paper, scissors."],
+  ["It is easy to play rock, paper, scissors if you count together.","First, say the words with your partner.","Then, show your hand shape at the same time.","Now you can play rock, paper, scissors."]],
+ [["It is easy to play rock, paper, scissors if you play best of three.","First, play one round and see who wins.","Next, play two more rounds and keep score.","Finally, the person who wins two rounds is the champion.","That is how you play a best of three match."],
+  ["Here is how to play rock, paper, scissors with a big group.","First, everyone finds a partner and plays one round.","Next, the winners find new partners while the others cheer.","Finally, keep going until only one champion is left.","Now you know how to run a rock, paper, scissors tournament."]],
+ [["Have you ever wanted to choose who goes first in a fair way? Here is how.","To start, agree on the rules before you play so that nobody argues later.","After that, play a round of rock, paper, scissors. Be careful to show your hand at the same moment as your partner.","Finally, if you both show the same shape, play again, and keep going until someone wins.","By following these steps, you can make quick, fair decisions with anyone."],
+  ["Anyone can get better at rock, paper, scissors by following a few simple steps.","To start, notice what your partner chose last time so that you can spot patterns.","After that, change your own choices often. Be careful not to repeat the same shape too many times.","Finally, stay calm and relaxed, and remember that luck still plays a big part.","With a little practice, you might win a few more rounds than before."]]);
+
+X("How do magnets work?",
+ [["Magnets are fun to play with.","One fact is that magnets can pick up paper clips.","Another fact is that fridge magnets hold up pictures.","Now you know about magnets."],
+  ["Magnets are often made of metal.","One fact is that magnets can push each other away.","Another fact is that magnets can pull each other together.","Now you know about magnets."]],
+ [["Magnets are used in many machines.","To start with, electric motors use magnets to make things spin.","Another important fact is that speakers use magnets to make sound.","In addition, some fast trains use magnets to float above the track.","In conclusion, magnets help many machines work."],
+  ["Did you know that a magnet's force can pass through some materials?","To start with, a magnet can attract a paper clip through a sheet of paper.","Another important fact is that magnetic force can also pass through water and plastic.","In addition, thick materials make the force weaker.","As you can see, magnets can work without touching."]],
+ [["Few people know that some animals can sense magnetism.","To begin with, many birds use Earth's magnetic field. For instance, migrating birds can find their way across whole continents.","Furthermore, sea turtles can sense magnetic patterns, which means they can return to the beach where they hatched.","Surprisingly, some scientists think cows tend to line up north to south when they graze.","Overall, magnetism helps animals travel, which shows that nature uses science in amazing ways."],
+  ["Did you know that you can make your own magnet? In fact, all you need is a steel needle and a magnet.","To begin with, you stroke the needle with the magnet. For instance, you rub it in the same direction about fifty times.","Furthermore, this lines up tiny magnetic areas inside the needle, which means the needle becomes magnetic too.","Surprisingly, if you float the needle on a leaf in water, it will turn to point north like a compass.","In summary, magnets can be made at home, which shows how science can be simple and fun."]]);
+
+X("Is science the most important subject?",
+ [["I think science is the best subject.","First, we do experiments.","Also, we learn about animals.","That is why science is the best."],
+  ["I think science is very useful.","First, it helps doctors make people better.","Also, it helps us look after the Earth.","That is why science is useful."]],
+ [["I think science is the most exciting subject at school.","One reason is that we get to do hands-on experiments.","Another reason is that we learn amazing facts about space and animals.","The most important reason is that science lets us discover answers for ourselves.","For these reasons, science is the most exciting subject."],
+  ["In my opinion, science is not more important than other subjects.","One reason is that reading helps us learn in every subject, including science.","Another reason is that maths is needed to measure and record results.","The most important reason is that all subjects work together to help us learn.","In conclusion, every subject is important in its own way."]],
+ [["There is no doubt that science is one of the most important subjects children can learn.","To begin with, science explains the world. For example, it tells us why the seasons change and how plants grow.","In addition, science leads to inventions. This means the phones, medicines and vehicles we use all began with scientific ideas.","Most importantly, science teaches curiosity, which shows that asking questions is the first step to learning.","Clearly, science helps us understand and improve our world, which is why it is so important."],
+  ["Although some people think science is only for future scientists, I believe it matters for everyone.","To begin with, science helps us make good choices. For example, knowing about nutrition helps us choose healthy food.","In addition, science teaches us to check facts. This means we are less likely to believe false stories online.","Most importantly, everyone shares the same planet, which shows that we all need to understand how to protect it.","For all of these reasons, science is a subject for every single person."]]);
+
+X("Describe a science experiment.",
+ [["Our science experiment was colourful.","I can see red, blue and yellow water.","I can hear the water drip.","I love science experiments."],
+  ["Our science experiment was very messy.","I can see slime on my hands.","I can hear it squelch.","I love science experiments."]],
+ [["Our science experiment was all about making slime.","I can see bright green slime stretching between my fingers.","I can hear it squelching and popping when I squeeze it.","It feels cold, sticky and squishy.","I will always remember making slime in class."],
+  ["When I think of our science experiment, I picture the rainbow sweets experiment.","I can see a circle of coloured sweets in a plate of warm water.","I can hear my classmates gasping as the colours spread.","It feels amazing to watch a rainbow appear in the middle of the plate.","That is why the rainbow experiment is special to me."]],
+ [["The moment you drop the mint into the bottle of fizzy drink, a fountain explodes into the air.","The first thing you notice is the loud whoosh as a tower of foam shoots up higher than your head.","Beyond that, sticky droplets rain down on the grass while everyone squeals and jumps back.","Best of all, the teacher explains that tiny bumps on the mint's surface caused the bubbles to form so fast.","Whenever I see a bottle of fizzy drink, I remember our amazing fountain experiment."],
+  ["Imagine holding a glass of water up to the window and watching sunlight split into colours.","The first thing you notice is a small rainbow appearing on the white paper below.","Beyond that, the colours shimmer and shift as you tilt the glass slowly from side to side.","Best of all, you realise you have made a rainbow with nothing but water and light.","This experiment is more than a trick; it is a window into how light works."]]);
+
+X("How do you make a paper aeroplane?",
+ [["It is easy to make a paper aeroplane if you use a big sheet.","First, fold the paper in half.","Then, fold down the wings.","Now you can make a paper aeroplane."],
+  ["It is easy to make a paper aeroplane if you press the folds hard.","First, make a pointy nose.","Then, throw it gently forward.","Now you can make a paper aeroplane."]],
+ [["It is easy to make a paper aeroplane fly further if you test it.","First, throw your plane and measure how far it goes.","Next, change one thing, like the size of the wings.","Finally, throw it again and see if it flies further.","That is how you make your paper aeroplane better."],
+  ["Here is how to make a paper glider.","First, fold a square of paper corner to corner to make a triangle.","Next, fold the long edge over twice to make a heavy front.","Finally, curve the paper into a gentle arc and push it softly into the air.","Now you know how to make a glider that floats slowly."]],
+ [["Anyone can run a paper aeroplane contest by following a few simple steps.","To start, give everyone the same type of paper so that the contest is fair.","After that, mark a starting line with tape. Be careful to choose a space with nothing breakable nearby.","Finally, let each person throw three times, and record their longest flight.","With a little practice, everyone will improve their designs and their throws."],
+  ["Have you ever wanted to make a paper aeroplane that does loops? Here is how.","To start, make a basic dart so that it flies straight.","After that, fold up the back edges of both wings slightly. Be careful to bend them by the same amount.","Finally, throw the plane upwards at a steep angle, and watch it curl into a loop.","By following these steps, you can make your aeroplane perform amazing tricks."]]);
+
+X("Describe your favourite toy.",
+ [["My favourite toy is my red car.","I can see its shiny black wheels.","I can hear it zoom across the floor.","I love my red car."],
+  ["My favourite toy is my ball.","I can see its bright stripes.","I can hear it bounce, bounce, bounce.","I love my ball."]],
+ [["My favourite toy is my box of building bricks.","I can see hundreds of tiny bricks in every colour.","I can hear them click together as I build.","It feels exciting to turn a pile of bricks into a castle.","That is why my building bricks are special to me."],
+  ["There is nothing quite like my old kite.","I can see its long rainbow tail dancing in the sky.","I can hear the string humming in the wind.","It feels like the kite is pulling me up into the air.","I will always remember flying my kite on the hill."]],
+ [["The moment you shake the snow globe, a tiny winter storm swirls inside the glass.","The first thing you notice is the little wooden cabin, half hidden by drifting flakes.","Beyond that, a miniature pine forest glitters as the snow settles softly on its branches.","Best of all, a tiny tune plays when you wind the key underneath, filling the room with music.","Whenever I hold my snow globe, I feel calm and happy."],
+  ["Imagine a well-worn puppet with a patched coat and a crooked smile.","The first thing you notice is its bright button eyes, which seem to follow you around the room.","Beyond that, its soft cloth arms flop and wave whenever you move your hand inside.","Best of all, it can become any character, from a brave knight to a silly clown.","My puppet is more than a toy; it is the star of a hundred stories."]]);
+
+X("How is a pencil made?",
+ [["A pencil is used for writing.","One fact is that you can rub out pencil marks.","Another fact is that you sharpen a pencil to make it pointy.","Now you know about pencils."],
+  ["A pencil is long and thin.","One fact is that many pencils are yellow.","Another fact is that some pencils have a rubber on the end.","Now you know about pencils."]],
+ [["A pencil is one of the most useful tools in the classroom.","To start with, pencils work at any angle, even upside down.","Another important fact is that pencil marks can be rubbed out easily.","In addition, pencils come in different grades, such as HB and 2B.","As you can see, the pencil is a simple but clever tool."],
+  ["There are many interesting facts about pencils.","To start with, graphite for pencils was first found in England in the 1500s.","Another important fact is that people once used bread to rub out pencil marks.","In addition, billions of pencils are made around the world every year.","In conclusion, pencils have a long and surprising history."]],
+ [["Did you know that astronauts have used pencils in space? In fact, pencils work without gravity.","To begin with, many pens need gravity to make the ink flow. For instance, an ordinary pen held upside down will soon stop writing.","Furthermore, pencils leave marks by rubbing graphite onto paper, which means they work in any direction.","Surprisingly, space agencies later switched to special pens, because tiny bits of graphite could float into machinery.","Overall, writing in space is harder than it looks, which shows how small details matter to scientists."],
+  ["A pencil may seem like a simple object, but it is made from materials found all over the world.","To begin with, the wood often comes from cedar trees. For instance, cedar is soft, so it is easy to sharpen.","Furthermore, the graphite is mined from the ground, which means it is a natural mineral.","Surprisingly, the rubber on the end is held on by a small metal ring called a ferrule.","In summary, every pencil holds a little piece of science, geography and history."]]);
+
+X("Should children have mobile phones?",
+ [["I think children should not have phones.","First, phones can take up too much time.","Also, children should play outside.","That is why children should not have phones."],
+  ["I think children should have a phone for emergencies.","First, they can call for help.","Also, they can tell their parents where they are.","That is why children should have a phone."]],
+ [["I believe children should have phones for three reasons.","One reason is that phones help children stay safe when they travel alone.","Another reason is that phones have helpful learning apps.","The most important reason is that phones let children keep in touch with family who live far away.","For these reasons, children should have mobile phones."],
+  ["I think children should only use phones at certain times.","One reason is that phones can distract children from homework.","Another reason is that bright screens at night can make it hard to sleep.","The most important reason is that families need time to talk without screens.","In conclusion, children should follow clear rules for using phones."]],
+ [["Although some people think phones are harmful, I believe children over ten should be allowed one.","To begin with, phones teach responsibility. For example, children must remember to charge their phone and keep it safe.","In addition, phones can help with learning. This means children can look up facts and practise skills with educational apps.","Most importantly, older children often travel on their own, which shows that a phone can be an important safety tool.","Clearly, phones bring many benefits when used wisely, which is why older children should have one."],
+  ["There is no doubt that phones should not be used in classrooms.","To begin with, phones are distracting. For example, a single notification can break a whole class's concentration.","In addition, some children use phones to send unkind messages. This means keeping phones away can help reduce bullying.","Most importantly, school is a place to talk and play together, which shows that face-to-face time is precious.","For all of these reasons, phones should stay switched off and put away during the school day."]]);
+
+X("How do you wrap a present?",
+ [["Wrapping a present is easy if you take your time.","First, cut the paper to the right size.","Then, add a big bow on top.","Now you can wrap a present."],
+  ["Wrapping a present is easy if you use a box.","First, put the gift in a box.","Then, wrap the box with paper and tape.","Now you can wrap a present."]],
+ [["Wrapping a present is easy if you measure the paper first.","First, roll the box over the paper to check it covers all four sides.","Next, cut the paper, leaving a little extra at each end.","Finally, wrap the box and tape the edges neatly.","Now you know how to use just the right amount of paper."],
+  ["Here is how to wrap a present with newspaper.","First, choose a colourful page, such as the comics.","Next, wrap the present just as you would with normal paper.","Finally, tie it with string or wool to make it look special.","That is how you wrap a present in a way that is good for the planet."]],
+ [["Have you ever wanted to wrap a present that is not a box shape? Here is how.","To start, place the gift in the middle of a large square of fabric so that you have enough to gather it up.","After that, pull the corners up around the gift. Be careful to keep the fabric smooth around the bottom.","Finally, tie the corners together in a knot, and tuck a gift tag under the bow.","With a little practice, you can wrap gifts of any shape beautifully."],
+  ["Anyone can make their own wrapping paper by following a few simple steps.","To start, cover a table with newspaper so that paint does not spill.","After that, roll out plain brown paper and decorate it with stamps or drawings. Be careful to let the paint dry completely before folding.","Finally, wrap your present, and add a matching handmade tag.","By following these steps, your gift will be personal and unique."]]);
+
+X("How do robots help people?",
+ [["Robots are clever machines.","One fact is that robots follow instructions.","Another fact is that some robots can talk.","Now you know about robots."],
+  ["Robots are useful helpers.","One fact is that some robots cut the grass.","Another fact is that robots help in hospitals.","Now you know about robots."]],
+ [["Robots are machines that sense, think and act.","To start with, robots use sensors like cameras to see the world around them.","Another important fact is that a computer inside the robot decides what to do.","In addition, motors move the robot's arms, wheels or legs.","In conclusion, robots work a little bit like people do."],
+  ["Did you know that some robots work underwater?","To start with, underwater robots explore the deepest parts of the ocean.","Another important fact is that they can find shipwrecks and new sea creatures.","In addition, they help fix pipes and cables on the sea floor.","As you can see, robots help us explore places that are hard to reach."]],
+ [["Few people know that the word robot first appeared in a play more than one hundred years ago.","To begin with, the word comes from Czech. For instance, it was made famous by the writer Karel Čapek in 1920.","Furthermore, it comes from a word meaning hard work, which means robots were imagined as workers from the start.","Surprisingly, there are now millions of robots working in factories around the world.","Overall, robots have gone from a story idea to real life, which shows how imagination can shape the future."],
+  ["Robots may seem like science fiction, but many homes already have one.","To begin with, robot vacuum cleaners are common. For instance, they map a room and clean it while people are out.","Furthermore, smart speakers can control lights and heating, which means homes are becoming more automatic.","Surprisingly, some robots can even help elderly people by reminding them to take their medicine.","In summary, robots are already part of everyday life."]]);
+
+X("What is the greatest invention of all time?",
+ [["The greatest invention of all time is the computer.","First, computers help us learn.","Also, we can play games on them.","That is why the computer is the greatest invention."],
+  ["The greatest invention of all time is the aeroplane.","First, planes fly very fast.","Also, they take people all over the world.","That is why the aeroplane is the greatest invention."]],
+ [["I believe the internet is the greatest invention for three reasons.","One reason is that it lets us talk to people anywhere in the world.","Another reason is that it gives us information in seconds.","The most important reason is that it helps people learn, work and share ideas.","For these reasons, the internet is the greatest invention of all time."],
+  ["The greatest invention of all time is the bicycle because it is simple and useful.","One reason is that bikes do not need fuel, so they do not pollute the air.","Another reason is that riding a bike keeps you fit.","The most important reason is that bikes help people in many countries get to school and work.","In conclusion, the bicycle is the greatest invention of all time."]],
+ [["There is no doubt that the vaccine is one of the greatest inventions in history.","To begin with, vaccines save lives. For example, they helped wipe out smallpox, a disease that once killed millions.","In addition, vaccines protect whole communities. This means even people who cannot have them are safer.","Most importantly, vaccines prevent illness before it starts, which shows how science can protect us.","Clearly, vaccines have saved more lives than almost any other invention, which is why they are the greatest."],
+  ["Although some people think modern gadgets are the greatest inventions, I believe the wheel is the most important of all.","To begin with, the wheel is used everywhere. For example, cars, trains, bikes and wheelchairs all depend on it.","In addition, wheels are found inside many machines. This means clocks, motors and windmills all rely on wheels to work.","Most importantly, almost every modern invention depends on the wheel in some way, which shows how important it is.","In the end, the simple wheel has changed the world more than any gadget."]]);
+
+X("Describe a train journey.",
+ [["A train journey is exciting.","I can see trees going past fast.","I can hear the train whistle.","I love train journeys."],
+  ["A train journey is relaxing.","I can see a big blue river.","I can hear people talking quietly.","I love train journeys."]],
+ [["A train journey is the best way to see the countryside.","I can see rolling hills, sleepy villages and sheep grazing in fields.","I can hear the gentle clickety-clack of the wheels.","It feels peaceful as I lean my head against the cool window.","That is why train journeys are special to me."],
+  ["When I think of a train journey, I picture the bullet train speeding towards Mount Fuji.","I can see the snowy mountain getting bigger and bigger.","I can hear a soft chime before each announcement.","It feels smooth and fast, as if we are flying.","I will always remember my first ride on the bullet train."]],
+ [["Imagine boarding an old steam train, with clouds of white smoke puffing from its chimney.","The first thing you notice is the polished wooden seats and the brass handles gleaming in the sunlight.","Beyond that, the engine huffs and chugs as the train slowly pulls away from the platform.","Best of all, the whistle gives a loud, happy toot as the train crosses a tall stone bridge.","A steam train ride is more than a journey; it is a trip back in time."],
+  ["The moment you board the night train, you feel the thrill of a long journey ahead.","The first thing you notice is the cosy little cabin, with its folded bunk beds and tiny window.","Beyond that, the carriage rocks gently from side to side, and the rails hum a soft lullaby.","Best of all, you wake up in a completely new place, with mountains glowing in the morning light.","Whenever I travel by night train, I feel like an explorer."]]);
+
+X("How do you ride a bike safely?",
+ [["Riding a bike safely is easy if you look around.","First, look both ways before you cross.","Then, ride slowly near people.","Now you can ride safely."],
+  ["Riding a bike safely is easy if you wear bright clothes.","First, put on a bright jacket.","Then, turn on your bike lights.","Now you can be seen when you ride."]],
+ [["Riding a bike safely is easy if you check your bike first.","First, squeeze both brakes to check they stop the wheels.","Next, press the tyres to make sure they are full of air.","Finally, check that the chain is oiled and not loose.","That is how you make sure your bike is safe to ride."],
+  ["Here is how to ride a bike safely at night.","First, turn on a white light at the front and a red light at the back.","Next, wear bright or reflective clothes so drivers can see you.","Finally, ride slowly and stay on paths you know well.","Now you know how to ride safely after dark."]],
+ [["Have you ever wanted to ride your bike to school? Here is how to do it safely.","To start, plan your route with an adult so that you use quiet roads and cycle paths.","After that, practise the route at the weekend. Be careful to stop at every crossing and look both ways.","Finally, lock your bike at school, and keep your helmet with you.","With a little practice, riding to school will become a fun and healthy habit."],
+  ["Anyone can learn to ride a bike by following a few simple steps.","To start, lower the seat so that both feet can touch the ground.","After that, push along with your feet to practise balancing. Be careful to look ahead, not down at your feet.","Finally, put your feet on the pedals, and push off while an adult walks beside you.","By following these steps, you will be riding on your own in no time."]]);
+
+X("Is it better to live in the city or the countryside?",
+ [["I think it is better to live in the city.","First, there are lots of shops.","Also, there are big parks.","That is why the city is better."],
+  ["I think it is better to live in the countryside.","First, it is quiet.","Also, you can see lots of animals.","That is why the countryside is better."]],
+ [["I believe it is better to live in the countryside for three reasons.","One reason is that there is more space for gardens and playing outside.","Another reason is that there is less traffic and noise.","The most important reason is that you can see wild animals and beautiful views every day.","In conclusion, the countryside is a wonderful place to live."],
+  ["I think it is better to live in the city because there is always something to do.","One reason is that there are museums, cinemas and theatres nearby.","Another reason is that you can find food from all around the world.","The most important reason is that schools, hospitals and shops are close to home.","For these reasons, the city is the best place to live."]],
+ [["There is no doubt that city life offers more opportunities than life in the countryside.","To begin with, cities have more jobs. For example, businesses, hospitals and universities are often found in cities.","In addition, public transport is better. This means people can travel without needing a car.","Most importantly, cities bring together people from many cultures, which shows how much we can learn from living side by side.","Clearly, cities are full of chances to learn and grow, which is why I would choose city life."],
+  ["Although some people think the countryside is boring, I believe it is the most exciting place to live.","To begin with, every season brings something new. For example, spring brings lambs, while autumn brings blackberries to pick.","In addition, there are endless places to explore. This means children can build dens, climb trees and paddle in streams.","Most importantly, living close to nature makes people want to protect it, which shows that the countryside teaches us to care.","In the end, the countryside is an adventure waiting outside your door."]]);
+
+X("What is interesting about Japan?",
+ [["Japan is a country in Asia.","One fact is that people in Japan speak Japanese.","Another fact is that Japan has very fast trains.","Now you know about Japan."],
+  ["Japan is famous for cherry blossoms.","One fact is that the trees bloom in spring.","Another fact is that the flowers are pink and white.","Now you know about Japan."]],
+ [["Japan is a country with many festivals.","To start with, Children's Day is celebrated on the fifth of May with carp-shaped flags.","Another important fact is that summer festivals have fireworks and dancing.","In addition, many people visit shrines and temples on New Year's Day.","As you can see, festivals are an important part of life in Japan."],
+  ["There are many interesting facts about Japan.","To start with, Mount Fuji is a volcano that is 3,776 metres tall.","Another important fact is that Japanese children often clean their own classrooms.","In addition, Japan has more than 14,000 islands.","In conclusion, Japan is a fascinating country."]],
+ [["Did you know that Japan is one of the safest countries in the world? In fact, lost wallets are often handed in to the police.","To begin with, there are small police boxes in many neighbourhoods. For instance, these are called koban, and officers help with directions as well as crimes.","Furthermore, young children often walk to school or ride trains on their own, which means communities look out for each other.","Surprisingly, Tokyo's lost property centre receives hundreds of thousands of lost umbrellas every year.","Overall, Japan has a strong sense of community, which shows how people can work together to keep each other safe."],
+  ["Few people know that Japan has thousands of hot spring areas.","To begin with, many hot springs are heated by volcanoes. For instance, water deep underground is warmed by hot rock.","Furthermore, people have bathed in these springs for centuries, which means visiting an onsen is a long tradition.","Surprisingly, in one valley, wild snow monkeys bathe in a hot spring to keep warm in winter.","In summary, Japan's volcanoes bring danger but also warmth and relaxation."]]);
+
+X("Describe a busy market.",
+ [["The market is full of food.","I can see red apples and yellow bananas.","I can hear people chatting.","I love the market."],
+  ["The market is noisy.","I can see lots of people.","I can hear music playing.","I love the market."]],
+ [["The market is busiest on Saturday mornings.","I can see stalls selling cheese, bread and flowers.","I can hear a man playing the guitar by the fountain.","It smells like fresh coffee and warm cinnamon buns.","That is why Saturday morning at the market is special to me."],
+  ["When I think of the night market, I picture rows of glowing lanterns.","I can see sizzling skewers, steaming dumplings and bright paper lanterns.","I can hear sellers calling out and pans clattering.","It smells like grilled meat, sweet sauce and fried noodles.","I will always remember eating dumplings at the night market."]],
+ [["Imagine wandering through a winter market as snowflakes drift down from the dark sky.","The first thing you notice is the twinkling lights strung between wooden huts.","Beyond that, the air is filled with the sound of carols and the smell of roasted chestnuts.","Best of all, you warm your hands around a mug of hot chocolate while the snow falls around you.","The winter market is more than a place to shop; it is a magical celebration of the season."],
+  ["The moment you enter the fish market, the cold air and salty smell wake you up instantly.","The first thing you notice is the gleaming rows of fish laid out on beds of crushed ice.","Beyond that, sellers in rubber boots shout prices while customers point and bargain.","Best of all, a fisherman proudly holds up a giant tuna as the crowd gasps.","Whenever I visit the fish market, I am amazed by the treasures of the sea."]]);
+
+X("How do you pack for a trip?",
+ [["Packing for a trip is easy if you start early.","First, get your suitcase out.","Then, put in your clothes and shoes.","Now you can pack for a trip."],
+  ["Packing for a trip is easy if you ask for help.","First, ask an adult what you need.","Then, pack your favourite book.","Now you can pack for a trip."]],
+ [["Packing for a trip is easy if you pack for the weather.","First, check whether it will be hot, cold or rainy.","Next, choose clothes you can wear in layers.","Finally, pack a raincoat just in case.","That is how you pack for any kind of weather."],
+  ["Here is how to pack a bag for a day trip.","First, put in a water bottle and a healthy snack.","Next, add a hat, sun cream and a light jacket.","Finally, pack a small first aid kit and your ticket.","Now you know how to pack for a fun day out."]],
+ [["Have you ever wanted to fit everything into one small backpack? Here is how.","To start, lay out everything you want to take so that you can see what is really needed.","After that, remove anything you will not definitely use. Be careful not to pack more than one of each item unless it is essential.","Finally, roll your clothes tightly, and fill your shoes with socks to save space.","With a little practice, you will be able to travel light on every trip."],
+  ["Anyone can pack for a camping trip by following a few simple steps.","To start, make a checklist with the tent, sleeping bag and torch at the top so that nothing important is forgotten.","After that, pack heavy items close to your back. Be careful to keep the backpack balanced so it is comfortable to carry.","Finally, put waterproof clothes near the top, and keep snacks in an outside pocket.","By following these steps, you will be ready for a great adventure outdoors."]]);
+
+CATS.forEach(c=>c.topics.forEach(q=>{ [1,2,3].forEach(lv=>{ const b = q.ex && q.ex[lv]; if(b && !Array.isArray(b)) q.ex[lv] = [b, ...((ALT[q.q]||{})[lv]||[])]; }); }));
+
 const LEVELS = {1:{name:"Level 1",tag:"Supported"},2:{name:"Level 2",tag:"Guided"},3:{name:"Level 3",tag:"Independent"}};
 const PARTCOL = {T:"var(--t)",S1:"var(--s1)",S2:"var(--s2)",S3:"var(--s3)",S:"var(--s1)",C:"var(--k)"};
 const HEX = {T:"#0F7A6C",S1:"#2F55D4",S2:"#A86A10",S3:"#7445BE",S:"#2F55D4",C:"#B23A62",ink:"#1B2232",muted:"#566079",line:"#AEB7C8",faint:"#D9DFEA"};
@@ -1095,6 +1596,8 @@ const store = {
 };
 let level = 1, catIdx = 0, qIdx = 0;
 let show = store.get("para:show","starters"); if(!["starters","example","both"].includes(show)) show = "starters";
+let exSet = store.get("para:exset","1"); if(!["1","2","3","all"].includes(exSet)) exSet = "1";
+const exIdx = s => s==="all" ? [0,1,2] : [+s-1];
 let own = store.get("para:own",[]); if(!Array.isArray(own)) own = [];
 own = own.filter(o=>o && typeof o==="object").map(o=>({q:String(o.q||""), type:TYPES[o.type]?o.type:"opinion", heading:String(o.heading||""), frame:String(o.frame||""), words:Array.isArray(o.words)?o.words.map(String):[]}));
 let drafts = store.get("para:drafts",{}); if(!drafts || typeof drafts!=="object" || Array.isArray(drafts)) drafts = {};
@@ -1119,8 +1622,8 @@ function cardsFor(q, lv){
   const end = {id:"c", key:"C", badge:"C", label:"Wrap it up", name:"Concluding sentence", tip:T.end.tip[lv], starters:[...T.end.st[lv]], bun:"bot"};
   return [topic, ...details, end];
 }
-function exampleFor(q, card, lv){
-  const e = q.ex && q.ex[lv]; if(!e) return null;
+function exampleFor(q, card, lv, i){
+  const list = q.ex && q.ex[lv], e = list && list[i||0]; if(!e) return null;
   if(card.id==="t") return e.t;
   if(card.id==="c") return e.c;
   return e.s[+card.id.slice(1)] || null;
@@ -1165,7 +1668,7 @@ function renderLevels(){
   $("levels").innerHTML = Object.entries(LEVELS).map(([n,l])=>
     `<button data-l="${n}" aria-pressed="${+n===level}"><b>${l.name}</b><small>${l.tag}</small></button>`).join("");
 }
-function renderModes(){ document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.m===show)); }
+function renderModes(){ const b = $("exBtn"); if(b) b.disabled = !hasExamples(question()); }
 function renderThemes(){
   $("themes").innerHTML = CATS.map((t,i)=>
     `<button data-t="${i}" aria-pressed="${i===catIdx}" style="--tc:${t.color}"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small></button>`).join("");
@@ -1202,16 +1705,11 @@ function renderSteps(){
       echo = `<div class="echo"><span>Prompt</span><p class="eq">${esc(q.q)}</p><span>Start your paragraph with</span><p class="er">${withBlanks(starters[0])}</p></div>`;
       starters = [];
     }
-    let example = "";
-    if(show!=="starters"){
-      const ex = exampleFor(q, c, level);
-      example = `<div class="example"><span>Example</span>${ex ? `<p>${markStarters(ex, c.starters)}</p>` : `<p class="none">${cat().own ? "No example for your own topics yet. Model one on the board." : "No example for this topic."}</p>`}</div>`;
-    }
+    const exBtn = hasExamples(q) ? `<button class="exOpen" data-pop="${c.id}" aria-label="Show examples for ${esc(c.name)}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg><span>Examples</span></button>` : "";
     return `<article class="step${c.bun?" bun "+c.bun:""}" style="--sc:${PARTCOL[c.key]}">
-      <header><span class="letter" aria-hidden="true">${c.badge}</span><div><div class="sentenceNo">${c.label}</div><h3>${esc(c.name)}</h3></div></header>
+      <header><span class="letter" aria-hidden="true">${c.badge}</span><div><div class="sentenceNo">${c.label}</div><h3>${esc(c.name)}</h3></div>${exBtn}</header>
       ${echo || `<p class="tip">${c.tip}</p>`}
-      ${starters.length && show!=="example" ? `<ul class="starters" aria-label="${esc(c.name)} sentence starters">${starters.map(s=>`<li>${withBlanks(s)}</li>`).join("")}</ul>` : ""}
-      ${example}
+      ${starters.length ? `<ul class="starters" aria-label="${esc(c.name)} sentence starters">${starters.map(s=>`<li>${withBlanks(s)}</li>`).join("")}</ul>` : ""}
     </article>`;
   }).join("");
 }
@@ -1221,6 +1719,7 @@ function renderBank(){
   panel.innerHTML = `<h3>Word bank</h3>` + g.map(x=>
     `<div class="sub" style="--bc:${x.css}">${x.label}</div><div class="chips">${x.words.map(w=>`<span class="chip" style="--bc:${x.css}">${esc(w)}</span>`).join("")}</div>`).join("");
 }
+function setExSet(v){ exSet = v; store.set("para:exset", exSet); renderModes(); renderSteps(); queueFit(); }
 function renderAll(){renderLevels();renderModes();renderThemes();renderQs();renderBanner();renderSteps();renderBank();queueFit();}
 
 /* ---------- own topics ---------- */
@@ -1249,6 +1748,8 @@ document.addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
   if(b.dataset.l){level=+b.dataset.l;renderAll();return}
   if(b.dataset.m){show=b.dataset.m;store.set("para:show",show);renderAll();return}
+  if(b.dataset.pop){openPop(b.dataset.pop);return}
+  if(b.dataset.lesson!==undefined){openLesson();return}
   if(b.dataset.t){catIdx=+b.dataset.t;qIdx=0;renderAll();return}
   if(b.dataset.q){qIdx=+b.dataset.q;renderAll();return}
   if(b.dataset.add){own.push({q:"",type:"opinion",heading:"",frame:"",words:[]});saveOwn();qIdx=own.length-1;renderAll();$("ownQ").focus();return}
@@ -1377,7 +1878,8 @@ function updateBuilder(){
   $("bEx").hidden = !ex;
   $("bExample").hidden = !(exOpen && ex);
   if(exOpen && ex){
-    $("bExample").innerHTML = `<div class="label">Example paragraph</div><p class="exPara">${cards.map(c=>`<span class="pp" style="--sc:${PARTCOL[c.key]}">${markStarters(exampleFor(q,c,level)||"", c.starters)}</span>`).join(" ")}</p>`;
+    $("bExample").innerHTML = `<div class="label">Example paragraphs</div><div class="seg" id="bExSets" role="group" aria-label="Which example to show">${["1","2","3","all"].map(v=>`<button data-bx="${v}" aria-pressed="${v===exSet}">${v==="all"?"All 3":"Example "+v}</button>`).join("")}</div>`
+      + exIdx(exSet).map(i=>`${exSet==="all"?`<div class="sentenceNo">Example ${i+1}</div>`:""}<p class="exPara">${cards.map(c=>`<span class="pp" style="--sc:${PARTCOL[c.key]}">${markStarters(exampleFor(q,c,level,i)||"", c.starters)}</span>`).join(" ")}</p>`).join("");
   }
 }
 $("bParts").addEventListener("input", e=>{ if(e.target.matches("textarea")){ clearArmed = false; $("bClear").textContent = "Start again"; updateBuilder(); } });
@@ -1393,7 +1895,7 @@ $("bParts").addEventListener("click", e=>{
 });
 $("bClose").addEventListener("click", closeBuilder);
 $("bColour").addEventListener("click", ()=>{ colour = !colour; $("bColour").setAttribute("aria-pressed", colour); updateBuilder(); });
-$("bEx").addEventListener("click", ()=>{ exOpen = !exOpen; $("bEx").setAttribute("aria-pressed", exOpen); updateBuilder(); });
+$("bEx").addEventListener("click", ()=>openPop("whole"));
 $("bClear").addEventListener("click", ()=>{
   if(!clearArmed){ clearArmed = true; $("bClear").textContent = "Tap again to clear"; return; }
   delete drafts[draftKey()]; store.set("para:drafts", drafts); clearArmed = false; renderBuilder(); $("bMsg").textContent = "Cleared. Start with the topic sentence.";
@@ -1410,7 +1912,7 @@ $("bCopy").addEventListener("click", ()=>{
 $("bDlg").addEventListener("click", e=>{ if(e.target===$("bDlg")) closeBuilder(); });
 
 /* ====================== Printable writing sheet (A4: guide on top, planner or lines below) ====================== */
-const SHEET = { show:null, levels:null, lines:null, space:"planner", bank:true, name:true };
+const SHEET = { show:null, levels:null, lines:null, ex:null, space:"planner", bank:true, name:true };
 const PT = 25.4/72;
 const PAGE = {w:210, h:297, m:11};
 let _pdfMeasure = null, _canvasCtx = null;
@@ -1466,7 +1968,7 @@ function textBlock(prims, runs, x, yTop, w, size, opt={}){
 const blanksToLines = s => s.replace(/___/g, "______");
 const tint = (hex, a) => "#" + [1,3,5].map(i=>Math.round(255 - (255 - parseInt(hex.slice(i,i+2),16))*a).toString(16).padStart(2,"0")).join("");
 function sheetSettings(){
-  return { show: SHEET.show || show, levels: SHEET.levels || String(level), lines: SHEET.lines || (level===1 ? "wide" : level===2 ? "medium" : "narrow"),
+  return { show: SHEET.show || "starters", ex: SHEET.ex || exSet, levels: SHEET.levels || String(level), lines: SHEET.lines || (level===1 ? "wide" : level===2 ? "medium" : "narrow"),
            space: SHEET.space, bank: SHEET.bank, name: SHEET.name };
 }
 /* On the sheet the supporting sentences share one card */
@@ -1478,9 +1980,9 @@ function sheetCards(q, lv){
     {...cs[cs.length-1], keys:"C", lines:cs[cs.length-1].starters}
   ];
 }
-function sheetExample(q, c, lv){
-  if(c.mids){ const parts = c.mids.map(m=>exampleFor(q, m, lv)); return parts.every(Boolean) ? parts.join(" ") : null; }
-  return exampleFor(q, c, lv);
+function sheetExample(q, c, lv, i){
+  if(c.mids){ const parts = c.mids.map(m=>exampleFor(q, m, lv, i)); return parts.every(Boolean) ? parts.join(" ") : null; }
+  return exampleFor(q, c, lv, i);
 }
 function layoutGuide(prims, f, S){
   const q = question(), t = cat();
@@ -1516,18 +2018,21 @@ function layoutGuide(prims, f, S){
     cy += bs + 1.2;
     if(S.show!=="example") c.lines.forEach(stt=>{ cy += textBlock(prims, [{s:(c.mids?"":"• ")+blanksToLines(stt)}], x, cy, cw, sz.body, {lh:1.28}); });
     if(S.show!=="starters"){
-      const ex = sheetExample(q, c, lv);
+      const many = S.ex==="all", exs = exIdx(S.ex).map(i=>sheetExample(q, c, lv, i)).filter(Boolean);
       if(S.show==="both") cy += 0.6;
-      prims.push({t:"text", x, y:cy+sz.label*PT*0.78, s:"EXAMPLE", size:sz.label, b:true, color:col, spacing:.06});
+      prims.push({t:"text", x, y:cy+sz.label*PT*0.78, s:many?"EXAMPLES":"EXAMPLE", size:sz.label, b:true, color:col, spacing:.06});
       cy += sz.label*PT*1.35;
-      if(ex){
-        const runs = [];
-        splitSentences(ex).forEach(sen=>{
-          const r = starterRuns(sen, c.starters); let i = 0;
-          r.forEach(([a,b])=>{ if(a>i) runs.push({s:sen.slice(i,a)}); runs.push({s:sen.slice(a,b), b:true}); i = b; });
-          runs.push({s:sen.slice(i)});
+      if(exs.length){
+        exs.forEach((ex,k)=>{
+          const runs = many ? [{s:(k+1)+". ", b:true}] : [];
+          splitSentences(ex).forEach(sen=>{
+            const r = starterRuns(sen, c.starters); let i = 0;
+            r.forEach(([a,b])=>{ if(a>i) runs.push({s:sen.slice(i,a)}); runs.push({s:sen.slice(a,b), b:true}); i = b; });
+            runs.push({s:sen.slice(i)});
+          });
+          if(k) cy += 0.5;
+          cy += textBlock(prims, runs, x, cy, cw, sz.body, {lh:1.28, colorBold:col});
         });
-        cy += textBlock(prims, runs, x, cy, cw, sz.body, {lh:1.28, colorBold:col});
       } else {
         cy += textBlock(prims, [{s:t.own ? "Write a model sentence for your class here." : "No example for this topic.", i:true}], x, cy, cw, sz.body, {lh:1.28, color:HEX.muted});
       }
@@ -1652,7 +2157,7 @@ function renderSheet(){
   if(!sheetOpen) return;
   const S = sheetSettings();
   const set = (id, val) => document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===String(val)));
-  set("shShow", S.show); set("shLevels", S.levels); set("shLines", S.lines); set("shSpace", S.space);
+  set("shShow", S.show); set("shEx", S.ex); $("shExOpt").hidden = S.show==="starters"; set("shLevels", S.levels); set("shLines", S.lines); set("shSpace", S.space);
   $("shBank").checked = S.bank; $("shName").checked = S.name;
   const sheet = buildSheet();
   $("sheetPreview").innerHTML = sheetToSvg(sheet);
@@ -1680,13 +2185,197 @@ document.addEventListener("click", e=>{
   const b = e.target.closest("button"); if(!b) return;
   if(b.id==="sheetClose"){ closeSheet(); return; }
   if(b.id==="pdfBtn"){ downloadPdf(); return; }
-  const grp = b.closest("#shShow, #shLevels, #shLines, #shSpace"); if(!grp) return;
-  SHEET[{shShow:"show", shLevels:"levels", shLines:"lines", shSpace:"space"}[grp.id]] = b.dataset.v; renderSheet();
+  const grp = b.closest("#shShow, #shEx, #shLevels, #shLines, #shSpace"); if(!grp) return;
+  SHEET[{shShow:"show", shEx:"ex", shLevels:"levels", shLines:"lines", shSpace:"space"}[grp.id]] = b.dataset.v; renderSheet();
 });
 $("shBank").addEventListener("change", e=>{ SHEET.bank = e.target.checked; renderSheet(); });
 $("shName").addEventListener("change", e=>{ SHEET.name = e.target.checked; renderSheet(); });
 $("sheetDlg").addEventListener("click", e=>{ if(e.target===$("sheetDlg")) closeSheet(); });
-document.addEventListener("keydown", e=>{ if(e.key!=="Escape") return; if(sheetOpen) closeSheet(); else if(bOpen) closeBuilder(); });
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape"){ if(pop.open) closePop(); else if(les.open) closeLesson(); else if(sheetOpen) closeSheet(); else if(bOpen) closeBuilder(); return; }
+  if(les.open && !pop.open){ if(e.key==="ArrowRight"||e.key==="PageDown"){ e.preventDefault(); lesStep(1); } else if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); lesStep(-1); } return; }
+  if(!pop.open) return;
+  /* arrow keys or a presenter clicker: left/right change example, up/down change part */
+  if(e.key==="ArrowRight" || e.key==="PageDown"){ e.preventDefault(); stepSet(1); }
+  else if(e.key==="ArrowLeft" || e.key==="PageUp"){ e.preventDefault(); stepSet(-1); }
+  else if(e.key==="ArrowDown"){ e.preventDefault(); stepSec(1); }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); stepSec(-1); }
+});
+$("bExample").addEventListener("click", e=>{ const b = e.target.closest("button[data-bx]"); if(b){ setExSet(b.dataset.bx); updateBuilder(); } });
+
+/* ====================== Lesson: 4 steps that work for every paragraph type ====================== */
+const TUTOR = {
+ opinion:{clue:"Should…? Which is best? What do you think…?", plural:"reasons",
+  purpose:{1:"An opinion paragraph tells the reader what you think, and why.",2:"An opinion paragraph shares your point of view and backs it up with reasons.",3:"An opinion paragraph persuades the reader. It takes a clear position and supports it with reasons, examples and explanations."},
+  sup:{1:"Each supporting sentence gives one reason for your opinion.",2:"Each supporting sentence gives one reason that supports your opinion. Save your strongest reason for last.",3:"Each supporting sentence gives a reason, then proves it with an example or explains what it means. Build up to your strongest reason."},
+  end:{1:"Say your opinion again.",2:"Remind the reader of your opinion and your reasons.",3:"Restate your opinion in fresh words and leave the reader with a final thought."}},
+ informative:{clue:"What is…? Why…? How does…work? What is interesting about…?", plural:"facts",
+  purpose:{1:"An informative paragraph tells the reader facts about a topic.",2:"An informative paragraph teaches the reader true facts about one topic.",3:"An informative paragraph explains a topic clearly with accurate facts, examples and explanations. It does not give your opinion."},
+  sup:{1:"Each supporting sentence tells one fact.",2:"Each supporting sentence teaches one fact. Linking words move the reader from fact to fact.",3:"Each supporting sentence gives a fact, then adds an example or explains why it matters."},
+  end:{1:"Name the topic again.",2:"Sum up what the reader has learned.",3:"Sum up the big idea and show why it matters."}},
+ descriptive:{clue:"Describe…", plural:"sensory details",
+  purpose:{1:"A descriptive paragraph helps the reader see a place, a thing or a moment.",2:"A descriptive paragraph paints a picture in the reader's mind using the five senses.",3:"A descriptive paragraph creates a vivid picture and a mood, using sensory details, strong describing words and comparisons."},
+  sup:{1:"Each supporting sentence tells what you can see or hear.",2:"Each supporting sentence uses one sense: see, hear, smell, touch or taste.",3:"Each supporting sentence adds one vivid detail. Move through the scene in an order, such as near to far, or first to best."},
+  end:{1:"Say how you feel about it.",2:"Tell the reader why it is special to you.",3:"Leave the reader with a feeling or a final picture."}},
+ howto:{clue:"How do you…? How can we…? How to…", plural:"steps",
+  purpose:{1:"A how-to paragraph tells the reader how to do something.",2:"A how-to paragraph explains the steps to do something, in the right order.",3:"A how-to paragraph gives clear steps in order, with helpful tips and reasons so the reader can succeed."},
+  sup:{1:"Each supporting sentence tells one step.",2:"Each supporting sentence tells one step, in order, starting with a time word.",3:"Each supporting sentence tells one step and adds a tip or a reason, so the reader avoids mistakes."},
+  end:{1:"Tell the reader they can do it now.",2:"Tell the reader what they have learned to do.",3:"Tell the reader what they will achieve by following the steps."}}
+};
+const LSTEPS = [
+ {name:"Know your purpose", ask:"What kind of paragraph am I writing, and what is it for?", part:null},
+ {name:"Write the topic sentence", ask:"What is my whole paragraph about?", part:"T"},
+ {name:"Add supporting sentences", ask:"How can I explain or prove my main idea?", part:"S"},
+ {name:"Finish with a concluding sentence", ask:"How do I wrap it up without adding anything new?", part:"C"}
+];
+const TOPIC_RULE = {1:"Your first sentence tells the reader what your whole paragraph is about. Use the sentence start to help you.",2:"The topic sentence states your main idea in one clear sentence. Use key words from the question.",3:"The topic sentence hooks the reader and states your main idea. Do not just copy the question: add interest."};
+const END_RULE = {1:"Your last sentence wraps up the paragraph.",2:"The concluding sentence says the main idea again, in new words.",3:"The concluding sentence restates the main idea in fresh words and leaves the reader thinking."};
+const les = { open:false, type:"opinion", step:0, ex:0, quiz:null };
+const typeKey = q => TYPES[q.type] ? q.type : "opinion";
+function lessonModel(type){
+  const cur = question();
+  if(!cat().own && cur.type===type) return {q:cur, ci:catIdx, qi:qIdx};
+  if(!cat().own){ const i = cat().topics.findIndex(t=>t.type===type); if(i>=0) return {q:cat().topics[i], ci:catIdx, qi:i}; }
+  for(let ci=0; ci<CATS.length; ci++){ const i = CATS[ci].topics.findIndex(t=>t.type===type); if(i>=0) return {q:CATS[ci].topics[i], ci, qi:i}; }
+  return null;
+}
+function newQuiz(){
+  const all = CATS.filter(c=>!c.own).flatMap(c=>c.topics);
+  let q; do { q = all[Math.floor(Math.random()*all.length)]; } while(les.quiz && all.length>1 && q===les.quiz.q);
+  les.quiz = {q, pick:null};
+}
+function openLesson(){ les.open = true; les.type = typeKey(question()); les.step = 0; les.ex = 0; newQuiz(); $("lesDlg").hidden = false; renderLesson(); $("lesClose").focus(); }
+function closeLesson(){ les.open = false; $("lesDlg").hidden = true; }
+function renderLesson(){
+  const T = TYPES[les.type], TU = TUTOR[les.type], lv = level, n = lv===1 ? 2 : 3, st = LSTEPS[les.step];
+  const model = lessonModel(les.type), mq = model.q, cards = cardsFor(mq, lv);
+  $("lesTitle").textContent = `How to write ${les.type==="opinion"||les.type==="informative"?"an":"a"} ${T.name.toLowerCase()} paragraph`;
+  $("lesLv").innerHTML = [1,2,3].map(l=>`<button data-ll="${l}" aria-pressed="${l===lv}">${LEVELS[l].name}</button>`).join("");
+  $("lesTypes").innerHTML = Object.entries(TYPES).map(([k,t])=>`<button role="tab" data-lt="${k}" aria-selected="${k===les.type}">${t.name}<small>${t.blurb}</small></button>`).join("");
+  $("lesSteps").innerHTML = LSTEPS.map((s,i)=>`<li><button data-ls="${i}" aria-current="${i===les.step?"step":"false"}" class="${i<les.step?"done":""}"><b>${i<les.step?"✓":i+1}</b><span>${s.name}</span></button></li>`).join("");
+  const partCol = st.part==="T" ? "var(--t)" : st.part==="S" ? "var(--s1)" : st.part==="C" ? "var(--k)" : "var(--accent)";
+  let text, list, starters = [];
+  if(les.step===0){
+    text = TU.purpose[lv];
+    list = [`Clue words in the question: <b>${esc(TU.clue)}</b>`, `Plan: 1 topic sentence, ${n} supporting sentences (${TU.plural}), 1 concluding sentence.`, lv===3 ? "Jot down your best ideas before you start writing." : "Think of your ideas before you write."];
+  } else if(les.step===1){
+    text = TOPIC_RULE[lv];
+    list = [esc(T.topic.tip[lv]), "It names the topic.", ...(lv>=2 ? ["It uses key words from the question."] : []), ...(lv===3 ? ["It makes the reader want to read on."] : [])];
+    starters = cards[0].starters;
+  } else if(les.step===2){
+    text = TU.sup[lv];
+    list = [lv===1 ? "Write 2 supporting sentences." : lv===2 ? "Write 3 supporting sentences. Start each one with a linking word." : "Write 3 supporting sentences. Each one has a point plus an example or explanation.", "Every sentence must be about the topic sentence.", `Linking words: ${T.link[lv].slice(0,4).map(esc).join(", ")}`];
+    starters = cards.slice(1,-1).flatMap(c=>c.starters);
+  } else {
+    text = END_RULE[lv];
+    list = [esc(TU.end[lv]), `Concluding words: ${T.endWords[lv].slice(0,3).map(esc).join(", ")}`, ...(lv>=2 ? ["Do not add a new idea at the end."] : [])];
+    starters = cards[cards.length-1].starters;
+  }
+  const left = `<div class="lesExplain" style="--sc:${partCol}">
+      <div class="lesNum">Step ${les.step+1} of 4 · ${T.name} · ${LEVELS[lv].name} ${LEVELS[lv].tag}</div>
+      <h3>${st.name}</h3>
+      <p class="lesQ">Ask yourself: <b>${st.ask}</b></p>
+      <p class="lesText">${text}</p>
+      <ul class="lesList">${list.map(x=>`<li>${x}</li>`).join("")}</ul>
+      ${starters.length ? `<div class="lesStart"><div class="label">Sentence starters</div><div class="bSt">${starters.map(s=>`<span class="stChip" style="--sc:${partCol}">${withBlanks(s)}</span>`).join("")}</div></div>` : ""}
+    </div>`;
+  /* the hamburger fills up step by step */
+  const lay = c => les.step===0 ? "on" : (c.key==="T" && les.step===1) || (c.key.startsWith("S") && les.step===2) || (c.key==="C" && les.step===3) ? "now" : ((c.key==="T" && les.step>1) || (c.key.startsWith("S") && les.step>2)) ? "on" : "";
+  const burger = `<div class="burger" aria-hidden="true">${cards.map(c=>`<div class="${c.bun==="top"?"top":c.bun==="bot"?"bot":""} ${lay(c)}" style="--sc:${PARTCOL[c.key]}">${c.key==="T"?"Topic":c.key==="C"?"Concluding":esc(c.name)}</div>`).join("")}</div>`;
+  let right, yourTurn = "";
+  if(les.step===0){
+    const qz = les.quiz, ans = typeKey(qz.q);
+    const fb = qz.pick===null ? "Choose the type you think it is." : qz.pick===ans ? `<b>Yes!</b> It is ${ans==="opinion"||ans==="informative"?"an":"a"} ${TYPES[ans].name.toLowerCase()} paragraph. Clue words: ${esc(TUTOR[ans].clue)}` : `Not quite. Look again at the clue words, then try another type.`;
+    right = `<div class="lesCard"><div class="label">Spot the type</div>
+        <p class="quizQ">${esc(qz.q.q)}</p>
+        <div class="quizOpts">${Object.entries(TYPES).map(([k,t])=>`<button data-qa="${k}" class="${qz.pick===k ? (k===ans?"right":"wrong") : (qz.pick===ans && k===ans ? "right" : "")}">${t.name}</button>`).join("")}</div>
+        <p class="quizFb" aria-live="polite">${fb}</p>
+        <div><button class="btn" data-qn="1">Another question</button></div></div>
+      <div class="lesCard"><div class="label">The paragraph plan</div><div class="burgerRow">${burger}<p class="lesText" style="font-size:.85em;margin:0">Every paragraph type uses the same plan: a <b style="color:var(--t)">topic sentence</b> on top, <b style="color:var(--s1)">supporting sentences</b> in the middle and a <b style="color:var(--k)">concluding sentence</b> at the bottom. Only the starters change.</p></div></div>`;
+  } else {
+    const shown = c => (c.key==="T" && les.step>=1) || (c.key.startsWith("S") && les.step>=2) || (c.key==="C" && les.step>=3);
+    const para = cards.map(c=>{
+      if(!shown(c)) return `<span class="ghost">${esc(c.name)}…</span>`;
+      return `<span class="pp ${lay(c)}" style="--sc:${PARTCOL[c.key]}">${markStarters(exampleFor(mq,c,lv,les.ex)||"", c.starters)}</span>`;
+    }).join(" ");
+    right = `<div class="lesCard"><div class="lesMeta"><span>Model: ${esc(mq.q)}</span><div class="seg" role="group" aria-label="Which example">${[0,1,2].map(i=>`<button data-le="${i}" aria-pressed="${i===les.ex}">Example ${i+1}</button>`).join("")}</div></div>
+        <div class="burgerRow">${burger}<p class="lesPara">${para}</p></div></div>`;
+    if(les.step===3) yourTurn = `<div class="lesCard"><div class="label">Your turn</div><p class="lesText" style="margin:0;font-size:.9em">Use the same 4 steps on this topic, or pick any ${T.name.toLowerCase()} topic in the menu.</p><div class="lesGo"><button class="btn write" data-lw="1">Write this paragraph</button><button class="btn" data-lb="1">Show it on the board</button></div></div>`;
+  }
+  $("lesBody").innerHTML = left.replace(/<\/div>\s*$/, yourTurn + "</div>") + `<div class="lesSide">${right}</div>`;
+  $("lesPrev").disabled = les.step===0;
+  $("lesNext").innerHTML = les.step===3 ? "Finish ✓" : "Next step ›";
+}
+function useLessonTopic(){ const m = lessonModel(les.type); if(m){ catIdx = m.ci; qIdx = m.qi; renderAll(); } closeLesson(); }
+function lesStep(d){ const n = les.step + d; if(n<0) return; if(n>3){ closeLesson(); return; } les.step = n; renderLesson(); $("lesBody").scrollTop = 0; }
+$("lesDlg").addEventListener("click", e=>{
+  if(e.target===$("lesDlg")){ closeLesson(); return; }
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.id==="lesClose") closeLesson();
+  else if(b.id==="lesPrev") lesStep(-1);
+  else if(b.id==="lesNext") lesStep(1);
+  else if(b.dataset.lt){ les.type = b.dataset.lt; les.ex = 0; renderLesson(); }
+  else if(b.dataset.ls){ les.step = +b.dataset.ls; renderLesson(); }
+  else if(b.dataset.ll){ level = +b.dataset.ll; renderAll(); renderLesson(); }
+  else if(b.dataset.le){ les.ex = +b.dataset.le; renderLesson(); }
+  else if(b.dataset.qa){ les.quiz.pick = b.dataset.qa; renderLesson(); }
+  else if(b.dataset.qn){ newQuiz(); renderLesson(); }
+  else if(b.dataset.lw){ useLessonTopic(); openBuilder(); }
+  else if(b.dataset.lb){ useLessonTopic(); if(!fit) toggleStart(); }
+});
+
+/* ====================== Example pop-up ====================== */
+const pop = { open:false, sec:"whole", set:"1" };
+const popSecList = () => ["whole", ...cardsFor(question()).map(c=>c.id)];
+function hasExamples(q){ return !!(q.ex && q.ex[level]); }
+function openPop(sec){
+  if(!hasExamples(question())) return;
+  pop.open = true; pop.sec = sec || "whole"; pop.set = exSet;
+  $("popDlg").hidden = false; renderPop(); $("popClose").focus();
+}
+function closePop(){ pop.open = false; $("popDlg").hidden = true; }
+function renderPop(){
+  const q = question(), cards = cardsFor(q), T = typeOf(q), idx = exIdx(pop.set), many = idx.length > 1;
+  $("popCtx").textContent = `${cat().title} · ${T.name} paragraph · ${LEVELS[level].name} ${LEVELS[level].tag}`;
+  $("popSecs").innerHTML = `<button data-ps="whole" aria-pressed="${pop.sec==="whole"}" style="--sc:var(--ink)">Whole paragraph</button>`
+    + cards.map(c=>`<button data-ps="${c.id}" aria-pressed="${pop.sec===c.id}" style="--sc:${PARTCOL[c.key]}"><span class="letter" aria-hidden="true">${c.badge}</span>${esc(c.name)}</button>`).join("");
+  $("popSets").innerHTML = ["1","2","3","all"].map(v=>`<button data-pv="${v}" aria-pressed="${pop.set===v}">${v==="all"?"All 3":"Example "+v}</button>`).join("");
+  const body = $("popBody");
+  if(pop.sec==="whole"){
+    $("popTitle").textContent = headingFor(q) || "Model paragraph";
+    $("popTitle").parentElement.parentElement.style.setProperty("--pc","var(--ink)");
+    body.innerHTML = idx.map(i=>`<div class="popWhole">${many?`<div class="popNum">Example ${i+1}</div>`:""}<p class="popPara">${cards.map(c=>`<span class="pp" style="--sc:${PARTCOL[c.key]}">${markStarters(exampleFor(q,c,level,i)||"", c.starters)}</span>`).join(" ")}</p></div>`).join("");
+  } else {
+    const c = cards.find(x=>x.id===pop.sec) || cards[0];
+    $("popTitle").textContent = c.id==="t" || c.id==="c" ? c.name : `Supporting sentence · ${c.name}`;
+    $("popTitle").parentElement.parentElement.style.setProperty("--pc", PARTCOL[c.key]);
+    body.style.setProperty("--sc", PARTCOL[c.key]);
+    body.innerHTML = `<p class="popStems"><span>Sentence starters</span>${c.starters.map(s=>withBlanks(s)).join("<i>·</i>")}</p>`
+      + idx.map(i=>`<div class="popItem${many?"":" solo"}">${many?`<div class="popNum">${i+1}</div>`:""}<p class="popSent">${markStarters(exampleFor(q,c,level,i)||"", c.starters)}</p></div>`).join("");
+  }
+  const list = popSecList(), at = list.indexOf(pop.sec);
+  $("popPrev").disabled = at<=0; $("popNext").disabled = at>=list.length-1;
+  fitPop();
+}
+function fitPop(){
+  const body = $("popBody");
+  const fits = () => body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1;
+  let lo = 14, hi = Math.max(28, Math.min(innerWidth/16, innerHeight/9, 84));
+  for(let i=0;i<12;i++){ const mid = (lo+hi)/2; body.style.setProperty("--pf", mid+"px"); if(fits()) lo = mid; else hi = mid; }
+  body.style.setProperty("--pf", Math.floor(lo)+"px");
+}
+function stepSec(d){ const list = popSecList(), at = list.indexOf(pop.sec), n = at + d; if(n>=0 && n<list.length){ pop.sec = list[n]; renderPop(); } }
+function stepSet(d){ const order = ["1","2","3"], i = Math.max(0, order.indexOf(pop.set)); pop.set = order[(i + d + 3) % 3]; exSet = pop.set; store.set("para:exset", exSet); renderPop(); }
+$("popDlg").addEventListener("click", e=>{
+  if(e.target===$("popDlg")){ closePop(); return; }
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.id==="popClose") closePop();
+  else if(b.id==="popPrev") stepSec(-1);
+  else if(b.id==="popNext") stepSec(1);
+  else if(b.dataset.ps){ pop.sec = b.dataset.ps; renderPop(); }
+  else if(b.dataset.pv){ pop.set = b.dataset.pv; exSet = pop.set; store.set("para:exset", exSet); renderPop(); }
+});
+addEventListener("resize", ()=>{ if(pop.open) fitPop(); });
 window.addEventListener("jspdf-ready", renderSheet);
 
 applyFit();
