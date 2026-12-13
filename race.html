@@ -353,7 +353,7 @@ a.btn{text-decoration:none;color:var(--ink)}
         <div class="label" style="margin-bottom:6px">Choose your level</div>
         <div class="levels" id="levels" role="group" aria-label="Scaffold level"></div>
       </div>
-      <button class="btn exBtn" id="exBtn" data-pop="whole" title="Show an example to the class"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="8.4" rx="1.4"/><path d="M5.5 14h5M8 11.2V14"/></svg><span>Show example</span></button>
+      <button class="btn exBtn" id="exBtn" data-pop="whole" title="Show sentence starters, then examples, to the class"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="8.4" rx="1.4"/><path d="M5.5 14h5M8 11.2V14"/></svg><span>Stems &amp; examples</span></button>
       <div class="sizer" role="group" aria-label="Text size">
         <button class="btn" id="smallerBtn" aria-label="Smaller text">A−</button>
         <span id="sizeOut" aria-live="polite">100%</span>
@@ -446,7 +446,7 @@ a.btn{text-decoration:none;color:var(--ink)}
         <div class="bRow">
           <button class="btn" id="bCopy">Copy answer</button>
           <button class="btn" id="bColour" aria-pressed="true">Colour code</button>
-          <button class="btn" id="bEx" >Show examples</button>
+          <button class="btn" id="bEx" >Stems &amp; examples</button>
           <button class="btn danger" id="bClear">Start again</button>
         </div>
         <p class="bMsg" id="bMsg" aria-live="polite"></p>
@@ -569,13 +569,20 @@ a.btn{text-decoration:none;color:var(--ink)}
 .popFoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 22px 14px;border-top:1px solid var(--line)}
 .popFoot p{margin:0;font-size:13px;color:var(--muted)}
 .popNav{display:flex;gap:8px}
+.popHead .popCtl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.popHead .popCtl .seg button{font-size:14px;min-height:38px}
+.popProg{font-size:.36em;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--sc)}
+.popTip{margin:0;font-size:.5em;color:var(--muted);line-height:1.4}
+.popStemRow{font-weight:700;line-height:1.3;padding-left:.6em;border-left:.14em solid var(--sc);--starter:1em}
+.popStemRow .blank{width:2.6em;border-bottom-width:.07em}
+
 @media (max-width:700px){.popTabs{justify-content:flex-start}}
 </style>
 <div class="dlg popDlg" id="popDlg" hidden>
   <div class="popBox" role="dialog" aria-modal="true" aria-labelledby="popTitle">
     <header class="popHead" id="popHead">
       <div><div class="label" id="popCtx"></div><h2 id="popTitle">Example</h2></div>
-      <button class="btn" id="popClose">Close</button>
+      <div class="popCtl"><div class="seg" id="popLv" role="group" aria-label="Level"></div><button class="btn" id="popClose">Close</button></div>
     </header>
     <div class="popTabs">
       <div class="popSecs" id="popSecs" role="group" aria-label="Which part of the paragraph"></div>
@@ -583,7 +590,7 @@ a.btn{text-decoration:none;color:var(--ink)}
     </div>
     <div class="popBody" id="popBody" aria-live="polite"></div>
     <footer class="popFoot">
-      <p>← → change example · ↑ ↓ change part · Esc to close</p>
+      <p>← → Stems / Example 1–3 · ↑ ↓ change part · Esc to close</p>
       <div class="popNav"><button class="btn" id="popPrev">‹ Previous part</button><button class="btn" id="popNext">Next part ›</button></div>
     </footer>
   </div>
@@ -2445,7 +2452,7 @@ function renderSteps(){
         starters = [];
       }
     }
-    const exBtn = hasExamples(q) ? `<button class="exOpen" data-pop="${c.id}" aria-label="Show examples for ${c.name}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg><span>Examples</span></button>` : "";
+    const exBtn = true ? `<button class="exOpen" data-pop="${c.id}" aria-label="Show stems and examples for ${c.name}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg><span>Stems &amp; examples</span></button>` : "";
     const badges = c.keys.map(k=>`<span class="letter${c.badge?" wide":""}" style="--lc:${COLOR[k]}" aria-hidden="true">${c.badge||LETTER[k]}</span>`).join("");
     return `<article class="step" style="--sc:${COLOR[c.keys[0]]};--sc2:${COLOR[c.keys[c.keys.length-1]]}">
       <header>${badges}<div>${numbered?`<div class="sentenceNo">Sentence ${i+1}</div>`:""}<h3>${c.name}</h3></div>${exBtn}</header>
@@ -2622,42 +2629,55 @@ function exampleFor(q, card, lv, i){
   return e[card.ek] || (card.ek==="c2" ? e.c : null) || null;
 }
 function hasExamples(q){ return !theme().own && exSets(q, level).length>0; }
-function syncExBtn(){ const b = $("exBtn"); if(b) b.disabled = !hasExamples(question()); }
+function syncExBtn(){ const b = $("exBtn"); if(b) b.disabled = false; }
 
-/* ====================== Example pop-up ====================== */
-const pop = { open:false, sec:"whole", set:"1" };
-const popSecList = () => ["whole", ...cardsFor(question()).map(c=>c.id)];
+/* ====================== Example pop-up: Stems first, then Examples 1–3 ====================== */
+const pop = { open:false, sec:"whole", set:"stems" };
+const popSets = () => { const n = hasExamples(question()) ? exSets(question(), level).length : 0; return ["stems", ...["1","2","3"].slice(0, n), ...(n>1 ? ["all"] : [])]; };
+const popSecList = () => { const ids = cardsFor(question()).map(c=>c.id); return (pop.set==="stems" || ids.length===1) ? ids : ["whole", ...ids]; };
 function openPop(sec){
-  if(!hasExamples(question())) return;
-  pop.open = true; pop.sec = sec || "whole"; pop.set = exSet;
+  pop.open = true; pop.set = "stems";
+  pop.sec = (!sec || sec==="whole") ? cardsFor(question())[0].id : sec;
   $("popDlg").hidden = false; renderPop(); $("popClose").focus();
 }
 function closePop(){ pop.open = false; $("popDlg").hidden = true; }
 function renderPop(){
-  const q = question(), cards = cardsFor(q);
-  $("popCtx").textContent = `${year().id} · ${theme().title} · ${LEVELS[level].name} ${LEVELS[level].tag}`;
-  $("popSecs").innerHTML = (cards.length>1 ? `<button data-ps="whole" aria-pressed="${pop.sec==="whole"}" style="--sc:var(--ink)">Whole answer</button>` : "")
+  const q = question(), cards = cardsFor(q), sets = popSets();
+  if(!sets.includes(pop.set)) pop.set = "stems";
+  if((pop.set==="stems" || cards.length===1) && pop.sec==="whole") pop.sec = cards[0].id;
+  if(pop.sec!=="whole" && !cards.some(c=>c.id===pop.sec)) pop.sec = cards[0].id;
+  $("popCtx").textContent = `${year().id} · ${theme().title}`;
+  $("popLv").innerHTML = [1,2,3].map(l=>`<button data-plv="${l}" aria-pressed="${l===level}">${LEVELS[l].name}</button>`).join("");
+  $("popSecs").innerHTML = ((pop.set==="stems" || cards.length===1) ? "" : `<button data-ps="whole" aria-pressed="${pop.sec==="whole"}" style="--sc:var(--ink)">Whole answer</button>`)
     + cards.map(c=>`<button data-ps="${c.id}" aria-pressed="${pop.sec===c.id}" style="--sc:${COLOR[c.keys[0]]}">${badgeHTML(c)}${escA(c.name)}</button>`).join("");
-  if(cards.length===1 && pop.sec==="whole") pop.sec = cards[0].id;
-  const avail = Math.max(1, exSets(q, level).length);
-  if(pop.set!=="all" && +pop.set>avail) pop.set = "1";
-  if(pop.set==="all" && avail<2) pop.set = "1";
-  $("popSets").innerHTML = ["1","2","3","all"].filter(v=>v==="all" ? avail>1 : +v<=avail).map(v=>`<button data-pv="${v}" aria-pressed="${pop.set===v}">${v==="all"?"All 3":"Example "+v}</button>`).join("");
-  const idx = exIdx(pop.set).filter(i=>i<avail), many = idx.length > 1, body = $("popBody");
-  if(pop.sec==="whole"){
-    $("popTitle").textContent = headingFor(q) || "Model answer";
-    $("popHead").style.setProperty("--pc","var(--ink)");
-    body.innerHTML = idx.map(i=>`<div class="popWhole">${many?`<div class="popNum">Example ${i+1}</div>`:""}<p class="popPara">${cards.map(c=>`<span class="pp" style="--sc:${COLOR[c.keys[0]]}">${markStarters(exampleFor(q,c,level,i)||"", c.starters)}</span>`).join(" ")}</p></div>`).join("");
-  } else {
-    const c = cards.find(x=>x.id===pop.sec) || cards[0];
+  $("popSets").innerHTML = sets.map(v=>`<button data-pv="${v}" aria-pressed="${pop.set===v}">${v==="stems"?"Stems":v==="all"?"All 3":"Example "+v}</button>`).join("");
+  const body = $("popBody");
+  if(pop.set==="stems"){
+    const c = cards.find(x=>x.id===pop.sec) || cards[0], n = cards.indexOf(c);
     $("popTitle").textContent = c.name;
-    $("popHead").style.setProperty("--pc", COLOR[c.keys[0]]);
-    body.style.setProperty("--sc", COLOR[c.keys[0]]);
-    body.innerHTML = `<p class="popStems"><span>Sentence starters</span>${c.starters.map(s=>withBlanks(s)).join("<i>·</i>")}</p>`
-      + idx.map(i=>`<div class="popItem${many?"":" solo"}">${many?`<div class="popNum">${i+1}</div>`:""}<p class="popSent">${markStarters(exampleFor(q,c,level,i)||"", c.starters)}</p></div>`).join("");
+    $("popHead").style.setProperty("--pc", COLOR[c.keys[0]]); body.style.setProperty("--sc", COLOR[c.keys[0]]);
+    const echo = c.keys[0]==="R" && q.q ? `<p class="popTip"><b>Question:</b> ${escA(q.q)}</p>` : "";
+    body.innerHTML = `<div class="popProg">Sentence ${n+1} of ${cards.length} · Sentence starters</div><p class="popTip">${escA(c.tip)}</p>${echo}`
+      + c.starters.map(s=>`<div class="popStemRow">${withBlanks(s)}</div>`).join("");
+  } else {
+    const idx = exIdx(pop.set), many = idx.length > 1;
+    if(pop.sec==="whole"){
+      $("popTitle").textContent = headingFor(q) || "Model answer";
+      $("popHead").style.setProperty("--pc","var(--ink)");
+      body.innerHTML = idx.map(i=>`<div class="popWhole">${many?`<div class="popNum">Example ${i+1}</div>`:""}<p class="popPara">${cards.map(c=>`<span class="pp" style="--sc:${COLOR[c.keys[0]]}">${markStarters(exampleFor(q,c,level,i)||"", c.starters)}</span>`).join(" ")}</p></div>`).join("");
+    } else {
+      const c = cards.find(x=>x.id===pop.sec) || cards[0];
+      $("popTitle").textContent = c.name;
+      $("popHead").style.setProperty("--pc", COLOR[c.keys[0]]); body.style.setProperty("--sc", COLOR[c.keys[0]]);
+      body.innerHTML = `<p class="popStems"><span>Sentence starters</span>${c.starters.map(s=>withBlanks(s)).join("<i>·</i>")}</p>`
+        + idx.map(i=>`<div class="popItem${many?"":" solo"}">${many?`<div class="popNum">${i+1}</div>`:""}<p class="popSent">${markStarters(exampleFor(q,c,level,i)||"", c.starters)}</p></div>`).join("");
+    }
   }
-  const list = popSecList().filter(s=>cards.length>1 || s!=="whole"), at = list.indexOf(pop.sec);
-  $("popPrev").disabled = at<=0; $("popNext").disabled = at>=list.length-1;
+  const list = popSecList(), at = list.indexOf(pop.sec), lastStem = pop.set==="stems" && at>=list.length-1 && sets.length>1;
+  $("popPrev").disabled = at<=0;
+  $("popNext").disabled = at>=list.length-1 && !lastStem;
+  $("popNext").textContent = lastStem ? "See Example 1 ›" : (cards.length>1 ? "Next sentence ›" : "Next ›");
+  $("popPrev").textContent = cards.length>1 ? "‹ Previous sentence" : "‹ Previous";
   fitPop();
 }
 function fitPop(){
@@ -2667,9 +2687,13 @@ function fitPop(){
   for(let i=0;i<12;i++){ const mid = (lo+hi)/2; body.style.setProperty("--pf", mid+"px"); if(fits()) lo = mid; else hi = mid; }
   body.style.setProperty("--pf", Math.floor(lo)+"px");
 }
-function stepSec(d){ const cards = cardsFor(question()); const list = popSecList().filter(s=>cards.length>1 || s!=="whole"), at = list.indexOf(pop.sec), n = at + d; if(n>=0 && n<list.length){ pop.sec = list[n]; renderPop(); } }
-function setPopSet(v){ pop.set = v; exSet = v; store.set("race:exset", exSet); renderPop(); }
-function stepSet(d){ const order = ["1","2","3"].slice(0, Math.max(1, exSets(question(), level).length)), i = Math.max(0, order.indexOf(pop.set)); setPopSet(order[(i + d + order.length*3) % order.length]); }
+function stepSec(d){
+  const list = popSecList(), at = list.indexOf(pop.sec), n = at + d;
+  if(n>=0 && n<list.length){ pop.sec = list[n]; renderPop(); }
+  else if(d>0 && pop.set==="stems" && popSets().length>1){ pop.set = "1"; pop.sec = cardsFor(question()).length>1 ? "whole" : cardsFor(question())[0].id; renderPop(); }
+}
+function setPopSet(v){ pop.set = v; if(v!=="stems" && v!=="all"){ exSet = v; store.set("race:exset", exSet); } renderPop(); }
+function stepSet(d){ const order = popSets().filter(v=>v!=="all"), i = Math.max(0, order.indexOf(pop.set)); setPopSet(order[(i + d + order.length) % order.length]); }
 $("popDlg").addEventListener("click", e=>{
   if(e.target===$("popDlg")){ closePop(); return; }
   const b = e.target.closest("button"); if(!b) return;
@@ -2678,6 +2702,7 @@ $("popDlg").addEventListener("click", e=>{
   else if(b.id==="popNext") stepSec(1);
   else if(b.dataset.ps){ pop.sec = b.dataset.ps; renderPop(); }
   else if(b.dataset.pv) setPopSet(b.dataset.pv);
+  else if(b.dataset.plv){ level = +b.dataset.plv; renderAll(); if(bOpen) renderBuilder(); renderPop(); }
 });
 addEventListener("resize", ()=>{ if(pop.open) fitPop(); });
 
@@ -2793,7 +2818,7 @@ function renderBuilder(){
       <textarea id="bt_${c.id}" rows="2" aria-label="${escA(c.name)}" placeholder="${escA(c.tip)}">${escA(d[c.id]||"")}</textarea>
     </section>`).join("");
   $("bColour").setAttribute("aria-pressed", colour); $("bClear").textContent = "Start again";
-  $("bEx").hidden = !hasExamples(q);
+  $("bEx").hidden = false;
   updateBuilder();
 }
 function updateBuilder(){
