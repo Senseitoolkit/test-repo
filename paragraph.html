@@ -512,7 +512,15 @@ a.btn{text-decoration:none;color:var(--ink)}
 .popPara .pp b{color:var(--sc)}
 .popFoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 22px 14px;border-top:1px solid var(--line)}
 .popFoot p{margin:0;font-size:13px;color:var(--muted)}
-.popNav{display:flex;gap:8px}
+.popNav{display:flex;gap:8px;flex-wrap:wrap}
+.popWords{display:grid;gap:.35em;margin-top:.25em;font-size:.42em}
+.popWords .wg,.lesWords .wg{display:flex;flex-wrap:wrap;gap:.4em;align-items:center}
+.popWords .wl,.lesWords .wl{font-size:.72em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--bc);margin-right:.2em}
+.wchip{border:1.5px solid color-mix(in srgb,var(--bc) 55%,var(--line));background:color-mix(in srgb,var(--bc) 10%,var(--surface));border-radius:999px;padding:.12em .7em;font-weight:700;line-height:1.35}
+.lesWords{display:grid;gap:.35em;font-size:.78em}
+.wbBtn[aria-pressed="true"]{background:var(--sunk);border-color:var(--ink)}
+.wbBtn svg{width:15px;height:15px}
+
 .popHead .popCtl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .popHead .popCtl .seg button{font-size:14px;min-height:38px}
 .popProg{font-size:.36em;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--sc)}
@@ -534,8 +542,8 @@ a.btn{text-decoration:none;color:var(--ink)}
     </div>
     <div class="popBody" id="popBody" aria-live="polite"></div>
     <footer class="popFoot">
-      <p>← → Stems / Example 1–3 · ↑ ↓ change part · Esc to close</p>
-      <div class="popNav"><button class="btn" id="popPrev">‹ Previous part</button><button class="btn" id="popNext">Next part ›</button></div>
+      <p>← → Stems / Example 1–3 · ↑ ↓ change part · W word bank · Esc to close</p>
+      <div class="popNav"><button class="btn wbBtn" id="popWords" aria-pressed="false" title="Show the word bank under the starters (W)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="5" height="4" rx="1"/><rect x="9" y="3" width="5" height="4" rx="1"/><rect x="2" y="9" width="5" height="4" rx="1"/><rect x="9" y="9" width="5" height="4" rx="1"/></svg><span>Word bank</span></button><button class="btn" id="popPrev">‹ Previous part</button><button class="btn" id="popNext">Next part ›</button></div>
     </footer>
   </div>
 </div>
@@ -2202,6 +2210,7 @@ document.addEventListener("keydown", e=>{
   if(e.key==="Escape"){ if(pop.open) closePop(); else if(les.open) closeLesson(); else if(sheetOpen) closeSheet(); else if(bOpen) closeBuilder(); return; }
   if(les.open && !pop.open){ if(e.key==="ArrowRight"||e.key==="PageDown"){ e.preventDefault(); lesStep(1); } else if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); lesStep(-1); } return; }
   if(!pop.open) return;
+  if((e.key==="w" || e.key==="W") && pop.set==="stems"){ e.preventDefault(); toggleWords(); return; }
   /* arrow keys or a presenter clicker: left/right change example, up/down change part */
   if(e.key==="ArrowRight" || e.key==="PageDown"){ e.preventDefault(); stepSet(1); }
   else if(e.key==="ArrowLeft" || e.key==="PageUp"){ e.preventDefault(); stepSet(-1); }
@@ -2285,6 +2294,7 @@ function renderLesson(){
       <p class="lesText">${text}</p>
       <ul class="lesList">${list.map(x=>`<li>${x}</li>`).join("")}</ul>
       ${starters.length ? `<div class="lesStart"><div class="label">Sentence starters</div><div class="bSt">${starters.map(s=>`<span class="stChip" style="--sc:${partCol}">${withBlanks(s)}</span>`).join("")}</div></div>` : ""}
+      ${les.step>0 ? `<div><button class="btn wbBtn" data-lwb="1" aria-pressed="${wordsOn}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="5" height="4" rx="1"/><rect x="9" y="3" width="5" height="4" rx="1"/><rect x="2" y="9" width="5" height="4" rx="1"/><rect x="9" y="9" width="5" height="4" rx="1"/></svg><span>Word bank</span></button></div>${wordsOn ? wordsHTML(partWords(mq, les.step===1 ? cards[0] : les.step===2 ? cards[1] : cards[cards.length-1], lv), "lesWords") : ""}` : ""}
     </div>`;
   /* the hamburger fills up step by step */
   const lay = c => les.step===0 ? "on" : (c.key==="T" && les.step===1) || (c.key.startsWith("S") && les.step===2) || (c.key==="C" && les.step===3) ? "now" : ((c.key==="T" && les.step>1) || (c.key.startsWith("S") && les.step>2)) ? "on" : "";
@@ -2327,12 +2337,24 @@ $("lesDlg").addEventListener("click", e=>{
   else if(b.dataset.le){ les.ex = +b.dataset.le; renderLesson(); }
   else if(b.dataset.qa){ les.quiz.pick = b.dataset.qa; renderLesson(); }
   else if(b.dataset.qn){ newQuiz(); renderLesson(); }
+  else if(b.dataset.lwb) toggleWords();
   else if(b.dataset.lw){ useLessonTopic(); openBuilder(); }
   else if(b.dataset.lb){ useLessonTopic(); if(!fit) toggleStart(); }
 });
 
 /* ====================== Example pop-up: Stems first, then Examples 1–3 ====================== */
 const pop = { open:false, sec:"whole", set:"stems" };
+let wordsOn = store.get("para:words", false) === true;
+/* the word bank groups that fit one part of the paragraph */
+function partWords(q, c, lv){
+  const T = typeOf(q), g = [], topic = q.words.length ? {label:"Topic words", color:cat().color, words:q.words} : null;
+  if(c.id==="t"){ if(topic) g.push(topic); }
+  else if(c.id==="c"){ g.push({label:"Concluding words", color:"var(--k)", words:T.endWords[lv]}); if(topic) g.push(topic); }
+  else { g.push({label:"Linking words", color:"var(--s1)", words:T.link[lv]}); if(T.describe) g.push({label:"Describing words", color:"var(--s2)", words:T.describe[lv]}); if(topic) g.push(topic); }
+  return g;
+}
+const wordsHTML = (g, cls) => g.length ? `<div class="${cls||"popWords"}">${g.map(x=>`<div class="wg" style="--bc:${x.color}"><span class="wl">${esc(x.label)}</span>${x.words.map(w=>`<span class="wchip">${esc(w)}</span>`).join("")}</div>`).join("")}</div>` : "";
+function toggleWords(){ wordsOn = !wordsOn; store.set("para:words", wordsOn); if(pop.open) renderPop(); if(les.open) renderLesson(); }
 function hasExamples(q){ return !!(q.ex && q.ex[level]); }
 const popSets = () => hasExamples(question()) ? ["stems","1","2","3","all"] : ["stems"];
 const popSecList = () => { const ids = cardsFor(question()).map(c=>c.id); return pop.set==="stems" ? ids : ["whole", ...ids]; };
@@ -2358,7 +2380,8 @@ function renderPop(){
     $("popTitle").textContent = c.id==="t" || c.id==="c" ? c.name : `Supporting sentence · ${c.name}`;
     head.style.setProperty("--pc", PARTCOL[c.key]); body.style.setProperty("--sc", PARTCOL[c.key]);
     body.innerHTML = `<div class="popProg">Part ${n+1} of ${cards.length} · Sentence starters</div><p class="popTip">${esc(c.tip)}</p>`
-      + c.starters.map(s=>`<div class="popStemRow">${withBlanks(s)}</div>`).join("");
+      + c.starters.map(s=>`<div class="popStemRow">${withBlanks(s)}</div>`).join("")
+      + (wordsOn ? wordsHTML(partWords(q, c, level)) : "");
   } else {
     const idx = exIdx(pop.set), many = idx.length > 1;
     if(pop.sec==="whole"){
@@ -2374,6 +2397,7 @@ function renderPop(){
     }
   }
   const list = popSecList(), at = list.indexOf(pop.sec), lastStem = pop.set==="stems" && at>=list.length-1 && sets.length>1;
+  $("popWords").hidden = pop.set!=="stems"; $("popWords").setAttribute("aria-pressed", wordsOn);
   $("popPrev").disabled = at<=0;
   $("popNext").disabled = at>=list.length-1 && !lastStem;
   $("popNext").textContent = lastStem ? "See Example 1 ›" : "Next part ›";
@@ -2397,6 +2421,7 @@ $("popDlg").addEventListener("click", e=>{
   if(e.target===$("popDlg")){ closePop(); return; }
   const b = e.target.closest("button"); if(!b) return;
   if(b.id==="popClose") closePop();
+  else if(b.id==="popWords") toggleWords();
   else if(b.id==="popPrev") stepSec(-1);
   else if(b.id==="popNext") stepSec(1);
   else if(b.dataset.ps){ pop.sec = b.dataset.ps; renderPop(); }
