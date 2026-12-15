@@ -1171,23 +1171,35 @@ const P = (() => {
     return pic(levels.length * 60 + 10, 90, () => levels.map((lv, i) => { const x = 14 + i * 60, top = 14, bot = 72, y = bot - (bot - top) * lv; return (lv > 0 ? Rc(x + 1, y, 38, bot - y, { f: SH, w: 0 }) : "") + PA(`M${x} ${top} L${x} ${bot} L${x + 40} ${bot} L${x + 40} ${top}`, { w: 1.8 }) + T(x + 20, 84, String.fromCharCode(65 + i), { fs: 11, b: true }); }).join(""));
   }
   function rect(w, h, o = {}) { // labels: o.lw, o.lh (strings). o.grid for counting squares
-    const sc = Math.min(150 / w, 90 / h), W2 = w * sc, H2 = h * sc, Wd = W2 + 70, Hd = H2 + 44, x = 35, y = 12;
+    const fs = 18, sc = Math.min(150 / w, 90 / h), W2 = w * sc, H2 = h * sc, x = 22, y = 10, Wd = W2 + x + (o.lh ? 70 : 22), Hd = H2 + y + (o.lw ? fs * 1.6 : 10);
     return pic(Wd, Hd, () => {
       let s = Rc(x, y, W2, H2, { f: o.grid ? W : SH });
       if (o.grid) { for (let i = 1; i < w; i++) s += L(x + i * sc, y, x + i * sc, y + H2, { w: .7, c: SH2 }); for (let j = 1; j < h; j++) s += L(x, y + j * sc, x + W2, y + j * sc, { w: .7, c: SH2 }); }
-      if (o.lw) s += T(x + W2 / 2, y + H2 + 14, o.lw, { fs: 12, b: true });
-      if (o.lh) s += T(x + W2 + 6, y + H2 / 2, o.lh, { fs: 12, b: true, a: "start" });
+      if (o.lw) s += T(x + W2 / 2, y + H2 + fs * 0.9, o.lw, { fs, b: true });
+      if (o.lh) s += T(x + W2 + 7, y + H2 / 2, o.lh, { fs, b: true, a: "start" });
       return s;
     });
   }
-  function lshape(o) { // o: {W,H,cw,ch, labels:{top,right1,inner1,inner2,right2? bottom,left}} cut from top-right corner
-    const { W: Wv, H: Hv, cw, ch } = o, sc = Math.min(170 / Wv, 100 / Hv), X = v => 40 + v * sc, Y = v => 12 + v * sc;
+  function lshape(o) { // o: {W,H,cw,ch, labels:{top,left,bottom,right,innerV,innerH}} cut from top-right corner
+    const fs = 18, { W: Wv, H: Hv, cw, ch } = o, sc = Math.min(170 / Wv, 100 / Hv), X = v => v * sc, Y = v => v * sc;
     const pts = [[0, 0], [Wv - cw, 0], [Wv - cw, ch], [Wv, ch], [Wv, Hv], [0, Hv]].map(p => [X(p[0]), Y(p[1])]);
-    const lb = o.labels || {};
-    return pic(Wv * sc + 100, Hv * sc + 40, () => PG(pts, { f: o.grid ? W : SH }) + (o.grid ? (() => { let s = ""; for (let i = 1; i < Wv; i++) s += L(X(i), Y(i > Wv - cw ? ch : 0), X(i), Y(Hv), { w: .7, c: SH2 }); for (let j = 1; j < Hv; j++) s += L(X(0), Y(j), X(j < ch ? Wv - cw : Wv), Y(j), { w: .7, c: SH2 }); return s; })() : "") +
-      (lb.top ? T((X(0) + X(Wv - cw)) / 2, Y(0) - 7, lb.top, { fs: 11, b: true }) : "") + (lb.left ? T(X(0) - 5, (Y(0) + Y(Hv)) / 2, lb.left, { fs: 11, b: true, a: "end" }) : "") +
-      (lb.bottom ? T((X(0) + X(Wv)) / 2, Y(Hv) + 13, lb.bottom, { fs: 11, b: true }) : "") + (lb.right ? T(X(Wv) + 5, (Y(ch) + Y(Hv)) / 2, lb.right, { fs: 11, b: true, a: "start" }) : "") +
-      (lb.innerV ? T(X(Wv - cw) + 5, Y(ch / 2), lb.innerV, { fs: 11, b: true, a: "start" }) : "") + (lb.innerH ? T((X(Wv - cw) + X(Wv)) / 2, Y(ch) - 7, lb.innerH, { fs: 11, b: true }) : ""));
+    const lb = o.labels || {}, x0 = X(0), xn = X(Wv - cw), xw = X(Wv), y0 = Y(0), yc = Y(ch), yh = Y(Hv);
+    /* label placement: each label tries its candidate spots in order and takes the first that is clear of the shape and of labels already placed */
+    const CW = { " ": .278, m: .889 }, tw = t => [...String(t)].reduce((a, c) => a + (CW[c] || .556), 0) * fs;
+    const box = (c, w) => { const [x, y, an] = c, l = an === "start" ? x : an === "end" ? x - w : x - w / 2; return [l - 2, y - fs * .42, l + w + 2, y + fs * .42]; };
+    const hit = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+    const solid = [[x0 + 1, y0 + 1, xn - 1, yh - 1], [xn - 1, yc + 1, xw - 1, yh - 1]], used = [], out = [];
+    const place = (t, cands) => { if (!t) return; const w = tw(t); let pick = cands[0]; for (const c of cands) { const bx = box(c, w); if (!solid.some(r => hit(bx, r)) && !used.some(r => hit(bx, r))) { pick = c; break; } } used.push(box(pick, w)); out.push(T(pick[0], pick[1], t, { fs, b: true, a: pick[2] })); };
+    const up = fs * .75, mx = (xn + xw) / 2;
+    place(lb.left, [[x0 - 7, (y0 + yh) / 2, "end"]]);
+    place(lb.bottom, [[(x0 + xw) / 2, yh + fs * .9, "middle"]]);
+    place(lb.top, [[(x0 + xn) / 2, y0 - up, "middle"], [x0, y0 - up, "start"], [xn, y0 - up, "end"]]);
+    place(lb.right, [[xw + 7, (yc + yh) / 2, "start"], [xw + 7, yh - fs * .5, "start"]]);
+    place(lb.innerV, [[xn + 7, (y0 + yc) / 2, "start"], [xn + 7, y0 + fs * .5, "start"], [xw + 7, (y0 + yc) / 2, "start"], [xw + 7, y0, "start"], [xw + 7, y0 - up, "start"]]);
+    place(lb.innerH, [[mx, yc - up, "middle"], [xw, yc - up, "end"], [xw + 7, yc - fs * .45, "start"], [mx, y0 - up, "middle"], [xw + 7, y0 - up, "start"], [mx, y0 - up * 2.2, "middle"]]);
+    const ext = used.concat([[x0 - 2, y0 - 2, xw + 2, yh + 2]]), L0 = Math.min(...ext.map(r => r[0])) - 4, T0 = Math.min(...ext.map(r => r[1])) - 4, R0 = Math.max(...ext.map(r => r[2])) + 4, B0 = Math.max(...ext.map(r => r[3])) + 4;
+    const grid = o.grid ? (() => { let s = ""; for (let i = 1; i < Wv; i++) s += L(X(i), Y(i > Wv - cw ? ch : 0), X(i), Y(Hv), { w: .7, c: SH2 }); for (let j = 1; j < Hv; j++) s += L(X(0), Y(j), X(j < ch ? Wv - cw : Wv), Y(j), { w: .7, c: SH2 }); return s; })() : "";
+    return pic(R0 - L0, B0 - T0, () => `<g transform="translate(${f1(-L0)} ${f1(-T0)})">` + PG(pts, { f: o.grid ? W : SH }) + grid + out.join("") + "</g>");
   }
   function gridShape(cells, gw, gh, o = {}) { // cells: array of [x,y]; half: triangles [x,y,'tl'|'br'...]
     const u = Math.min(16, 200 / gw, 130 / gh);
