@@ -1141,16 +1141,16 @@ const P = (() => {
   }
 
   /* ---- measures ---- */
-  function ruler(len, o = {}) { // object of length len (cm) drawn above a ruler starting at 0
-    const max = Math.ceil(len) + 1 + (o.extra || 0), u = Math.min(28, 300 / max), Wd = max * u + 24;
-    return pic(Wd, 74, () => {
-      let s = Rc(10, 36, max * u + 6, 32, { f: W, w: 1.2 });
-      for (let i = 0; i <= max * 10; i++) { const x = 13 + i * u / 10, big = i % 10 === 0, mid = i % 5 === 0; if (!o.mm && !big && !mid) continue; s += L(x, 36, x, 36 + (big ? 12 : mid ? 8 : 4), { w: big ? 1.2 : .6 }); if (big) s += T(x, 56, String(i / 10), { fs: 9 }); }
-      s += T(Wd - 18, 63, "cm", { fs: 8, c: MUT });
-      const kind = o.obj || "pencil", x1 = 13 + len * u;
-      if (kind === "pencil") s += PG([[13, 16], [x1 - 12, 10], [x1 - 12, 26], [13, 22]], { f: SH }).replace(/points="[^"]*"/, `points="13,12 ${f1(x1 - 12)},12 ${f1(x1)},19 ${f1(x1 - 12)},26 13,26"`) + L(x1 - 12, 12, x1 - 12, 26, { w: 1 });
-      else s += Rc(13, 12, len * u, 14, { rx: 4, f: SH });
-      return s + L(13, 8, 13, 36, { w: .8, dash: "2 2", c: MUT }) + L(x1, 8, x1, 36, { w: .8, dash: "2 2", c: MUT });
+  function ruler(len, o = {}) { // object of length len (cm) drawn above a ruler starting at 0; always at least 0-12 cm so every ruler on a sheet is the same scale
+    const max = Math.max(12, Math.ceil(len) + 1 + (o.extra || 0)), u = Math.min(28, 340 / max), x0 = 16, Wd = max * u + 2 * x0, fs = Math.min(20, u * .7), oy = 4, oh = 16, ry = oy + oh + 6, rh = 46;
+    return pic(Wd, ry + rh + 2, () => {
+      let s = Rc(6, ry, max * u + 20, rh, { f: W, w: 1.6 });
+      for (let i = 0; i <= max * 10; i++) { const x = x0 + i * u / 10, big = i % 10 === 0, mid = i % 5 === 0; if (!o.mm && !big && !mid) continue; s += L(x, ry, x, ry + (big ? 14 : mid ? 9 : 5), { w: big ? 1.6 : mid ? 1.1 : .8 }); if (big) s += T(x, ry + 15 + fs * .6, String(i / 10), { fs }); }
+      s += T(x0 + u / 2, ry + rh - 5, "cm", { fs: 9, c: MUT });
+      const kind = o.obj || "pencil", x1 = x0 + len * u, ym = oy + oh / 2;
+      if (kind === "pencil") s += PG([[x0, oy], [x1 - 13, oy], [x1, ym], [x1 - 13, oy + oh], [x0, oy + oh]], { f: SH }) + L(x1 - 13, oy, x1 - 13, oy + oh, { w: 1.2 });
+      else s += Rc(x0, oy, len * u, oh, { rx: 5, f: SH });
+      return s + L(x0, 0, x0, ry, { w: .9, dash: "3 2", c: MUT }) + L(x1, 0, x1, ry, { w: .9, dash: "3 2", c: MUT });
     });
   }
   function bricks(len, kind) { // object above a row of uniform non-standard units
@@ -1171,7 +1171,7 @@ const P = (() => {
     return pic(levels.length * 60 + 10, 90, () => levels.map((lv, i) => { const x = 14 + i * 60, top = 14, bot = 72, y = bot - (bot - top) * lv; return (lv > 0 ? Rc(x + 1, y, 38, bot - y, { f: SH, w: 0 }) : "") + PA(`M${x} ${top} L${x} ${bot} L${x + 40} ${bot} L${x + 40} ${top}`, { w: 1.8 }) + T(x + 20, 84, String.fromCharCode(65 + i), { fs: 11, b: true }); }).join(""));
   }
   function rect(w, h, o = {}) { // labels: o.lw, o.lh (strings). o.grid for counting squares
-    const fs = 18, sc = Math.min(150 / w, 90 / h), W2 = w * sc, H2 = h * sc, x = 22, y = 10, Wd = W2 + x + (o.lh ? 70 : 22), Hd = H2 + y + (o.lw ? fs * 1.6 : 10);
+    const fs = 15, sc = Math.min(175 / w, 85 / h), W2 = w * sc, H2 = h * sc, x = 20, y = 10, Wd = W2 + x + (o.lh ? 60 : 20), Hd = H2 + y + (o.lw ? fs * 1.6 : 10);
     return pic(Wd, Hd, () => {
       let s = Rc(x, y, W2, H2, { f: o.grid ? W : SH });
       if (o.grid) { for (let i = 1; i < w; i++) s += L(x + i * sc, y, x + i * sc, y + H2, { w: .7, c: SH2 }); for (let j = 1; j < h; j++) s += L(x, y + j * sc, x + W2, y + j * sc, { w: .7, c: SH2 }); }
@@ -1181,7 +1181,7 @@ const P = (() => {
     });
   }
   function lshape(o) { // o: {W,H,cw,ch, labels:{top,left,bottom,right,innerV,innerH}} cut from top-right corner
-    const fs = 18, { W: Wv, H: Hv, cw, ch } = o, sc = Math.min(170 / Wv, 100 / Hv), X = v => v * sc, Y = v => v * sc;
+    const fs = 16, { W: Wv, H: Hv, cw, ch } = o, sc = Math.min(180 / Wv, 110 / Hv), X = v => v * sc, Y = v => v * sc;
     const pts = [[0, 0], [Wv - cw, 0], [Wv - cw, ch], [Wv, ch], [Wv, Hv], [0, Hv]].map(p => [X(p[0]), Y(p[1])]);
     const lb = o.labels || {}, x0 = X(0), xn = X(Wv - cw), xw = X(Wv), y0 = Y(0), yc = Y(ch), yh = Y(Hv);
     /* label placement: each label tries its candidate spots in order and takes the first that is clear of the shape and of labels already placed */
@@ -1590,7 +1590,7 @@ window.addEventListener("DOMContentLoaded", function () {
   }
   const eqHTML = (eq, ctx) => '<span class="eq">' + eq.map(t => tokHTML(t, ctx)).join("") + '</span>';
   function picHTML(pic, key, L) {
-    const k = 1.25, maxH = (L.ph || 30) * 4.6, sc = Math.min(k, maxH / pic.h);
+    const k = 1.45, maxH = (L.ph || 30) * 5.4, sc = Math.min(k, maxH / pic.h);
     return '<div class="pic"><svg viewBox="0 0 ' + pic.w + ' ' + pic.h + '" width="' + Math.round(pic.w * sc) + '" height="' + Math.round(pic.h * sc) + '" role="img" aria-label="picture for this question">' + pic.s(key) + '</svg></div>';
   }
   const ansStr = q => q.blanks.map(b => b.b).join(", ");
@@ -1812,10 +1812,12 @@ window.addEventListener("DOMContentLoaded", function () {
           if (q.p) { setFont(10.5); const ls = doc.splitTextToSize(pdfText(q.p), innerW); ls.forEach((ln, li) => say(ln, innerX, cy + li * 4.5)); cy += ls.length * 4.5; } else cy -= 1.5;
           const eqFs0 = 13, eqH = q.eq ? (hasFrac(q.eq) ? 11 : 8) : 0, lineH = q.line ? 9 : 0;
           if (q.pic) {
-            const avail = y0 + cellH - cy - eqH - lineH - 2.5, ph = S.work ? avail * 0.55 : Math.min(avail, Math.max(L.ph || 30, avail * 0.8));
-            const sc = Math.min(ph / q.pic.h, innerW / q.pic.w, 0.46), pw = q.pic.w * sc, phh = q.pic.h * sc;
+            const avail = y0 + cellH - cy - eqH - lineH - 2.5, ph = S.work ? avail * 0.55 : avail;
+            // a picture can either sit above the answer line, or come down beside it if it fits in the space to its left; take whichever lets it be bigger
+            const ansW = q.line ? 36 : 0, sc1 = Math.min(ph / q.pic.h, innerW / q.pic.w, 0.6), sc2 = q.line && !S.work ? Math.min((ph + lineH - 1) / q.pic.h, (innerW - ansW) / q.pic.w, 0.6) : 0;
+            const beside = sc2 > sc1 * 1.05, sc = beside ? sc2 : sc1, pw = q.pic.w * sc, phh = q.pic.h * sc, areaW = beside ? innerW - ansW : innerW;
             const data = imgs.get(q.pic.s(withAnswers));
-            if (data && phh > 2) doc.addImage(data, "PNG", innerX + (innerW - pw) / 2, cy, pw, phh, undefined, "FAST");
+            if (data && phh > 2) doc.addImage(data, "PNG", innerX + (areaW - pw) / 2, cy, pw, phh, undefined, "FAST");
             cy += phh + 2;
           }
           if (q.eq) {
