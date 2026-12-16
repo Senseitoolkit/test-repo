@@ -149,7 +149,7 @@ h1{font-size:27px;line-height:1.15;margin-top:2px}.meta{color:var(--muted);font-
   </div>
   <div class="cv-tabs" id="cvTabs" role="tablist" aria-label="Sections"></div>
   <div class="cv-body"><aside class="cv-text" id="cvText" hidden></aside><div class="cv-main" id="cvMain" tabindex="-1"><div class="inner" id="cvInner"></div></div></div>
-  <div class="cv-nav"><button class="btn ghost" id="cvPrev" type="button">◀ Back</button><span class="count" id="cvCount"></span><button class="btn" id="cvNext" type="button">Next ▶</button><span class="note" style="margin:0">Space shows the next answer · arrow keys change activity</span></div>
+  <div class="cv-nav"><button class="btn ghost" id="cvPrev" type="button">◀ Back</button><span class="count" id="cvCount"></span><button class="btn" id="cvNext" type="button">Next ▶</button><span class="note" style="margin:0">Next shows one answer at a time, then moves on · Shift + → skips to the next activity</span></div>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
 
@@ -1904,16 +1904,20 @@ function actHTML(a,si,ai){
 function showSlide(){
   const s=C.slides[C.i];if(!s)return;const first=s.acts[0];
   $("cvTitle").textContent=secLabel(s.sec);$("cvSub").textContent=`${S.pack.grade.name} · ${S.pack.tierName} · version ${S.pack.ver+1}`;
-  $("cvCount").textContent=`${C.i+1} of ${C.slides.length}`;$("cvPrev").disabled=C.i===0;$("cvNext").disabled=C.i===C.slides.length-1;
+  $("cvCount").textContent=`${C.i+1} of ${C.slides.length}`;
   const ids=[...new Set(C.slides.map(x=>x.sec.id))];
   $("cvTabs").innerHTML=ids.map(id=>{const k=C.slides.findIndex(x=>x.sec.id===id),sec=C.slides[k].sec;return `<button type="button" role="tab" data-jump="${k}" aria-current="${sec.id===s.sec.id}">${esc(sec.title)}</button>`;}).join("");
   const cur=$("cvTabs").querySelector('[aria-current="true"]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:"nearest",inline:"nearest"});
   const tx=$("cvText");if(s.passage){const same=tx.dataset.id===s.sec.id;tx.hidden=false;if(!same){tx.dataset.id=s.sec.id;tx.innerHTML=`<h3>${esc(s.passage.title)}</h3>`+s.passage.blocks.map(b=>`<p class="${b.type==="h"?"h":b.type==="caption"?"cap":""}">${esc(b.text)}</p>`).join("");tx.scrollTop=0;}}else{tx.hidden=true;tx.dataset.id="";}
   $("cvInner").innerHTML=`<div class="cv-h"><h2>${esc(s.title)}</h2>${s.tag?`<span class="tag">${esc(s.tag)}</span>`:""}</div>${first.intro?`<p class="intro">${esc(first.intro)}</p>`:""}`+s.acts.map((a,ai)=>actHTML(a,s.k,ai)).join("");
-  $("cvMain").scrollTop=0;
+  $("cvMain").scrollTop=0;navState();
 }
 const items=()=>[...$("cvInner").querySelectorAll("[data-id]")];
-function setShown(el,v){C.shown[el.dataset.id]=v;el.classList.toggle("on",v);}
+function setShown(el,v){C.shown[el.dataset.id]=v;el.classList.toggle("on",v);navState();}
+function navState(){const it=items(),any=it.some(el=>C.shown[el.dataset.id]),all=it.every(el=>C.shown[el.dataset.id]);$("cvPrev").disabled=C.i===0&&!any;$("cvNext").disabled=C.i===C.slides.length-1&&all;}
+/* forward: show the next hidden answer, and move to the next activity only when every answer is showing; back undoes one step */
+function fwd(){const nx=items().find(el=>!C.shown[el.dataset.id]);if(nx){setShown(nx,true);nx.scrollIntoView({block:"nearest"});}else if(C.i<C.slides.length-1)go(C.i+1);}
+function back(){const on=items().filter(el=>C.shown[el.dataset.id]),last=on[on.length-1];if(last){setShown(last,false);last.scrollIntoView({block:"nearest"});}else if(C.i>0)go(C.i-1);}
 function go(i){C.i=Math.max(0,Math.min(C.slides.length-1,i));showSlide();}
 const root=document.documentElement,realFs=()=>document.fullscreenElement||document.webkitFullscreenElement;
 async function enterFs(){try{const f=root.requestFullscreen||root.webkitRequestFullscreen;if(f)await f.call(root);}catch(e){}}
@@ -1921,14 +1925,14 @@ function exitFs(){if(realFs()){try{(document.exitFullscreen||document.webkitExit
 function closeClass(){exitFs();$("vClass").hidden=true;$("app").hidden=false;S.inClass=false;$("startClass").focus();}
 $("startClass").addEventListener("click",()=>{if(!S.pack)return;const sl=buildSlides(S.pack,S.sel);if(!sl.length){toast("Tick at least one section to review.");return;}
   C.slides=sl;C.i=0;C.shown={};S.inClass=true;$("app").hidden=true;$("vClass").hidden=false;$("cvText").dataset.id="";showSlide();enterFs();$("cvMain").focus();});
-$("cvExit").addEventListener("click",closeClass);$("cvPrev").addEventListener("click",()=>go(C.i-1));$("cvNext").addEventListener("click",()=>go(C.i+1));
+$("cvExit").addEventListener("click",closeClass);$("cvPrev").addEventListener("click",back);$("cvNext").addEventListener("click",fwd);
 $("cvAll").addEventListener("click",()=>items().forEach(el=>setShown(el,true)));$("cvNone").addEventListener("click",()=>items().forEach(el=>setShown(el,false)));
 $("cvFs").addEventListener("click",()=>realFs()?exitFs():enterFs());
 document.addEventListener("fullscreenchange",()=>{$("cvFs").textContent=realFs()?"Exit full screen":"Full screen";});
 $("vClass").addEventListener("click",e=>{const j=e.target.closest("[data-jump]");if(j){go(+j.dataset.jump);return;}const el=e.target.closest("[data-id]");if(el)setShown(el,!C.shown[el.dataset.id]);});
 document.addEventListener("keydown",e=>{if(!S.inClass||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.key==="ArrowRight"){go(C.i+1);e.preventDefault();}else if(e.key==="ArrowLeft"){go(C.i-1);e.preventDefault();}
-  else if(e.key===" "){const nx=items().find(el=>!C.shown[el.dataset.id]);if(nx){setShown(nx,true);nx.scrollIntoView({block:"nearest"});}else if(C.i<C.slides.length-1)go(C.i+1);e.preventDefault();}
+  if(e.key==="ArrowRight"||e.key==="PageDown"||e.key===" "){e.shiftKey&&e.key!==" "?go(C.i+1):fwd();e.preventDefault();}
+  else if(e.key==="ArrowLeft"||e.key==="PageUp"){e.shiftKey?go(C.i-1):back();e.preventDefault();}
   else if(e.key==="Escape"&&!realFs())closeClass();});
 document.addEventListener("keyup",e=>{if(S.inClass&&e.key===" ")e.preventDefault();});
 
