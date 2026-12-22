@@ -859,6 +859,11 @@ kbd { font-family: var(--f-mono); font-size: 10.5px; border: 1px solid currentCo
   .insp { bottom: 56px; max-height: 42%; }
 }
 .bench.dragging .insp, .bench.dragging .tip { opacity: 0; pointer-events: none; }
+/* light cutting mat, with darker rings and guides so they show up on it */
+:root { --bench: #e6f3ec; --bench-2: #d3e7dc; --bench-grid: rgba(20, 95, 72, 0.09); --bench-major: rgba(20, 95, 72, 0.2); --bench-ink: #17352c; --snap: #e87a00; --join: #17a856; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bench: #33766a; --bench-2: #2a6459; --bench-grid: rgba(214, 240, 226, 0.1); --bench-major: rgba(214, 240, 226, 0.22); --bench-ink: #eef7f1; --snap: #ffd34d; --join: #7df0a4; } }
+:root[data-theme="dark"] { --bench: #33766a; --bench-2: #2a6459; --bench-grid: rgba(214, 240, 226, 0.1); --bench-major: rgba(214, 240, 226, 0.22); --bench-ink: #eef7f1; --snap: #ffd34d; --join: #7df0a4; }
+.bench { box-shadow: inset 0 0 0 1px var(--line); }
 </style>
 
 </head>
@@ -1331,7 +1336,7 @@ function card(g, w, h, col) {
 }
 function plate(g, text, x, y, align = "center", font = "600 12px " + F_BODY) { // a small dark name plate, readable on the mat
   g.font = font; g.textBaseline = "middle"; const w = g.measureText(text).width + 14, x0 = align === "center" ? x - w / 2 : align === "left" ? x : x - w;
-  rr(g, x0, y - 9, w, 18, 9); g.fillStyle = "rgba(6,28,23,0.62)"; g.fill(); g.textAlign = "center"; g.fillStyle = K["bench-ink"]; g.fillText(text, x0 + w / 2, y + 0.5);
+  rr(g, x0, y - 9, w, 18, 9); g.fillStyle = "rgba(12,44,36,0.78)"; g.fill(); g.textAlign = "center"; g.fillStyle = "#f2faf5"; g.fillText(text, x0 + w / 2, y + 0.5);
 }
 function label(g, text, y) { plate(g, text, 0, y + 8); }
 let glows = [], GO = { x: 0, y: 0 };
@@ -1792,8 +1797,8 @@ function render() {
     g.globalAlpha = 1;
   }
   if (hover.c && hover.c !== sel && !drag && comps.includes(hover.c)) { // what you would pick up
-    const T = TYPES[hover.c.type], G = geo(hover.c); g.strokeStyle = "rgba(255,255,255,0.4)"; g.lineCap = "round";
-    if (T.kind === "machine") { g.lineWidth = 4; rr(g, G.mx - T.w / 2 - 4, G.my - T.h / 2 - 4, T.w + 8, T.h + 8, 15); } else { g.lineWidth = 13; g.beginPath(); g.moveTo(G.a.x, G.a.y); g.lineTo(G.b.x, G.b.y); } g.stroke();
+    const T = TYPES[hover.c.type], G = geo(hover.c); g.strokeStyle = K["bench-ink"]; g.globalAlpha = 0.28; g.lineCap = "round";
+    if (T.kind === "machine") { g.lineWidth = 4; rr(g, G.mx - T.w / 2 - 4, G.my - T.h / 2 - 4, T.w + 8, T.h + 8, 15); } else { g.lineWidth = 13; g.beginPath(); g.moveTo(G.a.x, G.a.y); g.lineTo(G.b.x, G.b.y); } g.stroke(); g.globalAlpha = 1;
   }
   // 3. current flow
   if (ui.flow) {
@@ -1819,7 +1824,7 @@ function render() {
       g.fillStyle = K.copper; g.beginPath(); g.arc(v.x, v.y, 5.2, 0, 7); g.fill();
       g.fillStyle = "rgba(255,236,210,0.75)"; g.beginPath(); g.arc(v.x - 1.5, v.y - 1.8, 1.8, 0, 7); g.fill();
     }
-    if (!drag && hover.v === id && ui.selV !== id) { g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.arc(v.x, v.y, 14, 0, 7); g.stroke(); }
+    if (!drag && hover.v === id && ui.selV !== id) { g.strokeStyle = K["bench-ink"]; g.lineWidth = 2.5; g.beginPath(); g.arc(v.x, v.y, 14, 0, 7); g.stroke(); }
     if (ui.selV === id) { g.strokeStyle = K.join; g.lineWidth = 3.5; g.beginPath(); g.arc(v.x, v.y, 14, 0, 7); g.stroke(); }
   }
   drawSnapUI(g, performance.now() / 1000);
@@ -1842,12 +1847,13 @@ function render() {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const dim = room.lights ? 0 : 0.62;
   if (dim) { g.fillStyle = `rgba(4,8,16,${dim})`; g.fillRect(0, 0, W, H); }
-  g.globalCompositeOperation = "lighter";
+  const day = room.lights && !K.dark; // on the light mat a glow is painted as colour, since adding light would just turn it white
+  g.globalCompositeOperation = day ? "source-over" : "lighter";
   for (const L of glows) {
     const x = L.x * view.s + view.x, y = L.y * view.s + view.y, r = L.r * view.s;
     const grd = g.createRadialGradient(x, y, 0, x, y, r);
-    const a = L.a * (room.lights ? 0.45 : 1);
-    grd.addColorStop(0, `rgba(${L.color},${a})`); grd.addColorStop(1, `rgba(${L.color},0)`);
+    const a = L.a * (day ? 0.62 : room.lights ? 0.45 : 1), rgb = day && L.color === "255,226,140" ? "255,196,40" : L.color;
+    grd.addColorStop(0, `rgba(${rgb},${a})`); grd.addColorStop(1, `rgba(${rgb},0)`);
     g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
   }
   g.globalCompositeOperation = "source-over";
@@ -4859,7 +4865,7 @@ function drawSnapUI(g, t) {
   if (helper && !drag && !from && !tipsOff && !game.active) dash(helper.pts, K.snap, 5);
   if (from) { // the end you picked is waiting for a partner
     const to = hover.v && !whyNot(from, hover.v) ? hover.v : null;
-    if (to) { dash(route(from, to), K.join, 5); } else if (hover.p && !finger) dash([verts[from], hover.p], "rgba(255,211,77,0.6)", 4);
+    if (to) { dash(route(from, to), K.join, 5); } else if (hover.p && !finger) dash([verts[from], hover.p], K.snap, 4);
   }
   if (P || from) { // every end that could be joined
     const mv = P ? (drag.mode === "vertex" ? [drag.vid] : [drag.c.a, drag.c.b]) : [from], ex = new Set(mv); mv.forEach(id => barred(id, []).forEach(k => ex.add(k)));
@@ -4867,7 +4873,7 @@ function drawSnapUI(g, t) {
     g.globalAlpha = 1;
   }
   if (!P) return;
-  for (const k of P.guides) { g.strokeStyle = "rgba(255,255,255,0.65)"; g.lineWidth = 1.4 / view.s; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(k.p.x, k.p.y); g.lineTo(k.v.x, k.v.y); g.stroke(); g.setLineDash([]); }
+  for (const k of P.guides) { g.strokeStyle = K["bench-ink"]; g.lineWidth = 1.4 / view.s; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(k.p.x, k.p.y); g.lineTo(k.v.x, k.v.y); g.stroke(); g.setLineDash([]); }
   const spots = P.insert ? [P.insert.pa, P.insert.pb] : P.joins;
   for (const s of spots) { g.fillStyle = K.join; g.globalAlpha = 0.28; g.beginPath(); g.arc(s.x, s.y, 22 + pulse * 5, 0, 7); g.fill(); g.globalAlpha = 1; g.strokeStyle = K.join; g.lineWidth = 3.5; g.beginPath(); g.arc(s.x, s.y, 14, 0, 7); g.stroke(); g.fillStyle = "#fff"; g.beginPath(); g.arc(s.x, s.y, 4.5, 0, 7); g.fill(); }
   if (!spots.length) return;
@@ -4989,7 +4995,7 @@ function benchTip() {
   if (ui.selV) return "";
   if (helper) return "Nearly there! One more wire closes the loop.";
   const loose = Object.keys(verts).filter(id => degree(id) === 1).length;
-  if (loose) return "Yellow rings are loose ends. Drag one onto another end, or tap one and then the other.";
+  if (loose) return "The open rings are loose ends. Drag one onto another end, or tap one and then the other.";
   if (comps.some(c => c.st.status === "over")) return "A part has too much power and will burn out. Tap it to see why.";
   if (comps.some(c => c.type === "switch" && !c.p.closed)) return "A switch is open, so its loop is off. Tap the switch to close it.";
   if (comps.some(c => c.st.status === "weak")) return "A part is low on power. Tap it to find out why.";
