@@ -1,689 +1,740 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fable Mad Libs</title>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700;9..144,900&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --sky: #e8f0e4;
-      --sun: #f5c542;
-      --sun-glow: #fde68a;
-      --stone: #3d3d3d;
-      --cream: #fdf8f0;
-      --cream-dark: #f5ece0;
-      --ink: #2c2c2c;
-      --card-shadow: 0 2px 20px rgba(74,124,89,0.12);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Nunito', sans-serif; background: var(--sky); color: var(--ink); min-height: 100vh; overflow-x: hidden; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fable Mad Libs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700;9..144,900&family=Kalam:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --c:#3b6b4a;                 /* story colour, set by script */
+  --ground:#4a7c59;
+  --ink:#26302b; --soft:#59635d; --paper:#fff;
+  --tint:color-mix(in srgb,var(--c) 11%,#fff);
+  --line:color-mix(in srgb,var(--c) 26%,#fff);
+  --sun:#f5c542;
+  --display:'Fraunces',Georgia,serif;
+  --body:'Nunito',system-ui,sans-serif;
+  --hand:'Kalam','Comic Sans MS','Chalkboard SE',cursive;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:var(--body);font-size:1rem;line-height:1.5;color:var(--ink);background:var(--tint);min-height:100vh;transition:background .4s}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-    .scene { position: relative; width: 100%; height: 240px; overflow: hidden; background: linear-gradient(180deg, #c9e4ca 0%, #e8f0e4 100%); }
-    .hill { position: absolute; border-radius: 50%; }
-    .hill-1 { width: 600px; height: 300px; background: #6ba368; left: -5%; bottom: -40%; }
-    .hill-2 { width: 500px; height: 280px; background: #5a9a58; left: 30%; bottom: -50%; }
-    .hill-3 { width: 700px; height: 320px; background: #4a7c59; right: -10%; bottom: -45%; }
-    .sun-orb { position: absolute; top: 30px; right: 80px; width: 70px; height: 70px; background: var(--sun); border-radius: 50%; box-shadow: 0 0 40px var(--sun-glow); animation: pulse-sun 4s ease-in-out infinite; }
-    @keyframes pulse-sun { 0%,100%{box-shadow:0 0 40px var(--sun-glow),0 0 80px rgba(245,197,66,.3)} 50%{box-shadow:0 0 55px var(--sun-glow),0 0 110px rgba(245,197,66,.4)} }
-    .water-line { position: absolute; bottom: 0; width: 100%; height: 24px; background: linear-gradient(90deg,transparent,#a8d4f0,#5b9bd5,#a8d4f0,transparent); opacity: 0.6; animation: water-flow 3s ease-in-out infinite; }
-    @keyframes water-flow { 0%,100%{transform:translateX(-5px)} 50%{transform:translateX(5px)} }
-    .scene-emoji { position: absolute; font-size: 28px; bottom: 60px; animation: goat-bounce 2s ease-in-out infinite; }
-    .e1{left:18%;font-size:20px;animation-delay:0s} .e2{left:27%;font-size:26px;animation-delay:.4s} .e3{left:37%;font-size:34px;animation-delay:.8s}
-    @keyframes goat-bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-    .title-wrap { position: absolute; bottom: 36px; right: 40px; text-align: right; }
-    .title-wrap h1 { font-family:'Fraunces',serif; font-weight:900; font-size:2.4rem; color:var(--stone); line-height:1; letter-spacing:-1px; }
-    .title-wrap .subtitle { font-size:.9rem; margin-top:4px; font-weight:600; transition:color .3s; }
+/* ---------- scene ---------- */
+.scene{position:relative;height:300px;overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene h1{position:absolute;top:26px;left:max(24px,calc(50% - 480px));font:900 3.2rem/.92 var(--display);letter-spacing:-.03em;color:var(--ink)}
+#cast{transition:transform .9s cubic-bezier(.4,0,.2,1)}
+#cast text{animation:bob 1.8s ease-in-out infinite;text-anchor:middle}
+#cast g:nth-child(2) text{animation-delay:.3s}#cast g:nth-child(3) text{animation-delay:.6s}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.flake{animation:fall 7s linear infinite}
+@keyframes fall{from{transform:translateY(-40px)}to{transform:translateY(330px)}}
 
-    .container { max-width: 700px; margin: 0 auto; padding: 28px 20px 60px; }
+main{max-width:1008px;margin:0 auto;padding:24px 24px 72px}
 
-    /* FABLE TABS */
-    .fable-tabs-wrap { overflow-x: auto; padding-bottom: 6px; margin-bottom: 20px; }
-    .fable-tabs-wrap::-webkit-scrollbar { height: 4px; }
-    .fable-tabs-wrap::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
-    .fable-tabs { display: flex; gap: 8px; width: max-content; }
-    .fable-tab {
-      border: 2px solid #e0e0e0; border-radius: 50px; padding: 9px 18px;
-      font-family:'Nunito',sans-serif; font-weight:700; font-size:.85rem;
-      cursor:pointer; transition:all .22s; background:white; color:#777;
-      white-space: nowrap; box-shadow: 0 1px 6px rgba(0,0,0,.06);
-    }
-    .fable-tab:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,.1); }
-    .fable-tab.active { border-color:var(--fable-color); color:var(--fable-color); transform:translateY(-2px); box-shadow:0 4px 14px rgba(0,0,0,.12); }
+/* ---------- book shelf ---------- */
+.books{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;padding:10px 0 12px;border-bottom:8px solid var(--line);transition:border-color .4s}
+.book{position:relative;min-height:122px;padding:12px 8px 10px 16px;border-radius:4px 9px 9px 4px;background:var(--b);color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:transform .2s,box-shadow .2s}
+.book::before{content:'';position:absolute;inset:0 auto 0 0;width:8px;border-radius:4px 0 0 4px;background:rgba(0,0,0,.22)}
+.book span:first-child{font-size:1.6rem;line-height:1}
+.book span:last-child{font:700 .86rem/1.15 var(--display)}
+.book:hover{transform:translateY(-5px)}
+.book[aria-pressed=true]{transform:translateY(-10px);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--b)}
 
-    .fable-banner {
-      background:white; border-radius:16px; padding:18px 22px; margin-bottom:24px;
-      box-shadow:var(--card-shadow); border-left:5px solid var(--fable-color,#4a7c59); transition:border-color .3s;
-    }
-    .fable-banner h2 { font-family:'Fraunces',serif; font-weight:900; font-size:1.3rem; color:var(--stone); margin-bottom:4px; }
-    .fable-banner p { font-size:.92rem; color:#666; line-height:1.5; }
+/* ---------- workspace ---------- */
+.work{max-width:720px;margin:32px auto 0}
+.intro{display:flex;gap:16px 24px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.intro>div:first-child{flex:1 1 320px}
+h2{font:900 1.75rem/1.12 var(--display);letter-spacing:-.015em;text-wrap:balance}
+.intro p{color:var(--soft);margin-top:4px}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:4px}
+.seg button{padding:8px 14px;border-radius:9px;font-weight:700;font-size:.9rem;min-height:40px}
+.seg [aria-pressed=true]{background:#fff;color:var(--c)}
 
-    /* INPUT GRID */
-    .input-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-    @media(max-width:500px){ .input-grid{grid-template-columns:1fr} .title-wrap h1{font-size:1.7rem} .title-wrap{right:18px} .scene{height:200px} }
-    .field {
-      background:white; border-radius:14px; padding:13px 15px 11px;
-      box-shadow:var(--card-shadow); transition:transform .2s,box-shadow .2s,border-color .2s;
-      border:2px solid transparent; opacity:0; animation:field-in .4s ease forwards;
-    }
-    .field:focus-within { border-color:var(--fable-color,#6ba368); transform:translateY(-2px); box-shadow:0 4px 22px rgba(74,124,89,.18); }
-    .field label { display:block; font-size:.68rem; text-transform:uppercase; letter-spacing:1.2px; font-weight:700; color:var(--fable-color,#4a7c59); margin-bottom:5px; transition:color .3s; }
-    .field .hint { font-size:.73rem; color:#aaa; font-weight:400; text-transform:none; letter-spacing:0; }
-    .field input { width:100%; border:none; outline:none; font-family:'Fraunces',serif; font-size:1.1rem; font-weight:700; color:var(--stone); background:transparent; padding:2px 0; }
-    .field input::placeholder { color:#ccc; font-weight:400; }
-    @keyframes field-in { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.card{background:var(--paper);border-radius:20px;padding:28px 32px;border:2px solid var(--line)}
+.steps{display:flex;gap:5px;margin-bottom:26px}
+.steps button{flex:1;height:26px;position:relative}
+.steps button::after{content:'';position:absolute;inset:9px 0;border-radius:4px;background:var(--line);transition:background .2s}
+.steps .done::after{background:color-mix(in srgb,var(--c) 60%,#fff)}
+.steps [aria-current]::after{background:var(--c);inset:6px 0}
+.count{color:var(--soft);font-weight:700;font-size:.9rem}
+.ask{display:block;font:900 2rem/1.15 var(--display);letter-spacing:-.02em;margin-top:2px}
+.hint{color:var(--soft);margin-top:4px}
+.pen{width:100%;border:0;border-bottom:3px solid var(--c);border-radius:0;background:none;font:700 1.9rem/1.3 var(--hand);color:var(--c);padding:12px 2px 4px;outline:0}
+.pen:focus{background:linear-gradient(transparent 55%,var(--tint) 55%)}
+.pen::placeholder,.field input::placeholder{color:#757f79;font-family:var(--body);font-weight:400;font-size:1.05rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{border:2px solid var(--line);border-radius:10px;padding:7px 13px;min-height:42px;font-weight:700;font-size:.95rem;text-align:left}
+.chip:hover{border-color:var(--c)}
+.chip[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.chip.more{border-style:dashed;color:var(--c)}
 
-    /* BUTTONS */
-    .btn-row { display:flex; gap:11px; justify-content:center; margin-top:24px; flex-wrap:wrap; }
-    .btn { border:none; cursor:pointer; font-family:'Nunito',sans-serif; font-weight:700; font-size:.95rem; border-radius:50px; padding:13px 32px; transition:all .22s; letter-spacing:.4px; }
-    .btn-primary { background:var(--fable-color,#4a7c59); color:white; box-shadow:0 4px 14px rgba(74,124,89,.28); transition:background .3s,transform .2s,box-shadow .2s; }
-    .btn-primary:hover { filter:brightness(1.1); transform:translateY(-2px); }
-    .btn-primary:active { transform:translateY(0); }
-    .btn-secondary { background:white; color:#666; border:2px solid #ddd; }
-    .btn-secondary:hover { border-color:#bbb; background:#f8f8f8; }
-    .btn-shuffle { background:var(--sun); color:var(--stone); box-shadow:0 4px 10px rgba(245,197,66,.28); }
-    .btn-shuffle:hover { background:#f7d06b; transform:translateY(-2px); }
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.nav{margin-top:28px;justify-content:space-between}
+.btn{min-height:48px;padding:10px 22px;border-radius:12px;font-weight:800;border:2px solid var(--line);background:#fff;transition:transform .15s,border-color .15s}
+.btn:hover{border-color:var(--c)}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--c);border-color:var(--c);color:#fff}
+.btn.main:hover{background:color-mix(in srgb,var(--c) 86%,#000)}
+.btn.sun{background:var(--sun);border-color:var(--sun)}
+.btn.sun:hover{border-color:#b98a0c}
+.link{padding:10px 4px;font-weight:700;color:var(--c);text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.under{margin-top:16px;justify-content:space-between}
 
-    /* STORY */
-    .story-container { margin-top:28px; opacity:0; transform:translateY(20px); transition:opacity .6s ease,transform .6s ease; }
-    .story-container.visible { opacity:1; transform:translateY(0); }
-    .story-card { background:var(--cream); border-radius:20px; padding:30px 26px; box-shadow:0 4px 28px rgba(0,0,0,.08); border:2px solid var(--cream-dark); position:relative; overflow:hidden; }
-    .story-card::before { content:''; position:absolute; top:0; left:0; right:0; height:4px; background:var(--fable-color,#4a7c59); transition:background .3s; }
-    .story-label { font-family:'Fraunces',serif; font-weight:900; font-size:1.25rem; color:var(--fable-color,#4a7c59); margin-bottom:14px; display:flex; align-items:center; gap:8px; transition:color .3s; }
-    .story-text { font-size:1.02rem; line-height:1.88; color:#3a3a3a; white-space:pre-line; }
-    .story-text .filled { font-family:'Fraunces',serif; font-weight:700; color:var(--fable-color,#7a4988); padding:0 2px; }
-    .mascot { position:absolute; bottom:-2px; right:20px; font-size:38px; animation:mascot-rise .8s ease-out forwards; opacity:0; }
-    @keyframes mascot-rise { 0%{transform:translateY(30px);opacity:0} 100%{transform:translateY(0);opacity:1} }
-    .print-btn { margin-top:18px; background:none; border:1px dashed #ccc; padding:7px 16px; border-radius:8px; cursor:pointer; font-family:'Nunito',sans-serif; font-size:.83rem; color:#999; transition:all .2s; }
-    .print-btn:hover { border-color:var(--fable-color); color:var(--fable-color); }
-    @media print { .scene,.fable-tabs-wrap,.fable-banner,.input-grid,.btn-row,.print-btn{display:none!important} .story-container{opacity:1!important;transform:none!important} .story-card{box-shadow:none;border:1px solid #ddd} }
-  </style>
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px}
+.field{display:grid;grid-template-columns:1fr 44px;align-items:end}
+.field label{grid-column:1/-1;font-weight:800;font-size:.95rem}
+.field label small{font-weight:400;font-size:.88rem;color:var(--soft)}
+.field input{width:100%;min-width:0;border:0;border-bottom:2px solid var(--line);font:700 1.25rem/1.3 var(--hand);color:var(--c);padding:7px 2px 3px;background:none;border-radius:0;outline:0;height:44px}
+.field input:focus{border-color:var(--c);background:var(--tint)}
+.dice{width:44px;height:44px;font-size:1.15rem;border-radius:10px}
+.dice:hover{background:var(--tint)}
+
+/* ---------- story ---------- */
+.page{position:relative;background:var(--paper);border:2px solid var(--line);border-radius:6px 20px 20px 6px;border-left:12px solid var(--c);padding:36px 40px 32px}
+.page h2{font-size:2.2rem;color:var(--c);outline:0}
+.tip{color:var(--soft);font-size:.95rem;margin:6px 0 20px}
+#text p{font:400 1.14rem/1.85 var(--display);max-width:62ch;margin-bottom:1em;border-radius:8px;transition:background .25s,box-shadow .25s}
+#text p.saying{background:#fff3c4;box-shadow:0 0 0 8px #fff3c4}
+.word{font:700 1.06em/1.2 var(--hand);color:var(--c);border-bottom:2px solid var(--line);cursor:pointer;border-radius:3px 3px 0 0}
+.word:hover,.word.on{background:var(--tint);border-color:var(--c)}
+#text .moral{font-weight:700;border-top:2px solid var(--line);padding-top:18px;margin-top:26px}
+.end{font:900 1.2rem var(--display);color:var(--c)}
+.tools{margin-top:18px}
+.pop{position:absolute;z-index:5;width:min(330px,calc(100% - 24px));background:#fff;border:2px solid var(--c);border-radius:14px;padding:16px;box-shadow:0 12px 32px rgba(20,30,25,.2)}
+.pop label{font-weight:800}
+.pop .pen{font-size:1.4rem;padding-top:4px}
+.pop .chips{margin:12px 0}
+.pop .chip{font-size:.88rem;padding:5px 10px}
+
+.saved{max-width:720px;margin:44px auto 0}
+.saved h3{font:900 1.25rem var(--display);margin-bottom:8px}
+.saved li{display:flex;align-items:center;border-top:2px solid var(--line)}
+.saved li button:first-child{flex:1;text-align:left;padding:12px 4px;font-weight:700;min-height:48px;min-width:0}
+.saved li button:first-child:hover{color:var(--c)}
+.saved .x{padding:12px;color:var(--soft);font-weight:700;font-size:.9rem;min-height:48px}
+.saved .x:hover{color:#a52b1f}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:8px 10px 8px 18px;display:flex;gap:10px;align-items:center;min-height:48px;z-index:20;font-weight:600;width:max-content;max-width:calc(100% - 32px)}
+.toast button{padding:6px 12px;color:var(--sun);font-weight:800;min-height:40px}
+
+@media(max-width:820px){
+  .books{display:flex;overflow-x:auto;margin:0 -24px;padding:20px 24px 14px;scroll-snap-type:x proximity;scroll-padding:24px}
+  .book{flex:0 0 104px;scroll-snap-align:start}
+}
+@media(max-width:560px){
+  .scene{height:270px}.scene h1{font-size:2.4rem;top:18px;left:18px}
+  main{padding:14px 18px 72px}
+  .books{margin:0 -18px;padding-inline:18px;scroll-padding:18px}
+  .work{margin-top:24px}
+  .seg{width:100%}.seg button{flex:1}
+  .card{padding:20px}.ask{font-size:1.65rem}
+  .grid{grid-template-columns:1fr}
+  .page{padding:26px 20px 22px;border-left-width:8px}.page h2{font-size:1.75rem}
+  .tools .btn{flex:1 1 40%;padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  body{background:#fff}
+  .scene,.shelf,#entry,.tools,.tip,.saved,.toast,.pop{display:none!important}
+  .page{border:0;padding:0}.work{margin:0;max-width:none}
+  #text p{line-height:1.6;break-inside:avoid}
+}
+</style>
 </head>
 <body>
 
-<div class="scene">
-  <div class="sun-orb"></div>
-  <div class="hill hill-1"></div>
-  <div class="hill hill-2"></div>
-  <div class="hill hill-3"></div>
-  <span class="scene-emoji e1" id="em1">🐐</span>
-  <span class="scene-emoji e2" id="em2">🐐</span>
-  <span class="scene-emoji e3" id="em3">🐐</span>
-  <div class="water-line"></div>
-  <div class="title-wrap">
-    <h1>Fable<br>Mad Libs</h1>
-    <div class="subtitle" id="sceneSubtitle">Silly retellings of classic tales</div>
-  </div>
-</div>
+<header class="scene">
+  <svg id="scene" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <h1>Fable<br>Mad Libs</h1>
+</header>
 
-<div class="container">
-  <div class="fable-tabs-wrap"><div class="fable-tabs" id="fableTabs"></div></div>
-  <div class="fable-banner">
-    <h2 id="bannerTitle"></h2>
-    <p id="bannerDesc"></p>
-  </div>
-  <div class="input-grid" id="inputGrid"></div>
-  <div class="btn-row">
-    <button class="btn btn-shuffle" onclick="randomFill()">🎲 Random</button>
-    <button class="btn btn-primary" onclick="makeStory()">📖 Make Story</button>
-    <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
-  </div>
-  <div class="story-container" id="storyContainer">
-    <div class="story-card">
-      <div class="story-label" id="storyLabel">📜 Your Story</div>
-      <div class="story-text" id="storyText"></div>
-      <span class="mascot" id="mascot"></span>
-      <button class="print-btn" onclick="window.print()">🖨️ Print this story</button>
+<main>
+  <nav class="shelf" aria-label="Pick a tale"><div class="books" id="books"></div></nav>
+
+  <section class="work" id="entry" aria-label="Choose your words">
+    <div class="intro">
+      <div><h2 id="title"></h2><p id="desc"></p></div>
+      <div class="seg" role="group" aria-label="How to enter words">
+        <button data-mode="step">One at a time</button><button data-mode="all">All at once</button>
+      </div>
     </div>
-  </div>
-</div>
+    <form class="card" id="form" autocomplete="off"></form>
+    <div class="row under">
+      <button class="btn sun" id="surprise">🎲 Fill the blanks for me</button>
+      <button class="link" id="clear">Clear all words</button>
+    </div>
+  </section>
+
+  <section class="work" id="story" aria-label="Your story" hidden>
+    <article class="page" id="page">
+      <h2 id="head" tabindex="-1"></h2>
+      <p class="tip">Tap any coloured word to change it.</p>
+      <div id="text"></div>
+      <div class="end" id="end"></div>
+      <div class="pop" id="pop" role="dialog" aria-label="Change this word" hidden></div>
+    </article>
+    <div class="row tools">
+      <button class="btn main" id="read">🔊 Read aloud</button>
+      <button class="btn sun" id="remix">🎲 Remix</button>
+      <button class="btn" id="save">⭐ Save</button>
+      <button class="btn" id="copy">Copy</button>
+      <button class="btn" id="print">Print</button>
+    </div>
+    <div class="row tools">
+      <button class="link" id="edit">← Back to my words</button>
+      <button class="link" id="again" style="margin-left:auto">Next tale →</button>
+    </div>
+  </section>
+
+  <section class="saved" id="saved" hidden><h3>Saved stories</h3><ul id="savedList" style="list-style:none"></ul></section>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
-function w(t){ return `<span class="filled">${t}</span>`; }
-function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
-function getVal(id, fb){ const el=document.getElementById(id); return (el&&el.value.trim())?el.value.trim():fb; }
-
-const FABLES = [
-  {
-    id:'goats', name:'🐐 Three Billy Goats', color:'#4a7c59',
-    emojis:['🐐','🐐','🐐'], subtitle:'Crossing the bridge...',
-    title:'Three Billy Goats Gruff', desc:'Three brave goats must cross a bridge — but a fearsome troll lurks below!',
-    mascots:['👹','🧌','👾','🦖'],
-    fields:[
-      {id:'adj',      label:'Adjective',      hint:'describing word',    ph:'e.g. slimy'},
-      {id:'animal',   label:'Animal',         hint:'one animal',         ph:'e.g. flamingo'},
-      {id:'place',    label:'Place',          hint:'a location',         ph:'e.g. volcano'},
-      {id:'noun',     label:'Noun',           hint:'a thing',            ph:'e.g. waffle'},
-      {id:'plural',   label:'Plural Noun',    hint:'things',             ph:'e.g. pickles'},
-      {id:'phrase',   label:'Silly Phrase',   hint:'something to shout', ph:'e.g. OH NOODLES'},
-      {id:'creature', label:'Creature',       hint:'something scary',    ph:'e.g. blob monster'},
-      {id:'verb',     label:'Action Verb',    hint:'something you do',   ph:'e.g. tickle'},
-      {id:'bodypart', label:'Body Part',      hint:'part of a body',     ph:'e.g. nose'},
-    ],
-    randoms:{
-      adj:['slimy','sparkly','enormous','wobbly','purple','funky','majestic','soggy','turbo','stinky'],
-      animal:['flamingo','hamster','penguin','unicorn','robot','llama','wombat','narwhal'],
-      place:['volcano','bathtub','moon','dance floor','laundromat','cloud','swamp'],
-      noun:['waffle','spaceship','banana','toaster','kazoo','pancake','trampoline'],
-      plural:['pickles','marshmallows','tacos','cupcakes','gummy bears','noodles','donuts'],
-      phrase:['OH NOODLES','GREAT GOOGLY MOOGLY','WHAT THE BISCUIT','HOLY MEATBALLS','JUMPIN JELLYFISH'],
-      creature:['blob monster','sock puppet','mega-toad','pizza goblin','dust bunny','homework monster'],
-      verb:['tickle','juggle','yodel at','karate-chop','high-five','out-dance','smooch'],
-      bodypart:['nose','elbow','left kneecap','forehead','earlobe'],
-    },
-    gen(v){
-      const A=w(v.adj),AN=w(v.animal),P=w(v.place),N=w(v.noun),PL=w(v.plural),
-            PH=w(v.phrase),CR=w(v.creature),VB=w(v.verb),BP=w(v.bodypart);
-      return `Once upon a time, three ${A} ${AN}s lived on a ${N} hillside with very little ${PL} to eat. Across the ${P}, they saw a meadow full of ${A} ${PL}.
-
-To reach it, they had to cross a ${A} bridge. But under the bridge lived a ${A} ${CR} troll.
-
-First came the smallest ${AN}. "${PH}?" shouted the troll. "I'm going to the ${P} to ${VB} some ${PL}," said the little one. The troll yelled, "I'm going to ${VB} you!" But the small ${AN} said, "Wait for my ${A} sibling!" The troll let it pass.
-
-Next came the middle ${AN}. "${PH}?" shouted the troll again. "I'm going to the ${P} to ${VB} some ${PL}." The troll growled, "I'm going to ${VB} you!" But the middle ${AN} said, "Wait for my ${A} sibling!" The troll let it pass.
-
-Then came the BIGGEST ${AN}. The bridge ${VB}ed under its weight. "${PH}?" roared the troll. "I'm the ${A} one!" said the big ${AN}.
-
-The troll jumped up to ${VB}, but the big ${AN} lowered its ${BP}, charged, and ${VB}ed the troll off the bridge and into the ${P} below.
-
-After that, all three ${AN}s crossed the bridge safely and ate ${A} ${PL} in the sunny ${P}.
-
-THE END 🐐`;
-    }
-  },
-
-  {
-    id:'goose', name:'🥚 Golden Goose', color:'#c8860a',
-    emojis:['🪿','🥚','✨'], subtitle:'Be careful what you wish for...',
-    title:'The Goose That Laid Golden Eggs', desc:'A magical goose lays golden eggs every day — until one greedy farmer ruins everything.',
-    mascots:['🥚','🪿','💰','😩'],
-    fields:[
-      {id:'adj',      label:'Adjective',      hint:'describing word',   ph:'e.g. grumpy'},
-      {id:'person',   label:'Type of Person', hint:'a job or type',     ph:'e.g. baker'},
-      {id:'animal',   label:'Animal',         hint:'a farm animal',     ph:'e.g. duck'},
-      {id:'place',    label:'Place',          hint:'a location',        ph:'e.g. treehouse'},
-      {id:'noun',     label:'Noun',           hint:'a thing',           ph:'e.g. frisbee'},
-      {id:'material', label:'Material',       hint:'what it\'s made of', ph:'e.g. cheese'},
-      {id:'plural',   label:'Plural Noun',    hint:'things you want',   ph:'e.g. jet skis'},
-      {id:'tool',     label:'Tool',           hint:'something to use',  ph:'e.g. spatula'},
-    ],
-    randoms:{
-      adj:['grumpy','dazzled','bewildered','suspicious','dramatic','giddy','impatient','frantic'],
-      person:['baker','plumber','detective','librarian','dentist','zookeeper','chef'],
-      animal:['duck','chicken','flamingo','platypus','penguin','emu','turkey'],
-      place:['treehouse','igloo','submarine','attic','swamp','abandoned shed'],
-      noun:['frisbee','trophy','crown','golden thimble','jewelled spoon','diamond sock'],
-      material:['cheese','bubble wrap','chocolate','spaghetti','clouds','solid gold'],
-      plural:['jet skis','mansions','trampolines','swimming pools','yachts','pizza parlours'],
-      tool:['spatula','soup ladle','giant spoon','salad tongs','oversized fork'],
-    },
-    gen(v){
-      const A=w(v.adj),PS=w(v.person),AN=w(v.animal),P=w(v.place),
-            N=w(v.noun),MAT=w(v.material),PL=w(v.plural),TL=w(v.tool);
-      return `A ${A} ${PS} farmer owned a ${A} ${AN} that lived in a small ${P}. One morning, the farmer found a shiny ${A} ${N} in the nest. It wasn't normal — it was made of ${MAT}!
-
-Every day, the ${AN} laid another ${A} ${N}, and the farmer became very ${A}. They started dreaming of ${PL}, more ${PL}, and even a giant ${N}.
-
-But soon, the farmer grew ${A} and wanted all the ${PL} at once. They said, "Why wait? I'll get everything ${A} today!"
-
-So the farmer picked up a ${TL} and ${A}ly opened the ${AN}'s ${A} belly, hoping to find a whole pile of ${PL} inside.
-
-But there was nothing. No treasure. No ${PL}. Just one very ${A} mistake.
-
-The farmer sat down in the ${P}, feeling ${A} and hollow, realising they had lost the one thing that brought them ${N} every single day.
-
-MORAL: Don't sacrifice what you have for what you wish you had.
-
-THE END 🪿`;
-    }
-  },
-
-  {
-    id:'ant', name:'🐜 Ant & Grasshopper', color:'#3a7d44',
-    emojis:['🐜','🦗','❄️'], subtitle:'Work now, celebrate later.',
-    title:'The Ant and the Grasshopper', desc:'One works all summer. One plays all summer. Only one survives the winter.',
-    mascots:['🐜','🦗','❄️','🎻'],
-    fields:[
-      {id:'ant',      label:'Hardworking Animal', hint:'a busy creature',   ph:'e.g. beaver'},
-      {id:'hopper',   label:'Lazy Animal',        hint:'a carefree one',    ph:'e.g. sloth'},
-      {id:'adj',      label:'Adjective',          hint:'describing word',   ph:'e.g. sweaty'},
-      {id:'place',    label:'Home/Storage',       hint:'somewhere to live', ph:'e.g. underground bunker'},
-      {id:'plural',   label:'Plural Food',        hint:'things to eat',     ph:'e.g. crumpets'},
-      {id:'verb1',    label:'Work Verb',          hint:'how the ant works', ph:'e.g. hauled'},
-      {id:'verb2',    label:'Fun Verb',           hint:'how the hopper plays', ph:'e.g. tap-danced'},
-      {id:'noun',     label:'Instrument/Toy',     hint:'something fun',     ph:'e.g. tambourine'},
-    ],
-    randoms:{
-      ant:['beaver','honeybee','squirrel','termite','dung beetle','industrious mole'],
-      hopper:['sloth','lounging lizard','sleepy raccoon','chilled-out koala','yawning panda'],
-      adj:['sweaty','magnificent','boiling','miserable','soggy','absolutely parched'],
-      place:['underground bunker','cosy burrow','well-stocked cave','secret pantry','fortified den'],
-      plural:['crumpets','sunflower seeds','giant biscuits','dried berries','mini quiches'],
-      verb1:['hauled','dragged','lugged','schlepped','waddled with','carted'],
-      verb2:['tap-danced','yodelled','somersaulted','pirouetted','did the worm','freestyled'],
-      noun:['tambourine','tiny banjo','kazoo','harmonica','bongo drum','ukulele'],
-    },
-    gen(v){
-      const AT=w(v.ant),HP=w(v.hopper),A=w(v.adj),P=w(v.place),
-            PL=w(v.plural),V1=w(v.verb1),V2=w(v.verb2),N=w(v.noun);
-      return `All summer long, a hardworking ${A} ${AT} ${V1} ${PL} and stored them in its ${P}. The ${AT} worked every day, even when it was ${A} outside.
-
-Nearby, a ${A} ${HP} spent the days ${V2} and ${V2}, playing tunes on a tiny ${N}. "Come relax with me!" the ${HP} called. But the ${AT} replied, "I must prepare for winter."
-
-When winter finally came, the weather turned ${A} and food was nowhere to be found. The ${HP} had no ${PL} at all. Cold and hungry, it shuffled to the ${AT}'s ${P} and knocked pitifully for help.
-
-The ${AT} shared a little ${PL}, but said warmly, "Next time, you should ${V1} ${PL} during summer, not just ${V2}."
-
-The ${HP} felt ${A} and promised to be more like the ${AT} in the future.
-
-MORAL: Prepare today for what you'll need tomorrow.
-
-THE END 🐜`;
-    }
-  },
-
-  {
-    id:'goldilocks', name:'🐻 Goldilocks', color:'#b07d2c',
-    emojis:['🐻','🥣','🛏️'], subtitle:'Just right — or is it?',
-    title:'Goldilocks and the Three Bears', desc:'A curious girl sneaks into a house and samples everything — then gets a surprise.',
-    mascots:['🐻','🥣','😱','🏃'],
-    fields:[
-      {id:'adj1',   label:'Adjective 1', hint:'too much of this',   ph:'e.g. volcanic'},
-      {id:'adj2',   label:'Adjective 2', hint:'too little of this', ph:'e.g. arctic'},
-      {id:'adj3',   label:'Adjective 3', hint:'just right!',        ph:'e.g. perfect'},
-      {id:'person', label:'Person',      hint:'who is Goldilocks',  ph:'e.g. professor'},
-      {id:'place',  label:'Location',    hint:'where the house is', ph:'e.g. car park'},
-      {id:'food',   label:'Food',        hint:'in the bowls',       ph:'e.g. curry'},
-      {id:'noun',   label:'Seat Noun',   hint:'something to sit on', ph:'e.g. whoopee cushion'},
-      {id:'animal', label:'Animal',      hint:'who lives there',    ph:'e.g. pandas'},
-    ],
-    randoms:{
-      adj1:['volcanic','scorching','overwhelmingly spicy','blisteringly hot','lava-temperature'],
-      adj2:['arctic','ice-cold','frozen solid','numbingly cold','absolutely glacial'],
-      adj3:['perfectly lukewarm','suspiciously ideal','disturbingly right','goldenly perfect','just right'],
-      person:['professor','retired astronaut','enthusiastic librarian','confused tourist','sleepy doctor'],
-      place:['car park','forest clearing','shopping centre','cliff edge','mysterious bog'],
-      food:['curry','porridge','spicy noodles','mac and cheese','mystery stew','extra-chunky soup'],
-      noun:['whoopee cushion','bouncy ball chair','inflatable throne','hammock','beanbag'],
-      animal:['pandas','grizzly bears','polar bears','koalas','sun bears'],
-    },
-    gen(v){
-      const A1=w(v.adj1),A2=w(v.adj2),A3=w(v.adj3),PS=w(v.person),
-            P=w(v.place),F=w(v.food),N=w(v.noun),AN=w(v.animal);
-      return `One day, a curious ${A3} ${PS} named Goldilocks wandered into the ${P}. She found a small ${A3} house and decided to let herself in.
-
-On the table were three bowls of ${F}. Goldilocks tasted the first bowl. "Too ${A1}!" She tried the second. "Too ${A2}!" The third bowl was ${A3}, so she ate every last bit.
-
-Next, she found three ${N}s. The first one was too ${A1}. The second was too ${A2}. The third was ${A3}, so she sat down — and it immediately broke.
-
-Feeling tired, Goldilocks went upstairs and found three beds. The first bed was too ${A1}. The second was too ${A2}. The third was ${A3}, so she fell fast asleep.
-
-Soon, the three ${AN} who lived there came home. They saw the ${F} had been eaten, the ${N} was broken, and there was a ${A3} ${PS} asleep in their bed.
-
-Goldilocks woke up, saw the three ${AN}, screamed something ${A1}, and sprinted out of the house and back through the ${P}.
-
-She never returned to the ${A3} house again.
-
-THE END 🐻`;
-    }
-  },
-
-  {
-    id:'wolf_cry', name:'🐺 Boy Cried Wolf', color:'#2c6e8a',
-    emojis:['🐺','😱','📢'], subtitle:'Tell the truth — always.',
-    title:'The Boy Who Cried Wolf', desc:'A bored shepherd keeps fooling the village — until a real wolf shows up.',
-    mascots:['🐺','😤','📢','😰'],
-    fields:[
-      {id:'adj',    label:'Adjective',      hint:'describing word',   ph:'e.g. bored'},
-      {id:'person', label:'Type of Person', hint:'who the boy is',    ph:'e.g. intern'},
-      {id:'animal', label:'Herd Animal',    hint:'what he watches',   ph:'e.g. llamas'},
-      {id:'place',  label:'Place',          hint:'where he watches',  ph:'e.g. rooftop'},
-      {id:'plural', label:'Plural Noun',    hint:'what he wants',     ph:'e.g. high-fives'},
-      {id:'phrase', label:'Alarm Phrase',   hint:'what he shouts',    ph:'e.g. GREAT DANGER'},
-      {id:'wolf',   label:'Scary Animal',   hint:'the real threat',   ph:'e.g. giant badger'},
-      {id:'verb',   label:'What Wolf Does', hint:'what it does',      ph:'e.g. scatters'},
-    ],
-    randoms:{
-      adj:['bored','restless','mischievous','dramatically bored','extremely fidgety','attention-seeking'],
-      person:['intern','student','apprentice','junior shepherd','youngest cousin'],
-      animal:['llamas','goats','sheep','alpacas','very slow cows','disgruntled geese'],
-      place:['rooftop','hillside','car park roof','watchtower','very tall boulder'],
-      plural:['high-fives','attention','snacks','compliments','autograph requests'],
-      phrase:['GREAT DANGER','SOUND THE ALARM','WOLVES INCOMING','RED ALERT','OH THE HORROR'],
-      wolf:['giant badger','enormous wolf','mega-fox','terrifying coyote','very large dog'],
-      verb:['scatters','chases away','frightens off','disrupts','absolutely terrorises'],
-    },
-    gen(v){
-      const A=w(v.adj),PS=w(v.person),AN=w(v.animal),P=w(v.place),
-            PL=w(v.plural),PH=w(v.phrase),WL=w(v.wolf),VB=w(v.verb);
-      return `A young ${A} ${PS} was tasked with watching over a flock of ${AN} on a ${P}. He grew terribly ${A} and desperately wanted some ${PL} from the village.
-
-So he shouted: "${PH}! A wolf is coming!" The villagers sprinted up to the ${P} — but there was no ${WL} at all. The ${PS} laughed a ${A} laugh.
-
-The next day, he did it again. "${PH}! A wolf is here!" The villagers came puffing up the ${P}, but again — nothing. The ${PS} thought it was wonderfully ${A}.
-
-But on the third day, a REAL ${A} ${WL} appeared from the edge of the ${P}. The ${PS} screamed with everything he had: "${PH}! HELP ME!"
-
-This time, no one came. They didn't believe a word of it.
-
-The ${WL} ${VB} the ${AN}, and the ${PS} sat alone on the ${P}, feeling ${A} and very sorry indeed.
-
-MORAL: If you lie for fun, no one believes you when it truly matters.
-
-THE END 🐺`;
-    }
-  },
-
-  {
-    id:'wolf_sheep', name:'🐑 Wolf in Disguise', color:'#6b3fa0',
-    emojis:['🐺','🐑','🪄'], subtitle:'Things aren\'t always what they seem.',
-    title:"The Wolf in Sheep's Clothing", desc:"A crafty wolf disguises itself as a sheep — but can it really fool everyone?",
-    mascots:['🐺','🐑','🧥','😬'],
-    fields:[
-      {id:'adj',      label:'Adjective',      hint:'describing word',    ph:'e.g. sneaky'},
-      {id:'wolf',     label:'Sneaky Animal',  hint:'something crafty',   ph:'e.g. raccoon'},
-      {id:'place',    label:'Place',          hint:'a location',         ph:'e.g. golf course'},
-      {id:'sheep',    label:'Herd Animal',    hint:'what it disguises as', ph:'e.g. poodles'},
-      {id:'noun',     label:'Disguise Piece', hint:'what it wears',      ph:'e.g. woolly onesie'},
-      {id:'bodypart', label:'Body Part',      hint:'covered by disguise', ph:'e.g. ears'},
-      {id:'bodypart2',label:'Another Body Part', hint:'that gives it away', ph:'e.g. tail'},
-      {id:'verb',     label:'Escape Verb',    hint:'how the flock leaves', ph:'e.g. bolted'},
-    ],
-    randoms:{
-      adj:['sneaky','devious','crafty','suspiciously fluffy','overly confident','very badly disguised'],
-      wolf:['raccoon','fox','weasel','cunning badger','sneaky meerkat','overconfident hyena'],
-      place:['golf course','botanical garden','fancy suburb','meadow estate','upmarket park'],
-      sheep:['poodles','golden retrievers','fluffy rabbits','very round cats','small alpacas'],
-      noun:['woolly onesie','knitted jumper','fluffy coat','sheep costume','wool bodysuit'],
-      bodypart:['ears','paws','snout','enormous teeth','suspicious tail'],
-      bodypart2:['tail','snout','teeth','claws','suspicious eyes'],
-      verb:['bolted','stampeded','sprinted','evacuated','absolutely legged it'],
-    },
-    gen(v){
-      const A=w(v.adj),WL=w(v.wolf),P=w(v.place),SH=w(v.sheep),
-            N=w(v.noun),BP=w(v.bodypart),BP2=w(v.bodypart2),VB=w(v.verb);
-      return `A ${A} ${WL} was wandering through the ${P}, looking for a meal. It spotted a flock of ${SH} grazing peacefully and had a very ${A} idea.
-
-The ${WL} found a ${N} and pulled it over its ${BP}. Now it looked — almost — like one of the ${SH}.
-
-It strolled into the flock, trying to act calm and ${A}, hoping no one would notice its ${BP2}.
-
-The ${SH} didn't suspect a thing at first.
-
-But when the ${WL} opened its mouth to speak, the ${SH} heard its ${A} voice — and saw its very un-sheeplike ${BP2}.
-
-The whole flock ${VB} out of the ${P} in about three seconds flat.
-
-The ${WL} was left alone, still wearing the ${N}, chased out of the ${P} and left to reconsider its very ${A} life choices.
-
-MORAL: Appearances can be deceiving — but not for long.
-
-THE END 🐑`;
-    }
-  },
-
-  {
-    id:'crow_pitcher', name:'🐦 Crow & Pitcher', color:'#1a7a6e',
-    emojis:['🐦','🏺','💧'], subtitle:'Use your brain, not your beak.',
-    title:'The Crow and the Pitcher', desc:'A thirsty crow faces an impossible puzzle — and solves it with pure ingenuity.',
-    mascots:['🐦','🏺','💧','🧠'],
-    fields:[
-      {id:'adj',      label:'Adjective',      hint:'describing word',   ph:'e.g. parched'},
-      {id:'bird',     label:'Type of Bird',   hint:'a clever bird',     ph:'e.g. magpie'},
-      {id:'season',   label:'Season',         hint:'time of year',      ph:'e.g. summer'},
-      {id:'place',    label:'Place',          hint:'where it searches', ph:'e.g. construction site'},
-      {id:'liquid',   label:'Liquid',         hint:'something to drink', ph:'e.g. lemonade'},
-      {id:'container',label:'Container',      hint:'what holds the liquid', ph:'e.g. trophy cup'},
-      {id:'plural',   label:'Plural Object',  hint:'small things to drop', ph:'e.g. marbles'},
-      {id:'verb',     label:'Struggle Verb',  hint:'how it tries',      ph:'e.g. wobbled'},
-    ],
-    randoms:{
-      adj:['parched','desperately thirsty','absolutely gasping','dangerously dehydrated','terribly hot'],
-      bird:['magpie','raven','clever jay','extremely intelligent pigeon','philosophical heron'],
-      season:['blazing summer','record-breaking heatwave','horrific drought','sizzling July'],
-      place:['construction site','abandoned fairground','rooftop garden','industrial estate','dusty plaza'],
-      liquid:['lemonade','sparkling water','iced tea','tropical juice','mysteriously purple liquid'],
-      container:['trophy cup','tall vase','elegant pitcher','enormous jug','narrow-necked flask'],
-      plural:['marbles','pebbles','small rocks','acorns','cherry tomatoes','tiny boulders'],
-      verb:['wobbled','teetered','tipped','scrabbled','pecked frantically','absolutely lost it'],
-    },
-    gen(v){
-      const A=w(v.adj),B=w(v.bird),S=w(v.season),P=w(v.place),
-            LQ=w(v.liquid),C=w(v.container),PL=w(v.plural),VB=w(v.verb);
-      return `One ${A} ${S}, a ${A} ${B} flew across the ${P}, desperately searching for ${LQ} to drink. Every watering hole was bone dry.
-
-At last, tucked behind a rock in the ${P}, the ${B} found a ${A} ${C} with a little ${LQ} sitting at the very bottom — far too low to reach.
-
-The ${B} tried to ${VB} the ${C} over. Nothing. It tried sticking its whole head in. Too narrow. It ${VB} and ${VB} until it nearly fell over.
-
-Then the ${B} stopped. Looked around. And had a very ${A} idea.
-
-It picked up ${PL}, one by one, and dropped them into the ${C}.
-
-Plink. Plink. Plink.
-
-Slowly, the ${LQ} began to rise. Higher and higher, one piece of ${PL} at a time.
-
-Finally — the ${B} dipped its beak in and drank the ${A} ${LQ} with great satisfaction.
-
-It then flew off into the ${P}, considerably less ${A}, and very pleased with itself indeed.
-
-MORAL: Little by little does the trick.
-
-THE END 🐦`;
-    }
-  },
-
-  {
-    id:'lion_mouse', name:'🦁 Lion & Mouse', color:'#c0392b',
-    emojis:['🦁','🐭','💪'], subtitle:'Every act of kindness matters.',
-    title:'The Lion and the Mouse', desc:'A mighty lion spares a tiny mouse — and is shocked when the favour is returned.',
-    mascots:['🦁','🐭','💪','🎊'],
-    fields:[
-      {id:'big',    label:'Big Animal',    hint:'something mighty',   ph:'e.g. gorilla'},
-      {id:'small',  label:'Small Animal',  hint:'something tiny',     ph:'e.g. hamster'},
-      {id:'adj',    label:'Adjective',     hint:'describing word',    ph:'e.g. thunderous'},
-      {id:'place',  label:'Wild Place',    hint:'a dramatic setting', ph:'e.g. underground car park'},
-      {id:'verb',   label:'Silly Verb',    hint:'something dramatic', ph:'e.g. tap-dance on'},
-      {id:'noun',   label:'Sleeping Spot', hint:'where it sleeps',    ph:'e.g. beanbag'},
-      {id:'trap',   label:'Type of Trap',  hint:'what catches it',    ph:'e.g. giant net'},
-      {id:'rescue', label:'Rescue Action', hint:'how to escape',      ph:'e.g. chew through'},
-    ],
-    randoms:{
-      big:['gorilla','rhinoceros','grizzly bear','enormous walrus','giant tortoise','massive capybara'],
-      small:['hamster','field mouse','tiny shrimp','baby hedgehog','timid beetle','miniature vole'],
-      adj:['thunderous','legendary','terrifying','earth-shaking','magnificent','surprisingly grumpy'],
-      place:['underground car park','enchanted bog','midnight forest','abandoned zoo','misty ravine'],
-      verb:['tap-dance on','sneeze directly on','do cartwheels across','play bongo drums on','moonwalk across'],
-      noun:['beanbag','pile of leaves','enormous hammock','inflatable mattress','luxurious pile of moss'],
-      trap:['giant net','enormous cage','web of ropes','tangle of vines','industrial-strength mesh'],
-      rescue:['chew through','headbutt apart','karate-chop','gnaw heroically through','nibble to pieces'],
-    },
-    gen(v){
-      const BA=w(v.big),SA=w(v.small),A=w(v.adj),P=w(v.place),
-            VB=w(v.verb),N=w(v.noun),TR=w(v.trap),RV=w(v.rescue);
-      return `Deep in the ${A} ${P}, a mighty ${BA} lay fast asleep on its ${N}.
-
-Along came a tiny ${SA}, scurrying through the ${P} without watching where it was going — and ran straight into the ${BA}'s face.
-
-With a ${A} roar, the ${BA} grabbed the ${SA} in one enormous paw. "How dare you ${VB} my face while I sleep?!"
-
-"Please!" squeaked the ${SA}. "Spare me, and someday — I promise — I will repay you!"
-
-The ${BA} let out a booming laugh that echoed across the whole ${P}. "YOU? Repay ME? That is genuinely the funniest thing I've heard all week."
-
-But the laugh softened something. "Fine," grumbled the ${BA}. "You're too tiny to bother with. Off you go."
-
-The ${SA} scurried away as fast as its legs would carry it.
-
-Weeks later, the ${BA} was exploring the far end of the ${P} when — WHOMP! — it crashed straight into a ${A} ${TR} set by hunters.
-
-It roared and struggled, but the ${TR} only tightened. Its ${A} voice rang out across the ${P}.
-
-The tiny ${SA} heard the cry.
-
-It raced through the ${P}, found the ${BA} tangled in the ${TR}, and without a moment's hesitation began to ${RV} every last strand.
-
-Slowly, piece by piece, the ${TR} gave way.
-
-The ${BA} stepped free and looked down at the ${SA} in astonishment.
-
-"You came back," said the ${BA} quietly.
-
-"I made a promise," said the ${SA}.
-
-MORAL: No act of kindness is too small to matter.
-
-THE END 🦁`;
-    }
-  },
-
-  {
-    id:'pigs', name:'🐷 Three Little Pigs', color:'#c0566b',
-    emojis:['🐷','🏠','💨'], subtitle:'Build it right the first time.',
-    title:'The Three Little Pigs', desc:'Three pigs each build a house — but only one is ready when the big bad wolf arrives.',
-    mascots:['🐷','🐺','💨','🏠'],
-    fields:[
-      {id:'adj',      label:'Adjective',       hint:'describing word',    ph:'e.g. overconfident'},
-      {id:'material1',label:'Weak Material 1',  hint:'flimsy stuff',       ph:'e.g. wet paper'},
-      {id:'material2',label:'Weak Material 2',  hint:'slightly sturdier',  ph:'e.g. cardboard'},
-      {id:'material3',label:'Strong Material',  hint:'very strong stuff',  ph:'e.g. reinforced steel'},
-      {id:'wolf',     label:'Big Bad Animal',   hint:'the villain',        ph:'e.g. hippo'},
-      {id:'noun',     label:'What It Wants',    hint:'it\'s hungry for this', ph:'e.g. sandwiches'},
-      {id:'phrase',   label:'Wolf\'s Threat',   hint:'what it shouts',     ph:'e.g. PREPARE YOURSELF'},
-      {id:'place',    label:'Where It Runs',    hint:'where the wolf flees', ph:'e.g. swamp'},
-    ],
-    randoms:{
-      adj:['overconfident','extremely lazy','suspiciously relaxed','speed-building','corners-cutting'],
-      material1:['wet paper','old tissues','spaghetti','cotton wool','soggy crackers','fallen leaves'],
-      material2:['cardboard','balsa wood','LEGO bricks','matchsticks','empty crisp packets'],
-      material3:['reinforced steel','solid granite','titanium','mega-bricks','pure concrete'],
-      wolf:['hippo','enormous bear','giant weasel','mega-badger','very determined fox'],
-      noun:['sandwiches','pork chops','sausages','pies','ham','anything he can find'],
-      phrase:['PREPARE YOURSELF','YOUR TIME IS UP','I AM ARRIVING NOW','HERE I COME','BRACE YOURSELVES'],
-      place:['swamp','dark forest','distant hill','murky pond','somewhere far away'],
-    },
-    gen(v){
-      const A=w(v.adj),M1=w(v.material1),M2=w(v.material2),M3=w(v.material3),
-            WL=w(v.wolf),N=w(v.noun),PH=w(v.phrase),P=w(v.place);
-      return `Once upon a time, three ${A} pigs set out to build their own homes.
-
-The first pig was very ${A} and built a house of ${M1} — quick, easy, and done by lunchtime.
-
-The second pig was slightly less ${A} and built a house of ${M2}, which felt a little more serious.
-
-The third pig worked hard for days and built a house of ${M3} — strong, sturdy, and very ${A}-proof.
-
-One day, a ${A} ${WL} came sniffing through the neighbourhood, hungry for ${N}.
-
-It went to the first house and bellowed: "${PH}!" Then it huffed, and it puffed — and the ${M1} house collapsed immediately. The first pig fled to the second house.
-
-The ${WL} followed. "${PH}!" It huffed and puffed — and the ${M2} house crumbled too. Both pigs sprinted to the ${M3} house.
-
-The ${WL} tried one last time. "${PH}!" It huffed. It puffed. It huffed some more.
-
-The ${M3} house didn't move an inch.
-
-The ${WL} tried the chimney. It tried the windows. It tried simply asking nicely. Nothing worked.
-
-Eventually, exhausted and deeply embarrassed, the ${WL} trudged off into the ${P} and was never seen again.
-
-The three pigs cheered, ordered ${N} in celebration, and lived safely in their ${A} ${M3} house for years to come.
-
-THE END 🐷`;
-    }
-  },
-];
-
-let currentFable = FABLES[0];
-
-function setColor(c){ document.documentElement.style.setProperty('--fable-color',c); }
-
-function buildTabs(){
-  const tabs = document.getElementById('fableTabs');
-  tabs.innerHTML = '';
-  FABLES.forEach(f => {
-    const btn = document.createElement('button');
-    btn.className = 'fable-tab' + (f.id===currentFable.id?' active':'');
-    btn.textContent = f.name;
-    btn.style.setProperty('--fable-color', f.color);
-    btn.onclick = () => selectFable(f.id);
-    tabs.appendChild(btn);
+/* =====================================================================
+   TALES
+   Fields: [id, kind, question, hint, suggestions]
+     kind: adj | noun | plural | verb | thing (used as typed) | shout
+   In story text:
+     {key}      the word            {a key} / {A key}  with a or an
+     {key|s}    plural              {key|ed} {key|ing} verb endings
+     {key|ly}   adverb              {key|cap}          capital first letter
+   ===================================================================== */
+const FABLES=[
+{ id:'goats', icon:'🐐', name:'Three Billy Goats', color:'#3b6b4a', cast:['🐐','🐐','🐐'],
+  title:'Three Billy Goats Gruff', desc:'Three brave goats must cross a bridge, but a fearsome troll lurks below.',
+  head:'Three {adj} {animal|s}',
+  fields:[
+    ['adj','adj','An adjective','A describing word',['slimy','sparkly','enormous','wobbly','purple','funky','majestic','turbo']],
+    ['animal','noun','An animal','Just one of them',['flamingo','hamster','penguin','unicorn','llama','wombat','narwhal']],
+    ['place','thing','A place','Somewhere you could visit',['volcano','bathtub','dance floor','laundromat','cloud','swamp']],
+    ['noun','noun','A noun','Any object',['waffle','spaceship','banana','toaster','kazoo','pancake','trampoline']],
+    ['plural','plural','A plural noun','More than one of something',['pickles','marshmallows','tacos','cupcakes','gummy bears','noodles','donuts']],
+    ['phrase','shout','A silly phrase','Something to shout',['OH NOODLES','GREAT GOOGLY MOOGLY','WHAT THE BISCUIT','HOLY MEATBALLS','JUMPING JELLYFISH']],
+    ['creature','noun','A creature','Something scary, or not very',['blob monster','sock puppet','mega-toad','pizza goblin','dust bunny','homework monster']],
+    ['adj2','adj','Another adjective','Make it different from the first',['stinky','soggy','grumpy','sticky','glow-in-the-dark','crunchy']],
+    ['verb','verb','An action verb','Something you do to someone, like tickle',['tickle','juggle','yodel at','karate-chop','high-five','out-dance','smooch']],
+    ['bodypart','noun','A body part','Any part will do',['nose','elbow','left kneecap','forehead','earlobe']]],
+  story:[
+    'Once upon a time, three {adj} {animal|s} lived on {a noun} hillside with hardly any {plural} to eat. Across the {place}, they could see a meadow full of {adj2} {plural}.',
+    'To reach it, they had to cross a rickety bridge. But under the bridge lived {a adj2} {creature} of a troll.',
+    'First came the smallest {animal}. “{phrase}!” shouted the troll. “I’m going to the {place} to {verb} some {plural},” said the little one. The troll yelled, “I’m going to {verb} YOU!” But the small {animal} said, “Wait for my {adj} sibling!” The troll let it pass.',
+    'Next came the middle {animal}. “{phrase}!” shouted the troll again. “I’m going to the {place} to {verb} some {plural}.” The troll growled, “I’m going to {verb} YOU!” But the middle {animal} said, “Wait for my even more {adj} sibling!” The troll let it pass.',
+    'Then came the BIGGEST {animal}. The bridge groaned under its weight. “{phrase}!” roared the troll. “I’m the {adj} one,” said the big {animal}.',
+    'The troll jumped up to {verb} it, but the big {animal} lowered its {bodypart}, charged, and {verb|ed} the troll right off the bridge and into the {place} below.',
+    'After that, all three {animal|s} crossed the bridge safely and ate {adj2} {plural} in the sunshine.'],
+  moral:'' },
+
+{ id:'goose', icon:'🥚', name:'Golden Goose', color:'#8f5c00', cast:['🥚','🪿','🧑‍🌾'],
+  title:'The Goose That Laid Golden Eggs', desc:'A magical goose lays golden eggs every day, until one greedy farmer ruins everything.',
+  head:'The {animal} That Laid {material} {noun|s}',
+  fields:[
+    ['adj','adj','An adjective','How someone might feel',['grumpy','bewildered','suspicious','dramatic','giddy','impatient','frantic']],
+    ['person','noun','A type of person','A job or a type',['baker','plumber','detective','librarian','dentist','zookeeper','chef']],
+    ['animal','noun','A farm animal','Just one of them',['duck','chicken','flamingo','platypus','penguin','emu','turkey']],
+    ['place','thing','A place','Somewhere small',['treehouse','igloo','submarine','attic','swamp','abandoned shed']],
+    ['noun','noun','A noun','Any object',['frisbee','trophy','crown','thimble','spoon','sock']],
+    ['material','thing','A material','What something could be made of',['cheese','bubble wrap','chocolate','spaghetti','cloud','solid gold']],
+    ['adj2','adj','Another adjective','A describing word',['shiny','wobbly','enormous','squeaky','fluffy','ridiculous']],
+    ['plural','plural','A plural noun','Things you wish you had',['jet skis','mansions','trampolines','swimming pools','yachts','pizza parlours']],
+    ['tool','noun','A tool','Something to hold and use',['spatula','soup ladle','giant spoon','feather duster','oversized fork']]],
+  story:[
+    '{A adj} {person} owned {a adj2} {animal} that lived in a small {place}. One morning, there was {a adj2} {noun} in the nest. It wasn’t a normal one. It was made entirely of {material}!',
+    'Every day, the {animal} laid another {material} {noun}, and the {person} became very rich. They started dreaming of {plural}, more {plural}, and even a giant {noun}.',
+    'But soon the {person} grew {adj} and wanted all the {plural} at once. “Why wait?” they said. “I’ll have everything today!”',
+    'So the {person} picked up {a tool} and {adj|ly} opened up the {animal}, hoping to find a whole pile of {material} inside.',
+    'But there was nothing. No treasure. No {plural}. Just one very {adj2} mistake.',
+    'The {person} sat down in the {place}, feeling {adj} and hollow. They had lost the one thing that brought them {a noun} every single day.'],
+  moral:'Don’t sacrifice what you have for what you wish you had.' },
+
+{ id:'ant', icon:'🐜', name:'Ant & Grass­hopper', color:'#2d6d78', cast:['🐜','🐜','🦗'],
+  title:'The Ant and the Grasshopper', desc:'One works all summer. One plays all summer. Only one is ready for winter.',
+  head:'The {ant} and the {hopper}',
+  fields:[
+    ['ant','noun','A hardworking animal','A busy creature',['beaver','honeybee','squirrel','termite','dung beetle','industrious mole']],
+    ['hopper','noun','A lazy animal','A carefree one',['sloth','lounging lizard','sleepy raccoon','chilled-out koala','yawning panda']],
+    ['adj','adj','An adjective','A describing word',['sweaty','magnificent','miserable','soggy','sparkly','peculiar']],
+    ['place','thing','A hiding place','Somewhere to store things',['underground bunker','cosy burrow','secret pantry','fortified den','sock drawer']],
+    ['plural','plural','A plural food','More than one thing to eat',['crumpets','sunflower seeds','giant biscuits','dried berries','mini quiches']],
+    ['verb1','verb','A work verb','A way to move heavy things, like haul',['haul','drag','lug','schlep','wheelbarrow','juggle']],
+    ['verb2','verb','A fun verb','Something silly to do, like tap-dance',['tap-dance','yodel','somersault','pirouette','do the worm','freestyle']],
+    ['noun','noun','An instrument or toy','Something fun',['tambourine','tiny banjo','kazoo','harmonica','bongo drum','ukulele']],
+    ['adj2','adj','A feeling','How someone might feel',['embarrassed','ravenous','wobbly','dramatic','sheepish','thankful']]],
+  story:[
+    'All summer long, a hardworking {ant} {verb1|ed} {plural} and stored them in its {place}. The {ant} worked every day, even when it was {adj} outside.',
+    'Nearby, {a adj} {hopper} spent the days {verb2|ing} and playing {a noun}. “Come and {verb2} with me!” the {hopper} called. But the {ant} replied, “I must prepare for winter.”',
+    'When winter finally came, the weather turned {adj} and food was nowhere to be found. The {hopper} had no {plural} at all. Cold and hungry, it shuffled to the {ant}’s {place} and knocked for help.',
+    'The {ant} shared a few {plural}, but said warmly, “Next time, you should {verb1} some {plural} during summer, not just {verb2}.”',
+    'The {hopper} felt {adj2} and promised to be more like the {ant} in future.'],
+  moral:'Prepare today for what you’ll need tomorrow.' },
+
+{ id:'goldilocks', icon:'🐻', name:'Goldilocks', color:'#8a4f12', cast:['🐻','🐻','👱‍♀️'],
+  title:'Goldilocks and the Three Bears', desc:'A curious visitor sneaks into a house and samples everything, then gets a surprise.',
+  head:'The {person} and the Three {animal}',
+  fields:[
+    ['adj1','adj','A “too much” adjective','Way too much of something',['volcanic','scorching','overwhelmingly spicy','blisteringly hot','gigantic']],
+    ['adj2','adj','A “not enough” adjective','The opposite sort of thing',['arctic','ice-cold','frozen solid','microscopic','soggy']],
+    ['adj3','adj','A “just right” adjective','Something lovely',['perfect','suspiciously ideal','cosy','delightful','heavenly']],
+    ['person','noun','A type of person','A job or a type',['professor','retired astronaut','enthusiastic librarian','confused tourist','sleepy doctor']],
+    ['place','thing','A place','Where a house might be hidden',['car park','forest clearing','shopping centre','cliff edge','mysterious bog']],
+    ['food','thing','A food','Something you eat from a bowl',['curry','porridge','spicy noodles','mac and cheese','mystery stew']],
+    ['noun','noun','Something to sit on','Just one of them',['whoopee cushion','bouncy ball chair','inflatable throne','hammock','beanbag']],
+    ['animal','plural','A plural animal','More than one of them',['pandas','grizzly bears','polar bears','koalas','hedgehogs']]],
+  story:[
+    'One day, a curious {person} named Goldilocks wandered into the {place}. There stood {a adj3} little house, and Goldilocks decided to pop inside.',
+    'On the table were three bowls of {food}. Goldilocks tasted the first bowl. “Too {adj1}!” Then the second. “Too {adj2}!” The third bowl was {adj3}, so Goldilocks ate every last bit.',
+    'Next, there were three {noun|s}. The first was too {adj1}. The second was too {adj2}. The third was {adj3}, so Goldilocks sat down, and it immediately broke.',
+    'Feeling tired, Goldilocks went upstairs and found three beds. The first was too {adj1}. The second was too {adj2}. The third was {adj3}, so Goldilocks fell fast asleep.',
+    'Soon, the three {animal} who lived there came home. Their {food} had been eaten, their {noun} was broken, and there was {a person} asleep in their bed.',
+    'Goldilocks woke up, saw the three {animal}, screamed something {adj1}, and sprinted out of the house and back through the {place}.',
+    'The {adj3} house was never bothered again.'],
+  moral:'' },
+
+{ id:'wolf_cry', icon:'📢', name:'Boy Who Cried Wolf', color:'#255f79', cast:['🐑','🐑','👦'],
+  title:'The Boy Who Cried Wolf', desc:'A bored shepherd keeps fooling the village, until a real wolf shows up.',
+  head:'The {person} Who Cried {wolf}',
+  fields:[
+    ['adj','adj','An adjective','How a bored person might feel',['bored','restless','mischievous','fidgety','sleepy','theatrical']],
+    ['person','noun','A type of person','A job or a type',['intern','student','apprentice','junior shepherd','youngest cousin']],
+    ['animal','plural','A herd of animals','More than one of them',['llamas','goats','alpacas','very slow cows','disgruntled geese']],
+    ['place','thing','A high-up place','Somewhere with a view',['rooftop','hillside','watchtower','very tall boulder','bouncy castle']],
+    ['plural','plural','A plural noun','Things you’d like more of',['high-fives','snacks','compliments','autograph requests','balloons']],
+    ['phrase','shout','An alarm phrase','What you’d shout in an emergency',['GREAT DANGER','SOUND THE ALARM','RED ALERT','OH THE HORROR','EVERYBODY PANIC']],
+    ['wolf','noun','A scary animal','Just one of them',['giant badger','mega-fox','terrifying coyote','very large dog','furious swan']],
+    ['adj2','adj','Another adjective','A describing word',['hilarious','enormous','smelly','magnificent','sparkly','ridiculous']],
+    ['verb','verb','An action verb','Something done to a herd, like scatter',['scatter','chase away','frighten','tickle','serenade','out-dance']]],
+  story:[
+    'A young {person} was given the job of watching over a flock of {animal} on a {place}. He grew terribly {adj} and desperately wanted some {plural} from the village.',
+    'So he shouted: “{phrase}! {A wolf} is coming!” The villagers sprinted up to the {place}, but there was no {wolf} at all. The {person} laughed {a adj2} laugh.',
+    'The next day, he did it again. “{phrase}! {A wolf} is here!” The villagers came puffing up to the {place}, but again there was nothing. The {person} thought it was {adj2}.',
+    'But on the third day, a REAL {wolf} appeared, and it was {adj2}. The {person} screamed with everything he had: “{phrase}! HELP ME!”',
+    'This time, no one came. They didn’t believe a word of it.',
+    'The {wolf} {verb|ed} the {animal}, and the {person} sat alone on the {place}, no longer {adj}, just very sorry indeed.'],
+  moral:'If you lie for fun, no one believes you when it truly matters.' },
+
+{ id:'wolf_sheep', icon:'🐑', name:'Wolf in Disguise', color:'#653a9a', cast:['🐺','🐑','🐑'],
+  title:'The Wolf in Sheep’s Clothing', desc:'A crafty wolf disguises itself as a sheep, but can it really fool everyone?',
+  head:'The {wolf} in the {noun}',
+  fields:[
+    ['adj','adj','An adjective','A describing word',['sneaky','devious','crafty','overconfident','suspicious','fancy']],
+    ['wolf','noun','A sneaky animal','Something crafty',['raccoon','fox','weasel','cunning badger','sneaky meerkat','overconfident hyena']],
+    ['place','thing','A place','Somewhere outdoors',['golf course','botanical garden','fancy suburb','meadow','upmarket park']],
+    ['sheep','plural','A flock of animals','More than one of them',['poodles','golden retrievers','fluffy rabbits','very round cats','small alpacas']],
+    ['noun','noun','A piece of clothing','Something to wear as a disguise',['woolly onesie','knitted jumper','fluffy coat','ballgown','wool bodysuit']],
+    ['bodypart','thing','A body part','Something to cover up',['ears','paws','snout','belly','enormous teeth']],
+    ['bodypart2','thing','Another body part','Something that gives you away',['tail','whiskers','claws','eyebrows','knobbly knees']],
+    ['adj2','adj','Another adjective','How a voice might sound',['growly','squeaky','musical','wobbly','thunderous','gravelly']],
+    ['verb','verb','An escape verb','A way to leave quickly, like bolt',['bolt','stampede','sprint','cartwheel','moonwalk','skedaddle']]],
+  story:[
+    '{A adj} {wolf} was wandering through the {place}, looking for a meal. It spotted a flock of {sheep} grazing peacefully and had a very {adj} idea.',
+    'The {wolf} found {a noun} and pulled it over its {bodypart}. Now it looked almost like one of the {sheep}. Almost.',
+    'It strolled into the flock, trying to act calm, hoping no one would notice its {bodypart2}.',
+    'The {sheep} didn’t suspect a thing at first.',
+    'But when the {wolf} opened its mouth to speak, the {sheep} heard its {adj2} voice. Then they spotted the {bodypart2}.',
+    'The whole flock {verb|ed} out of the {place} in about three seconds flat.',
+    'The {wolf} was left alone, still wearing the {noun}, to reconsider its very {adj} life choices.'],
+  moral:'Appearances can be deceiving, but not for long.' },
+
+{ id:'crow_pitcher', icon:'🏺', name:'Crow & Pitcher', color:'#176b61', cast:['🪨','🪨','🐦'],
+  title:'The Crow and the Pitcher', desc:'A thirsty crow faces an impossible puzzle and solves it with pure ingenuity.',
+  head:'The {bird} and the {container}',
+  fields:[
+    ['adj','adj','An adjective','How a thirsty person might feel',['parched','desperate','frazzled','crispy','melodramatic']],
+    ['bird','noun','A type of bird','A clever one',['magpie','raven','clever jay','extremely intelligent pigeon','philosophical heron']],
+    ['season','thing','A time of year','A season, a month or a holiday',['summer','heatwave','July afternoon','Tuesday','bank holiday']],
+    ['place','thing','A place','Somewhere dusty',['construction site','abandoned fairground','rooftop garden','industrial estate','dusty plaza']],
+    ['liquid','thing','A liquid','Something to drink',['lemonade','sparkling water','iced tea','tropical juice','mysterious purple liquid']],
+    ['container','noun','A container','Something that holds a drink',['trophy cup','tall vase','elegant teapot','enormous jug','narrow-necked flask']],
+    ['plural','plural','Small plural things','Things you could drop',['marbles','pebbles','acorns','cherry tomatoes','tiny boulders']],
+    ['verb','verb','An action verb','Something you do to a stuck jar, like shove',['wobble','shove','headbutt','nudge','tickle','wrestle']],
+    ['adj2','adj','Another adjective','A describing word',['brilliant','peculiar','magnificent','fizzy','outrageous','sparkly']]],
+  story:[
+    'One scorching {season}, {a adj} {bird} flew across the {place}, searching for {liquid} to drink. Every watering hole was bone dry.',
+    'At last, tucked behind a rock, the {bird} found {a adj2} {container} with a little {liquid} at the very bottom, far too low to reach.',
+    'The {bird} tried to {verb} the {container}. Nothing. It tried sticking its whole head in. Too narrow. It {verb|ed} and {verb|ed} until it nearly fell over.',
+    'Then the {bird} stopped. Looked around. And had a truly {adj2} idea.',
+    'It picked up some {plural}, one by one, and dropped them into the {container}.',
+    'Plink. Plink. Plink.',
+    'Slowly, the {liquid} began to rise. Higher and higher, as more and more {plural} went in.',
+    'Finally, the {bird} dipped its beak in and drank the {adj2} {liquid} with great satisfaction.',
+    'Then it flew off over the {place}, considerably less {adj}, and very pleased with itself indeed.'],
+  moral:'Little by little does the trick.' },
+
+{ id:'lion_mouse', icon:'🦁', name:'Lion & Mouse', color:'#ab3024', cast:['🐁','🦁'],
+  title:'The Lion and the Mouse', desc:'A mighty lion spares a tiny mouse, and is shocked when the favour is returned.',
+  head:'The {big} and the {small}',
+  fields:[
+    ['big','noun','A big animal','Something mighty',['gorilla','rhinoceros','grizzly bear','enormous walrus','giant tortoise','massive capybara']],
+    ['small','noun','A small animal','Something tiny',['hamster','field mouse','shrimp','baby hedgehog','timid beetle','miniature vole']],
+    ['adj','adj','An adjective','A describing word',['thunderous','legendary','terrifying','earth-shaking','magnificent','grumpy']],
+    ['place','thing','A wild place','Somewhere dramatic',['underground car park','enchanted bog','midnight forest','abandoned zoo','misty ravine']],
+    ['verb','verb','A silly verb','Something you do to a thing, like tap-dance on',['tap-dance on','sneeze on','cartwheel across','play bongos on','moonwalk across']],
+    ['noun','noun','A sleeping spot','Something to nap on',['beanbag','pile of leaves','enormous hammock','inflatable mattress','heap of moss']],
+    ['trap','noun','A type of trap','Just one of them',['giant net','enormous cage','web of ropes','tangle of vines','bowl of cold spaghetti']],
+    ['rescue','verb','An escape verb','A way through a trap, like chew through',['chew through','headbutt','karate-chop','gnaw through','unravel','nibble through']],
+    ['adj2','adj','Another adjective','A describing word',['wobbly','ridiculous','squeaky','sticky','tremendous','mysterious']]],
+  story:[
+    'Deep in the {adj2} {place}, a mighty {big} lay fast asleep on its {noun}.',
+    'Along came a tiny {small}, scurrying along without watching where it was going, and ran straight into the {big}’s face.',
+    'With {a adj} roar, the {big} grabbed the {small} in one enormous paw. “How dare you {verb} my face while I sleep?!”',
+    '“Please!” squeaked the {small}. “Spare me, and someday, I promise, I will repay you!”',
+    'The {big} let out a booming laugh that echoed across the whole {place}. “YOU? Repay ME? That is genuinely the funniest thing I’ve heard all week.”',
+    'But the laugh softened something. “Fine,” grumbled the {big}. “You’re too tiny to bother with. Off you go.”',
+    'Weeks later, the {big} was exploring the far end of the {place} when, WHOMP! It crashed straight into {a adj2} {trap} set by hunters.',
+    'It roared and struggled, but the {trap} only tightened. Its {adj} voice rang out across the {place}, and the tiny {small} heard the cry.',
+    'The {small} raced over, found the {big} stuck in the {trap}, and without a moment’s hesitation began to {rescue} every last bit of it.',
+    'Slowly, piece by piece, the {trap} gave way. The {big} stepped free and looked down in astonishment.',
+    '“You came back,” said the {big} quietly.',
+    '“I made a promise,” said the {small}.'],
+  moral:'No act of kindness is too small to matter.' },
+
+{ id:'pigs', icon:'🐷', name:'Three Little Pigs', color:'#a53a54', cast:['🐷','🐷','🐷'],
+  title:'The Three Little Pigs', desc:'Three pigs each build a house, but only one is ready when the big bad wolf arrives.',
+  head:'Three {adj} Pigs',
+  fields:[
+    ['adj','adj','An adjective','A describing word',['overconfident','lazy','suspiciously relaxed','musical','glamorous']],
+    ['material1','thing','A flimsy material','Something terrible to build with',['wet paper','old tissues','spaghetti','cotton wool','soggy crackers']],
+    ['material2','thing','A slightly better material','Still not great',['cardboard','balsa wood','matchsticks','empty crisp packets','toast']],
+    ['material3','thing','A very strong material','Nearly unbreakable',['reinforced steel','solid granite','titanium','pure concrete','week-old fruitcake']],
+    ['wolf','noun','A big bad animal','The villain',['hippo','enormous bear','giant weasel','mega-badger','very determined fox']],
+    ['adj2','adj','Another adjective','Something you’d call a villain',['smelly','dramatic','huffy','moustachioed','peckish','ferocious']],
+    ['noun','plural','A plural food','More than one snack',['sandwiches','sausages','pies','pancakes','cheese puffs']],
+    ['phrase','shout','A threat','What a villain shouts',['PREPARE YOURSELF','YOUR TIME IS UP','HERE I COME','BRACE YOURSELVES','KNOCK KNOCK']],
+    ['place','thing','A faraway place','Somewhere to slink off to',['swamp','dark forest','distant hill','murky pond','gift shop']]],
+  story:[
+    'Once upon a time, three {adj} pigs set out to build their own homes.',
+    'The first pig was the most {adj} of all and built a house of {material1}. It was quick, easy, and done by lunchtime.',
+    'The second pig was slightly less {adj} and built a house of {material2}, which felt a little more serious.',
+    'The third pig worked hard for days and built a house of {material3}. It was strong, sturdy, and completely {wolf}-proof.',
+    'One day, {a adj2} {wolf} came sniffing through the neighbourhood, hungry for {noun}.',
+    'It went to the first house and bellowed: “{phrase}!” Then it huffed, and it puffed, and the {material1} house collapsed immediately. The first pig fled to the second house.',
+    'The {wolf} followed. “{phrase}!” It huffed and it puffed, and the {material2} house crumbled too. Both pigs sprinted to the {material3} house.',
+    'The {wolf} tried one last time. “{phrase}!” It huffed. It puffed. It huffed some more. The {material3} house didn’t move an inch.',
+    'The {wolf} tried the chimney. It tried the windows. It tried simply asking nicely. Nothing worked.',
+    'Exhausted and deeply embarrassed, the {adj2} {wolf} trudged off into the {place} and was never seen again.',
+    'The three pigs cheered, ordered {noun} in celebration, and lived safely in their {material3} house for years to come.'],
+  moral:'' }
+].map(f=>({...f,fields:f.fields.map(([id,kind,ask,hint,ideas])=>({id,kind,ask,hint,ideas}))}));
+
+/* ===================== GRAMMAR ===================== */
+const IRR_PL={wolf:'wolves',mouse:'mice',goose:'geese',child:'children',person:'people',man:'men',woman:'women',foot:'feet',tooth:'teeth',ox:'oxen',leaf:'leaves',loaf:'loaves',knife:'knives',elf:'elves',thief:'thieves',calf:'calves',half:'halves',shelf:'shelves',potato:'potatoes',tomato:'tomatoes',hero:'heroes',cactus:'cacti'};
+const IRR_SG=Object.fromEntries(Object.entries(IRR_PL).map(([a,b])=>[b,a]));
+const SAME=new Set('sheep deer fish moose bison shrimp squid salmon aircraft spacecraft series species popcorn spaghetti cheese bread rice money'.split(' '));
+const PAIRS=new Set('pants trousers jeans shorts scissors glasses sunglasses goggles pyjamas pajamas tights leggings tongs pliers tweezers binoculars'.split(' '));
+const ENDS_S=new Set('gas lens atlas canvas christmas pancreas pampas alias bias'.split(' '));
+const PAST={run:'ran',sing:'sang',eat:'ate',throw:'threw',bite:'bit',hit:'hit',fly:'flew',swim:'swam',dig:'dug',ride:'rode',sit:'sat',catch:'caught',steal:'stole',hide:'hid',fall:'fell',fight:'fought',shake:'shook',break:'broke',drive:'drove',wear:'wore',win:'won',stand:'stood',lose:'lost',blow:'blew',draw:'drew',sweep:'swept',sleep:'slept',spin:'spun',swing:'swung',sting:'stung',stick:'stuck',tell:'told',make:'made',take:'took',give:'gave',go:'went',do:'did',have:'had',build:'built',buy:'bought',bring:'brought',think:'thought',feed:'fed',write:'wrote',speak:'spoke',freeze:'froze',hold:'held',put:'put',cut:'cut',flee:'fled',get:'got',see:'saw',ring:'rang',drink:'drank',shoot:'shot',bend:'bent',slide:'slid',creep:'crept',weep:'wept',teach:'taught',read:'read',leave:'left',meet:'met',quit:'quit',split:'split',shut:'shut',burst:'burst',cast:'cast',tear:'tore',grow:'grew',begin:'began',sink:'sank',strike:'struck',swear:'swore',send:'sent',spend:'spent',sell:'sold',keep:'kept',say:'said',pay:'paid',lay:'laid',chop:'chopped'};
+const UNPAST=Object.fromEntries(Object.entries(PAST).map(([a,b])=>[b,a]));
+const NOT_ED=new Set('need feed speed bleed breed seed heed weed shed wed proceed succeed exceed embed'.split(' '));
+const NOT_ING=new Set('sing ring bring sting swing fling cling wing ping ding string'.split(' '));
+
+// Change only the word that carries the ending: "pile of leaves" -> pile, "karate-chop" -> chop
+const onNoun=(t,fn)=>{const m=t.match(/^(.*?)(\s(?:of|in|with|on|from)\s.*)?$/i);return m[1].replace(/[^\s-]+$/,fn)+(m[2]||'')};
+const onVerb=(t,fn)=>{let done=false;return t.split(' ').map((w,i,a)=>{if(done||(/ly$/i.test(w)&&i<a.length-1))return w;done=true;return w.replace(/[^-]+$/,fn)}).join(' ')};
+const low=w=>w.toLowerCase();
+const syll=w=>(low(w).match(/[aeiouy]+/g)||[]).length;
+
+const singular=t=>onNoun(t,w=>{const l=low(w);
+  if(IRR_SG[l])return IRR_SG[l];
+  if(SAME.has(l)||PAIRS.has(l)||ENDS_S.has(l)||!/[^su i]s$|[^aeiou]us$/.test(l)||/(ss|us|is)$/.test(l))return w;
+  if(/^(cook|mov|brown|zomb|gen|pix|self|smooth|hood|hipp|rook|bird|dogg|pinkie|calor|prair|veg+)ies$/.test(l))return w.slice(0,-1);
+  if(/[^aeiou]ies$/.test(l)&&l.length>4)return w.slice(0,-3)+'y';
+  if(/(ch|sh|x|ss|zz|[^aeo]us)es$/.test(l))return w.slice(0,-2);
+  return w.slice(0,-1)});
+const plural=t=>onNoun(t,w=>{const l=low(w);
+  if(IRR_PL[l])return IRR_PL[l];
+  if(IRR_SG[l]||SAME.has(l)||PAIRS.has(l))return w;
+  if(ENDS_S.has(l)||/(ss|us|is|ch|sh|x|z)$/.test(l))return w+'es';
+  if(/s$/.test(l))return w;
+  if(/[^aeiou]y$/.test(l))return w.slice(0,-1)+'ies';
+  return w+'s'});
+const doubles=w=>(syll(w)===1&&/[^aeiou][aeiou][^aeiouwxy]$|^[aeiou][^aeiouwxy]$/i.test(w))||/[^aeiou][aeiou]l$/i.test(w);
+const unstem=s=>{
+  if(/([bdgkmnprt])\1$/i.test(s)||(/ll$/i.test(s)&&syll(s)>1))return s.slice(0,-1);
+  if(/i$/i.test(s))return s.slice(0,-1)+'y';
+  if(/([cvzu]|[^aeiourlw]l|dg|rs|ns)$/i.test(s)&&!/zz$/i.test(s))return s+'e';
+  if(syll(s)===1&&/[^aeiou][aeiou][^aeiouwxy]$/i.test(s))return s+'e';
+  return s};
+const base=t=>onVerb(t,w=>{const l=low(w);
+  if(PAST[l])return w; if(UNPAST[l])return UNPAST[l];
+  if(/ed$/.test(l)&&l.length>4&&!NOT_ED.has(l))return unstem(w.slice(0,-2));
+  if(/ing$/.test(l)&&l.length>4&&!NOT_ING.has(l)){const s=w.slice(0,-3);return PAST[low(s)]?s:unstem(s)}
+  return w});
+const past=t=>onVerb(t,w=>{const l=low(w);
+  if(PAST[l])return PAST[l];
+  if(/e$/.test(l))return w+'d';
+  if(/[^aeiou]y$/.test(l))return w.slice(0,-1)+'ied';
+  return w+(doubles(w)?w.slice(-1):'')+'ed'});
+const ing=t=>onVerb(t,w=>{
+  if(/ie$/i.test(w))return w.slice(0,-2)+'ying';
+  if(/[^eoy]e$/i.test(w))return w.slice(0,-1)+'ing';
+  return w+(doubles(w)?w.slice(-1):'')+'ing'});
+const adverb=w=>/ly$/i.test(w)?`in a ${w} way`:/ic$/i.test(w)?w+'ally':/[^aeiou]y$/i.test(w)?w.slice(0,-1)+'ily':/[^aeiou]le$/i.test(w)?w.slice(0,-1)+'y':/ll$/i.test(w)?w+'y':w+'ly';
+const article=w=>PAIRS.has(low(w).split(' ').pop())?'some':/^(uni([^nm]|$)|use|usu|uk|eu|ewe|one\b|once|ut[ie])/i.test(w)?'a':/^(hour|honest|heir|honou?r|8|11\b|18\b)|^[aeiou]/i.test(w)?'an':'a';
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+function tidy(v,kind){
+  v=v.trim().replace(/\s+/g,' ').replace(/[.!?,;]+$/,'');
+  if(kind==='shout')return v.toUpperCase();
+  v=v.replace(/^(a|an|the|some|my)\s+(?=\S)/i,'');
+  if(kind==='verb')v=v.replace(/^to\s+/i,'');
+  if((kind==='adj'||kind==='verb')&&/^[A-Z][^A-Z]*$/.test(v))v=low(v);
+  return kind==='noun'?singular(v):kind==='plural'?plural(v):kind==='verb'?base(v):v;
+}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FORM={s:plural,ed:past,ing,ly:adverb,cap};
+function fill(tpl,f,vals,wrap){
+  return tpl.replace(/\{(a |A )?(\w+)(?:\|(\w+))?\}/g,(_,art,key,form)=>{
+    let v=tidy(vals[key],f.fields.find(x=>x.id===key).kind);
+    if(form)v=FORM[form](v);
+    const a=art?(art==='A '?cap(article(v)):article(v))+' ':'';
+    return a+wrap(v,key);
   });
 }
+const heading=(f,vals)=>fill(f.head,f,vals,v=>v.split(' ').map((w,i)=>i&&/^(of|the|on|in|and|a)$/.test(w)?w:cap(w)).join(' '));
 
-function selectFable(id){
-  currentFable = FABLES.find(f=>f.id===id);
-  setColor(currentFable.color);
-  document.querySelectorAll('.fable-tab').forEach((btn,i)=>{
-    btn.classList.toggle('active', FABLES[i].id===id);
-  });
-  document.getElementById('bannerTitle').textContent = currentFable.title;
-  document.getElementById('bannerDesc').textContent = currentFable.desc;
-  document.getElementById('sceneSubtitle').textContent = currentFable.subtitle;
-  document.getElementById('sceneSubtitle').style.color = currentFable.color;
-  const em = currentFable.emojis;
-  document.getElementById('em1').textContent = em[0]||'🐐';
-  document.getElementById('em2').textContent = em[1]||'🐐';
-  document.getElementById('em3').textContent = em[2]||'🐐';
-  buildInputGrid();
-  clearStory();
+/* ===================== SCENES ===================== */
+const house=(x,y,w,h,wall,roof)=>`<path fill="${wall}" d="M${x} ${y}h${w}v${h}h-${w}z"/><path fill="${roof}" d="M${x-10} ${y}l${w/2+10} -${w*.55}l${w/2+10} ${w*.55}z"/><path fill="${roof}" d="M${x+w/2-9} ${y+h}v-26a9 9 0 0 1 18 0v26z"/>`;
+const pine=(x,y,s,c)=>`<path fill="${c}" d="M${x} ${y-s}l${s*.34} ${s*.5}h-${s*.14}l${s*.26} ${s*.42}h-${s*.92}l${s*.26} -${s*.42}h-${s*.14}z"/>`;
+const fence=(x1,x2,c)=>{let s=`<path stroke="${c}" stroke-width="5" d="M${x1} 238H${x2}M${x1} 251H${x2}"/>`;for(let x=x1+8;x<x2;x+=32)s+=`<path fill="${c}" d="M${x} 266v-36l5 -7l5 7v36z"/>`;return s};
+const SCENES={ // sky, far hill, mid hill, ground, sun, landmark
+  goats:['#c9e9e4','#9fcba0','#74a878','#4a7c59','#f5c542',
+    `<path fill="#7cc0de" d="M560 262h190l26 58H534z"/><path fill="none" stroke="#d6eef8" stroke-width="4" stroke-linecap="round" d="M600 300h34m40 8h40m-60-22h30"/><path fill="#8d7f73" d="M530 256h250v16h-26c-12 0-20 14-24 48h-12c-4-30-28-42-63-42s-59 12-63 42h-12c-4-34-12-48-24-48h-26z"/><path stroke="#6d6057" stroke-width="5" d="M530 256v-24m50 24v-24m50 24v-24m50 24v-24m50 24v-24m50 24v-24M530 236h250"/><circle cx="640" cy="298" r="5" fill="#fff3a0"/><circle cx="660" cy="298" r="5" fill="#fff3a0"/>`],
+  goose:['#fde9b8','#e6cf86','#c9ae58','#9a8138','#f2a93b',
+    `<path fill="#b5452f" d="M610 262v-62l26-36h68l26 36v62z"/><path fill="#7e2d1e" d="M600 204l32-46h76l32 46l-12 2l-26-36h-64l-26 36z"/><path fill="#fbeede" d="M648 262v-42h44v42z"/><path stroke="#b5452f" stroke-width="4" d="M648 220l44 42m0-42l-44 42"/><path fill="#e8c45a" d="M756 262c0-34 56-34 56 0z"/>`],
+  ant:['#d9ecf3','#c4dce6','#a5c8d6','#f7fbfd','#fff2c2',
+    `<path fill="#8a6248" d="M610 264c24-8 34-74 62-74s40 66 66 74z"/><path fill="#fff" d="M645 212c8-14 16-22 27-22s20 8 27 22c-10 6-14-3-22 3s-20-6-32-3z"/><path fill="#4a3123" d="M660 264v-12a12 12 0 0 1 24 0v12z"/>${pine(790,264,90,'#4d8a83')}${pine(560,264,66,'#5f9a93')}`+
+    [380,440,505,560,625,690,740,805,860,250,120,960,1080].map((x,i)=>`<circle class="flake" cx="${x}" cy="0" r="${3+i%3}" fill="#fff" style="animation-delay:-${i*1.7%7}s"/>`).join('')],
+  goldilocks:['#fbe3c4','#c9c07f','#8fa35e','#5f7c40','#f5b94a',
+    `${pine(560,264,120,'#3f6136')}${pine(790,264,132,'#3f6136')}${pine(838,264,90,'#4d7340')}<path fill="#7b4a2a" d="M705 150h16v44h-16z"/>${house(622,204,108,60,'#e9c79a','#8a4f2b')}<circle cx="643" cy="228" r="9" fill="#ffe9a0"/><circle cx="710" cy="228" r="9" fill="#ffe9a0"/>`],
+  wolf_cry:['#cfe6ef','#9cc2c4','#74a59b','#4b8174','#f5c542',
+    `${house(700,216,44,48,'#f0dfc4','#a4533c')}${house(750,206,54,58,'#e7cfae','#8c4431')}<path fill="#f3e6cf" d="M808 264v-90h26v90z"/><path fill="#8c4431" d="M802 176l19-32l19 32z"/><circle cx="821" cy="192" r="7" fill="#e3ab2f"/>${fence(520,690,'#f6eedd')}`],
+  wolf_sheep:['#dccdf0','#b9a2d8','#8f78b5','#5d4b86','#fff6d6',
+    `${fence(600,860,'#efe6fb')}<path fill="#4a3a70" d="M566 264v-60h12v60z"/><circle cx="572" cy="188" r="34" fill="#75609e"/><circle cx="548" cy="204" r="20" fill="#75609e"/><circle cx="596" cy="206" r="20" fill="#75609e"/>`],
+  crow_pitcher:['#fbe6c0','#eccb8f','#dcb06c','#c4904a','#f08d3c',
+    `<path fill="#1f8073" d="M668 152h64l-8 24c34 14 42 40 34 62c-4 14-14 26-26 26h-64c-12 0-22-12-26-26c-8-22 0-48 34-62z"/><path fill="none" stroke="#1f8073" stroke-width="10" d="M728 170c40-6 52 34 28 56"/><path fill="#a9e0ea" d="M650 226h100c0 14-8 28-20 28h-60c-12 0-20-14-20-28z"/><circle cx="676" cy="246" r="7" fill="#6e6a66"/><circle cx="694" cy="247" r="8" fill="#8b8681"/><circle cx="714" cy="246" r="7" fill="#6e6a66"/><path fill="#f2d49a" d="M646 200h108v6H646z"/>`],
+  lion_mouse:['#fcdcb4','#e9b478','#c98d50','#98693a','#ee6c3a',
+    `<path fill="#5b3a22" d="M690 264c8-30 4-52-22-72l8-6c14 10 24 20 28 30c4-14 14-26 30-34l6 7c-26 18-30 44-26 75z"/><path fill="#6f8a3c" d="M600 192c6-26 44-30 58-24c14-20 66-20 80 0c22-8 56 2 60 24z"/><path fill="#8aa34e" d="M640 170c10-22 74-26 92-2z"/>`],
+  pigs:['#fbdde0','#c9d6a0','#9dba78','#6d9455','#f5c542',
+    `${house(538,220,66,44,'#ecd07a','#c79a35')}${house(634,214,72,50,'#c79266','#8a5a35')}${house(738,206,82,58,'#c4604f','#7a3328')}<path stroke="#e9b3a7" stroke-width="2" d="M738 222h82m-82 14h22m38 0h22m-82 14h22m38 0h22"/>`]
+};
+function drawScene(f){
+  const [sky,far,mid,ground,sun,mark]=SCENES[f.id];
+  document.documentElement.style.setProperty('--ground',ground);
+  const n=f.cast.length, big=n===2?[34,62]:f.id==='goats'?[30,40,52]:[38,42,46];
+  $('scene').innerHTML=`<rect width="1200" height="320" fill="${sky}"/>
+    <circle cx="800" cy="138" r="38" fill="${sun}"/><circle cx="800" cy="138" r="58" fill="${sun}" opacity=".22"/>
+    <path fill="${far}" d="M0 210C140 150 260 160 400 200S700 130 880 180S1090 150 1200 190V320H0z"/>
+    <path fill="${mid}" d="M0 250C180 190 330 220 470 236S820 190 960 222S1120 210 1200 226V320H0z"/>
+    <path fill="${ground}" d="M0 270C300 256 900 260 1200 268V320H0z"/>${mark}
+    <g id="cast">${f.cast.map((e,i)=>`<g transform="translate(${392+i*50} ${f.id==='goats'?258:276}) scale(-1 1)"><text font-size="${big[i]}">${e}</text></g>`).join('')}</g>`;
 }
 
-function buildInputGrid(){
-  const grid = document.getElementById('inputGrid');
-  grid.innerHTML='';
-  currentFable.fields.forEach((f,i)=>{
-    const d=document.createElement('div');
-    d.className='field';
-    d.style.animationDelay=`${0.04+i*0.05}s`;
-    d.innerHTML=`<label for="${f.id}">${f.label} <span class="hint">· ${f.hint}</span></label><input id="${f.id}" placeholder="${f.ph}">`;
-    grid.appendChild(d);
-  });
-  grid.querySelectorAll('input').forEach((inp,i,all)=>{
-    inp.addEventListener('keydown',e=>{
-      if(e.key==='Enter'){ e.preventDefault(); i<all.length-1?all[i+1].focus():makeStory(); }
-    });
-  });
-}
+/* ===================== STATE ===================== */
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('fml_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('fml_'+k,JSON.stringify(v))}catch{}}};
 
-function randomFill(){
-  currentFable.fields.forEach(f=>{
-    const el=document.getElementById(f.id);
-    if(el&&currentFable.randoms[f.id]){
-      el.value=pick(currentFable.randoms[f.id]);
-      el.parentElement.style.animation='none';
-      el.parentElement.offsetHeight;
-      el.parentElement.style.animation='field-in 0.3s ease forwards';
-    }
-  });
-}
+let words=store.get('words',{}), saved=store.get('saved',[]), mode=store.get('mode','step');
+let cur=FABLES.find(f=>f.id===store.get('tale'))||FABLES[0], step=0, ideas={};
+const vals=()=>words[cur.id]??={};
+const has=f=>!!tidy(vals()[f.id]||'',f.kind);
+const keep=()=>{store.set('words',words);progress()};
+function progress(){const n=cur.fields.filter(has).length;$('cast').style.transform=`translateX(${230*n/cur.fields.length}px)`}
+function ideasFor(f,fresh){if(fresh||!ideas[f.id]){const old=ideas[f.id]||[];ideas[f.id]=[...shuffle(f.ideas.filter(x=>!old.includes(x))),...shuffle(old)].slice(0,4)}return ideas[f.id]}
+function another(f){return pick(f.ideas.filter(x=>x!==vals()[f.id]))}
 
-function makeStory(){
-  const vals={};
-  currentFable.fields.forEach(f=>{ vals[f.id]=getVal(f.id, f.ph.replace('e.g. ','')); });
-  const story = currentFable.gen(vals);
-  const container=document.getElementById('storyContainer');
-  const textEl=document.getElementById('storyText');
-  const mascot=document.getElementById('mascot');
-  const label=document.getElementById('storyLabel');
-  textEl.innerHTML=story;
-  label.style.color=currentFable.color;
-  mascot.textContent=pick(currentFable.mascots);
-  mascot.style.animation='none'; mascot.offsetHeight;
-  mascot.style.animation='mascot-rise 0.8s ease-out forwards';
-  container.classList.add('visible');
-  container.scrollIntoView({behavior:'smooth',block:'start'});
-}
+/* ===================== WORD ENTRY ===================== */
+const inputAttrs='type="text" maxlength="40" autocapitalize="none" autocomplete="off" spellcheck="false"';
+const chipHTML=f=>ideasFor(f).map(x=>`<button type="button" class="chip" data-idea="${esc(x)}" aria-pressed="${vals()[f.id]===x}">${esc(x)}</button>`).join('')+'<button type="button" class="chip more" data-more>More ideas</button>';
 
-function clearAll(){
-  document.querySelectorAll('input').forEach(i=>i.value='');
-  clearStory();
+function drawForm(focus){
+  $('title').textContent=cur.title; $('desc').textContent=cur.desc;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  const form=$('form');
+  if(mode==='all'){
+    form.innerHTML=`<div class="grid">${cur.fields.map(f=>`<div class="field"><label for="f_${f.id}">${f.ask} <small>${f.hint}</small></label><input id="f_${f.id}" data-f="${f.id}" ${inputAttrs} value="${esc(vals()[f.id]||'')}"><button type="button" class="dice" data-dice="${f.id}" aria-label="Random word for: ${f.ask}">🎲</button></div>`).join('')}</div>
+      <div class="row nav" style="justify-content:flex-end"><button class="btn main">Make my story</button></div>`;
+  }else{
+    const f=cur.fields[step], last=step===cur.fields.length-1;
+    form.innerHTML=`<div class="steps">${cur.fields.map((x,i)=>`<button type="button" data-step="${i}" class="${has(x)?'done':''}" ${i===step?'aria-current="step"':''} aria-label="Word ${i+1}: ${x.ask}${has(x)?', done':''}"></button>`).join('')}</div>
+      <div class="count">Word ${step+1} of ${cur.fields.length}</div>
+      <label class="ask" for="f_${f.id}">${f.ask}</label><p class="hint" id="hint">${f.hint}</p>
+      <input class="pen" id="f_${f.id}" data-f="${f.id}" ${inputAttrs} aria-describedby="hint" placeholder="Type a word or pick one below" enterkeyhint="${last?'done':'next'}" value="${esc(vals()[f.id]||'')}">
+      <div class="chips" data-chips="${f.id}">${chipHTML(f)}</div>
+      <div class="row nav"><button type="button" class="btn" data-back ${step?'':'style="visibility:hidden"'}>Back</button><button class="btn main" id="next"></button></div>`;
+    nextLabel();
+    if(focus)form.querySelector('.pen').focus({preventScroll:true});
+  }
+  progress();
 }
-function clearStory(){ document.getElementById('storyContainer').classList.remove('visible'); }
+function nextLabel(){const b=$('next');if(b)b.textContent=step===cur.fields.length-1?'Make my story':has(cur.fields[step])?'Next word':'Skip'}
 
-buildTabs();
-selectFable('goats');
+$('form').addEventListener('input',e=>{
+  const k=e.target.dataset.f; if(!k)return;
+  vals()[k]=e.target.value; keep(); nextLabel();
+  $('form').querySelectorAll('[data-idea]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.idea===e.target.value));
+  $('form').querySelector('[aria-current]')?.classList.toggle('done',has(cur.fields[step]));
+});
+$('form').addEventListener('keydown',e=>{ // Enter moves down the list; only the last one finishes
+  if(mode==='all'&&e.key==='Enter'&&e.target.dataset.f){const a=[...$('form').querySelectorAll('input')],n=a[a.indexOf(e.target)+1];if(n){e.preventDefault();n.focus()}}
+});
+$('form').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return; const f=cur.fields[step];
+  if(b.dataset.idea){vals()[f.id]=b.dataset.idea;keep();drawForm();$('next').focus({preventScroll:true})}
+  else if('more' in b.dataset){ideasFor(f,true);const c=b.parentElement;c.innerHTML=chipHTML(f);c.querySelector('.more').focus({preventScroll:true})}
+  else if(b.dataset.dice){const x=cur.fields.find(y=>y.id===b.dataset.dice);$('f_'+x.id).value=vals()[x.id]=another(x);keep()}
+  else if(b.dataset.step){step=+b.dataset.step;drawForm(true)}
+  else if('back' in b.dataset){step--;drawForm(true)}
+});
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(mode==='step'&&step<cur.fields.length-1){step++;drawForm(true)}else tell();
+});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;store.set('mode',mode);drawForm()});
+
+function fillBlanks(){const empty=cur.fields.filter(f=>!has(f));empty.forEach(f=>vals()[f.id]=pick(f.ideas));keep();return empty.length}
+$('surprise').onclick=()=>{
+  const before={...vals()};
+  if(fillBlanks()){step=cur.fields.length-1;drawForm();toast('Blanks filled. Your own words were kept.','Undo',()=>{words[cur.id]=before;keep();step=0;drawForm()})}
+  else toast('Every word is already filled in.');
+};
+$('clear').onclick=()=>{
+  const id=cur.id,before={...vals()}; if(!Object.values(before).some(Boolean))return toast('Nothing to clear yet.');
+  words[id]={};step=0;keep();drawForm();
+  toast('Words cleared.','Undo',()=>{words[id]=before;keep();drawForm()});
+};
+
+/* ===================== STORY ===================== */
+function drawStory(){
+  $('head').textContent=heading(cur,vals());
+  const word=(v,k)=>`<span class="word" role="button" tabindex="0" data-w="${k}">${esc(v)}</span>`;
+  $('text').innerHTML=cur.story.map(p=>`<p>${fill(p,cur,vals(),word)}</p>`).join('')+(cur.moral?`<p class="moral">Moral: ${cur.moral}</p>`:'');
+  $('end').textContent='The End '+cur.icon;
+}
+function show(story){hush();$('toast').hidden=true;closePop();$('entry').hidden=story;$('story').hidden=!story}
+function tell(){
+  const n=fillBlanks(); drawStory(); show(true);
+  $('head').focus({preventScroll:true});
+  $('story').scrollIntoView({behavior:calm()?'auto':'smooth'});
+  if(n)toast(n===1?'I filled in 1 blank for you.':`I filled in ${n} blanks for you.`);
+}
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* change a word inside the story */
+let popKey=null,popFrom=0;
+function openPop(el){
+  hush();
+  const f=cur.fields.find(x=>x.id===el.dataset.w),pop=$('pop');
+  popKey=f.id; popFrom=[...document.querySelectorAll('.word')].indexOf(el);
+  pop.innerHTML=`<label for="popIn">${f.ask}</label><input class="pen" id="popIn" ${inputAttrs} value="${esc(vals()[f.id])}"><div class="chips">${chipHTML(f)}</div><button class="btn main" data-done>Done</button>`;
+  pop.hidden=false; mark();
+  const p=$('page').getBoundingClientRect(),r=el.getClientRects()[0];
+  pop.style.left=Math.max(10,Math.min(r.left-p.left-12,p.width-pop.offsetWidth-24))+'px';
+  pop.style.top=r.bottom-p.top+10+'px';
+  $('popIn').focus({preventScroll:true}); $('popIn').select();
+  pop.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'});
+}
+const mark=()=>document.querySelectorAll('.word').forEach(w=>w.classList.toggle('on',w.dataset.w===popKey));
+function closePop(back){
+  if(popKey===null)return;
+  const f=cur.fields.find(x=>x.id===popKey);
+  if(!has(f)){vals()[f.id]=pick(f.ideas);keep();drawStory()}
+  popKey=null;$('pop').hidden=true;mark();
+  if(back)document.querySelectorAll('.word')[popFrom]?.focus({preventScroll:true});
+}
+function popSet(v){vals()[popKey]=v;keep();if(has(cur.fields.find(x=>x.id===popKey))){drawStory();mark()}}
+$('text').addEventListener('click',e=>{const w=e.target.closest('.word');if(w){e.stopPropagation();const i=[...document.querySelectorAll('.word')].indexOf(w);closePop();openPop(document.querySelectorAll('.word')[i])}});
+$('text').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.word')){e.preventDefault();openPop(e.target)}});
+$('pop').addEventListener('input',e=>popSet(e.target.value));
+$('pop').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='popIn'){e.preventDefault();closePop(true)}});
+$('pop').addEventListener('click',e=>{
+  e.stopPropagation(); const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.idea){$('popIn').value=b.dataset.idea;popSet(b.dataset.idea);closePop(true)}
+  else if('more' in b.dataset){const f=cur.fields.find(x=>x.id===popKey);ideasFor(f,true);b.parentElement.innerHTML=chipHTML(f)}
+  else closePop(true);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop(true)});
+document.addEventListener('click',()=>closePop());
+
+/* read aloud */
+const synth='speechSynthesis' in window?speechSynthesis:null; let talk=0;
+if(!synth)$('read').hidden=true;
+function hush(){talk++;synth?.cancel();$('read').textContent='🔊 Read aloud';document.querySelector('.saying')?.classList.remove('saying')}
+$('read').onclick=()=>{
+  if(document.querySelector('.saying'))return hush();
+  hush(); const run=talk, parts=[...$('text').children];
+  $('read').textContent='⏹ Stop reading';
+  const say=i=>{
+    document.querySelector('.saying')?.classList.remove('saying');
+    if(run!==talk)return; if(i>=parts.length)return hush();
+    parts[i].classList.add('saying'); parts[i].scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'});
+    const u=new SpeechSynthesisUtterance(parts[i].textContent.replace(/\b[A-Z]{2,}\b/g,low));
+    u.lang='en'; u.rate=.95; u.onend=()=>run===talk&&say(i+1);
+    u.onerror=()=>{if(run===talk){hush();toast('Read aloud isn’t working in this browser.')}};
+    synth.speak(u);
+  }; say(0);
+};
+addEventListener('pagehide',()=>synth?.cancel());
+
+$('remix').onclick=()=>{
+  hush(); const id=cur.id,before={...vals()};
+  cur.fields.forEach(f=>vals()[f.id]=another(f)); keep(); drawStory(); $('story').scrollIntoView({behavior:calm()?'auto':'smooth'});
+  toast('All new words.','Undo',()=>{words[id]=before;keep();if(cur.id===id){drawStory();if(!$('entry').hidden)drawForm()}});
+};
+$('copy').onclick=async()=>{
+  const t=[$('head').textContent,...[...$('text').children].map(p=>p.textContent),'The End'].join('\n\n');
+  try{await navigator.clipboard.writeText(t);toast('Story copied.')}
+  catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Story copied.':'Copying is blocked here. Select the story text instead.')}
+};
+$('print').onclick=()=>{hush();print()};
+$('edit').onclick=()=>{show(false);step=0;drawForm();$('entry').scrollIntoView({behavior:calm()?'auto':'smooth'})};
+$('again').onclick=()=>{choose(FABLES[(FABLES.indexOf(cur)+1)%FABLES.length].id);$('entry').scrollIntoView({behavior:calm()?'auto':'smooth'})};
+
+/* saved stories */
+$('save').onclick=()=>{
+  const v={...vals()};
+  if(saved.some(s=>s.id===cur.id&&JSON.stringify(s.v)===JSON.stringify(v)))return toast('This one is already saved.');
+  saved.unshift({id:cur.id,v}); keepSaved(); toast('Saved. Find it at the bottom of the page.');
+};
+function keepSaved(){store.set('saved',saved);drawSaved()}
+function drawSaved(){
+  saved=saved.filter(s=>FABLES.some(f=>f.id===s.id));
+  $('saved').hidden=!saved.length;
+  $('savedList').innerHTML=saved.map((s,i)=>{const f=FABLES.find(x=>x.id===s.id),t=esc(heading(f,s.v));return `<li><button data-open="${i}">${f.icon} ${t}</button><button class="x" data-del="${i}" aria-label="Delete ${t}">Delete</button></li>`}).join('');
+}
+$('savedList').onclick=e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.open){const s=saved[b.dataset.open];words[s.id]={...s.v};choose(s.id);tell()}
+  else{const i=+b.dataset.del,[s]=saved.splice(i,1);keepSaved();toast('Story deleted.','Undo',()=>{saved.splice(i,0,s);keepSaved()})}
+};
+
+/* ===================== SHELL ===================== */
+let toastT;
+function toast(msg,act,fn){
+  const t=$('toast'); clearTimeout(toastT); t.innerHTML=`<span>${msg}</span>`;
+  if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}
+  t.hidden=false; toastT=setTimeout(()=>t.hidden=true,act?7000:3500);
+}
+function choose(id){
+  show(false); cur=FABLES.find(f=>f.id===id); step=0; ideas={}; store.set('tale',id);
+  document.documentElement.style.setProperty('--c',cur.color);
+  document.querySelectorAll('.book').forEach(b=>{const on=b.dataset.id===id;b.setAttribute('aria-pressed',on);
+    if(on){const s=$('books');s.scrollTo({left:b.offsetLeft-s.offsetLeft-s.clientWidth/2+b.offsetWidth/2,behavior:calm()?'auto':'smooth'})}});
+  drawScene(cur); drawForm();
+}
+$('books').innerHTML=FABLES.map(f=>`<button class="book" data-id="${f.id}" style="--b:${f.color}"><span aria-hidden="true">${f.icon}</span><span>${f.name}</span></button>`).join('');
+$('books').onclick=e=>{const b=e.target.closest('.book');if(b)choose(b.dataset.id)};
+drawSaved(); choose(cur.id);
 </script>
 </body>
 </html>
