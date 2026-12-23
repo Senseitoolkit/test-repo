@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Maths★Lab</title>
-<meta name="claude:search" content="A primary maths quiz for Reception to Year 6. A child picks a year group from a staircase of coloured counting rods, plays a mixed round or practises one topic, gets two goes at each question and can open a picture clue. It tracks which topics are secure and ends with a review of every answer. Squared-paper look; also a maths practice game or times-table and fractions quiz.">
+<meta name="claude:search" content="A primary maths quiz for Reception to Year 6. A child picks a year group from a staircase of coloured counting rods, plays a mixed round or practises one topic, gets two goes at each question and can open a picture clue. It tracks which topics are secure has harder challenge rounds built on common mistakes, and ends with a review of every answer. Squared-paper look; also a maths practice game or times-table and fractions quiz.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -81,13 +81,13 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:700;margin-bot
 .back{min-height:44px;padding:4px 14px 4px 10px;border:2px solid;border-radius:12px;background:none;font-weight:700}
 .back:hover{background:#ffffff2e}
 #year h1{font-size:clamp(34px,5vw,46px);margin:14px 0 4px}
-#year .btn.go{background:var(--text);color:var(--bg)}
+#year .btn.go{background:var(--text);color:var(--bg)}#hardB{background:none;border-color:currentColor;color:inherit}#hardB:hover{background:#ffffff2e}#hardP{margin-top:10px}
 .strands{columns:2;column-gap:28px;padding-block:26px 40px}
 .strands section{break-inside:avoid;margin-bottom:24px}
 .strands h2{font-size:21px;margin-bottom:8px}
 .topic{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;margin-bottom:6px;padding:6px 14px;border:2px solid var(--line);border-radius:11px;background:var(--surface);text-align:left}
 .topic:hover{border-color:var(--text)}
-.topic span{flex:1}.topic small{font-size:14px;color:var(--muted)}
+.topic span{flex:1}.topic .ch{display:block;line-height:1.2}.topic small{font-size:14px;color:var(--muted)}
 .lv{display:flex;gap:3px}.lv i{width:13px;height:13px;border-radius:3px;border:2px solid var(--muted)}.lv i.on{background:var(--green);border-color:var(--green)}
 .foot{padding-bottom:48px;color:var(--muted)}
 .link{border:0;background:none;text-decoration:underline;min-height:44px;padding:0 6px;color:var(--text)}
@@ -98,7 +98,8 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:700;margin-bot
     <button class="back" id="yearBack">← All years</button>
     <h1 id="yearH" tabindex="-1"></h1>
     <p id="yearP"></p>
-    <div class="row" style="margin-top:16px"><button class="btn go" id="mixB"></button></div>
+    <div class="row" style="margin-top:16px"><button class="btn go" id="mixB"></button><button class="btn" id="hardB"></button></div>
+    <p id="hardP"></p>
   </div></div>
   <div class="pad"><div class="in">
     <div class="strands" id="strands"></div>
@@ -338,7 +339,7 @@ const PIC = {
     return svg(160, 160, s);
   },
   // Place-value chart with columns and counters
-  placevalue({ n, cols }) {
+  placevalue({ n, cols, hide }) {
     const digits = String(Math.abs(n)).split("").map(Number);
     cols = cols || ["Th", "H", "T", "O"].slice(-digits.length);
     const cw = 72, w = cw * cols.length + 2, h = 118; let s = "";
@@ -347,7 +348,7 @@ const PIC = {
       s += `<rect x="${1 + i * cw}" y="1" width="${cw}" height="26" fill="var(--purple)"/>` + txt(1 + i * cw + cw / 2, 14, c, { size: 13, fill: "var(--onaccent)" });
       const d = digits[i];
       for (let k = 0; k < d; k++) s += `<circle cx="${1 + i * cw + 12 + (k % 5) * 12.5}" cy="${42 + Math.floor(k / 5) * 16}" r="5.5" fill="var(--accent)"/>`;
-      s += txt(1 + i * cw + cw / 2, h - 14, d, { size: 18 });
+      s += txt(1 + i * cw + cw / 2, h - 14, hide ? "?" : d, { size: 18 });
     });
     return svg(w, h, s);
   },
@@ -1120,6 +1121,359 @@ const BANKS = {
 
 };
 
+/* ════════════════════════════════════════════════════
+   CHALLENGE TOPICS — harder questions, each built round one common mistake.
+   The wrong options are the answers that mistake gives. `open: true` shows the
+   picture straight away because the question is about the picture.
+   ════════════════════════════════════════════════════ */
+Object.assign(PIC, {
+  // Two rows of counters, one spread out and one close together
+  spread({ far, near }) {
+    const row = (n, y, gap, c) => Array.from({ length: n }, (_, i) => `<circle cx="${30 + i * gap}" cy="${y}" r="10" fill="var(--${c})"/>`).join("");
+    return svg(330, 116, txt(20, 12, "Orange row", { size: 13, anchor: "start" }) + row(far, 36, 270 / (far - 1), "accent") + txt(20, 70, "Purple row", { size: 13, anchor: "start" }) + row(near, 94, 23, "purple"));
+  },
+  // A queue with one person picked out
+  queue({ n, at }) {
+    let s = txt(8, 12, "front", { size: 13, anchor: "start", fill: "var(--muted)" });
+    for (let i = 1; i <= n; i++) { const x = 20 + (i - 1) * 32, c = i === at ? "var(--accent2)" : "var(--accent)"; s += `<circle cx="${x}" cy="36" r="9" fill="${c}"/><rect x="${x - 11}" y="47" width="22" height="30" rx="9" fill="${c}"/>`; }
+    return svg(n * 32 + 10, 84, s);
+  },
+  coins({ list }) {
+    return svg(list.length * 58 + 8, 64, list.map((v, i) => `<circle cx="${33 + i * 58}" cy="32" r="25" fill="var(--accent2)" stroke="var(--text)" stroke-width="2"/><text x="${33 + i * 58}" y="33" text-anchor="middle" dominant-baseline="middle" font-size="17" font-weight="700" fill="#2b2100">${v}p</text>`).join(""));
+  },
+  // One bar cut at the given widths, first part shaded
+  cuts({ sizes }) {
+    const sum = sizes.reduce((a, b) => a + b, 0); let x = 10;
+    return svg(320, 70, sizes.map((v, i) => { const w = 300 * v / sum, r = `<rect x="${x}" y="8" width="${w}" height="52" fill="var(--${i ? "surface" : "accent"})" stroke="var(--text)" stroke-width="2"/>`; x += w; return r; }).join(""));
+  },
+  // Decimals lined up in place-value columns
+  columns({ nums }) {
+    const cols = ["ones", ".", "tenths", "hundredths", "thousandths"].slice(0, 2 + Math.max(...nums.map(n => n.split(".")[1].length))), cw = 74, w = cols.length * cw + 2;
+    return svg(w, 28 + nums.length * 30, cols.map((c, i) => `<rect x="${1 + i * cw}" y="1" width="${cw}" height="24" fill="var(--purple)"/><rect x="${1 + i * cw}" y="25" width="${cw}" height="${nums.length * 30}" fill="var(--surface)" stroke="var(--muted)"/>` + txt(1 + i * cw + cw / 2, 13, c, { size: 11, fill: "var(--onaccent)" })
+      + nums.map((n, r) => txt(1 + i * cw + cw / 2, 41 + r * 30, n[i] || "", { size: 19 })).join("")).join(""));
+  },
+  // Two angles on a straight line
+  lineangle({ a }) {
+    const r = a * Math.PI / 180, x = 160 + 110 * Math.cos(r), y = 130 - 110 * Math.sin(r), at = d => [160 + 52 * Math.cos(d), 122 - 46 * Math.sin(d)];
+    const [p, q] = at(r / 2), [u, v] = at((r + Math.PI) / 2);
+    return svg(320, 146, `<path d="M20 130H300M160 130L${x} ${y}" stroke="var(--text)" stroke-width="4" stroke-linecap="round" fill="none"/>` + txt(p, q, a + "°", { size: 15, fill: "var(--accent)" }) + txt(u, v, "?", { size: 20, fill: "var(--accent2)" }));
+  },
+  // L-shape: a W×H rectangle with a w×h corner missing (top right)
+  lshape({ W, H, w, h }) {
+    const k = Math.min(210 / W, 130 / H), x = 50, y = 24, X = x + W * k, Y = y + H * k, ix = X - w * k, iy = y + h * k, t = (a, b, s) => txt(a, b, s + " cm", { size: 13 });
+    return svg(330, Y + 28, `<path d="M${x} ${y}H${ix}V${iy}H${X}V${Y}H${x}Z" fill="var(--accent)" stroke="var(--text)" stroke-width="3"/><path d="M${ix} ${y}H${X}V${iy}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/>`
+      + t(x + W * k / 2, Y + 16, W) + t(24, y + H * k / 2, H) + t(ix + w * k / 2, y - 12, w) + t(X + 28, y + h * k / 2, h));
+  },
+  coords({ x, y }) {
+    const c = 20, X = v => 130 + v * c, Y = v => 130 - v * c; let s = "";
+    for (let i = -6; i <= 6; i++) { s += `<path d="M${X(i)} 10V250M10 ${Y(i)}H250" stroke="var(--${i ? "line" : "text"})" stroke-width="${i ? 1 : 2.5}"/>`; if (i && i % 2 === 0) s += txt(X(i), 141, i, { size: 10 }) + txt(119, Y(i), i, { size: 10 }); }
+    return svg(260, 260, s + txt(243, 119, "x", { size: 14 }) + txt(143, 16, "y", { size: 14 }) + `<circle cx="${X(x)}" cy="${Y(y)}" r="7" fill="var(--accent)"/>`);
+  },
+});
+
+const WORDS = { 12: "twelve", 13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen", 19: "nineteen" };
+const num = v => v.toLocaleString("en-GB"), hm = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+// Builds a question. Spare options, if the listed mistakes coincide, are nearby numbers in the same unit.
+function ask(strand, type, question, answer, wrong, explanation, trap, pic, more) {
+  const m = String(answer).match(/^(£?)(\d+)(\D*)$/), pad = () => m ? m[1] + Math.max(0, +m[2] + pick([-3, -2, -1, 1, 2, 3, 4, 5])) + m[3] : "Can't tell";
+  return { strand, type, question, options: opts(answer, wrong, pad), answer: String(answer), explanation, trap, pic, ...more };
+}
+
+const CHALLENGE = {
+"Reception": [
+  function whichIsTeen() {
+    const n = rand(12, 19), o = n - 10;
+    return ask("Counting", "Reading Teen Numbers", `Which number is ${WORDS[n]}?`, n, [o * 10 + 1, o * 10, o], `${WORDS[n]} is one ten and ${o} more: ${n}.`,
+      `Tricky bit: we say the ${o} part first, but we write the ten first.`, { kind: "tenframes", count: n, ghost: 10, title: "Ten frames", caption: "One full ten, then some more. The ten is written first." });
+  },
+  function spreadOut() {
+    const far = rand(4, 7), near = far + pick([-1, 0, 1]), a = near === far ? "They are the same" : near > far ? "The purple row" : "The orange row";
+    return ask("Counting", "Spread Out or Squashed", "Which row has more counters?", a, ["The orange row", "The purple row", "They are the same", "You can't tell"], `Orange has ${far} and purple has ${near}.`,
+      "Tricky bit: a longer row doesn't always have more. Count, don't just look.", { kind: "spread", far, near, title: "Two rows", caption: "Match one orange counter to one purple counter. Are any left over?" }, { open: true });
+  },
+  function howManyMore() {
+    const a = rand(2, 5), d = rand(2, 5), b = a + d;
+    return ask("Add/Subtract", "How Many More?", `Sam has ${a} cars. Mia has ${b} cars. How many more does Mia have?`, d, [b, a + b, a, d + 1], `Count on from ${a} to ${b}. That is ${d} more.`,
+      `Tricky bit: ${b} is how many Mia has, not how many MORE she has.`, { kind: "fracbars", bars: [{ den: b, num: a, label: "Sam" }, { den: b, num: b, label: "Mia", color: "var(--purple)" }], title: "Line them up", caption: "Count only the boxes where Sam has none." });
+  },
+  function atTheStart() {
+    const a = rand(2, 7), c = rand(2, 4), t = a + c;
+    return ask("Add/Subtract", "What Was There First?", `Some birds sit on a wall. ${c} more come. Now there are ${t}. How many were there first?`, a, [t + c, t, c], `Take away the ${c} that came: ${t} − ${c} = ${a}.`,
+      `Tricky bit: "more" doesn't always mean add. ${t} is how many there are at the END.`, { kind: "bar", whole: t, parts: [a, c], labels: ["?", c], title: "All the birds", caption: `${t} birds at the end. ${c} of them came late.` });
+  },
+  function shareTwo() {
+    const n = rand(2, 5), t = n * 2;
+    return ask("Mult/Div", "Fair Shares", `${t} sweets are shared fairly between 2 children. How many does each child get?`, n, [t, 2, t - 2, n + 1], `${n} and ${n} make ${t}, so each child gets ${n}.`,
+      `Tricky bit: sharing between 2 is not the same as taking 2 away.`, { kind: "array", rows: 2, cols: n, title: "One row each", caption: "Each child gets one row. How many are in ONE row?" });
+  },
+  function inBetween() {
+    const n = rand(10, 19);
+    return ask("Counting", "In Between", `Which number comes between ${n - 1} and ${n + 1}?`, n, [n + 2, n - 2, n * 2], `Count: ${n - 1}, ${n}, ${n + 1}.`,
+      `Tricky bit: "between" means in the middle, not the next one after.`, { kind: "numberline", min: n - 3, max: n + 3, marks: [{ v: n - 1 }, { v: n + 1, color: "var(--purple)" }], title: "Number line", caption: "Look in the gap between the two dots." });
+  },
+],
+"Year 1": [
+  function sameBothSides() {
+    const a = rand(3, 7), b = rand(2, 9 - Math.min(a, 6)), t = a + b; let c = rand(1, t - 1); while (c === a || c === b) c = rand(1, t - 1);
+    return ask("AS", "Both Sides Equal", `${a} + ${b} = □ + ${c}`, t - c, [t, t + c, t + 1], `${a} + ${b} = ${t}, and ${t - c} + ${c} = ${t} too.`,
+      `Tricky bit: = means "is the same as", not "the answer comes next". The box isn't ${t}.`, { kind: "balance", left: `${a} + ${b}`, right: `? + ${c}`, title: "Balance scales", caption: `Work out the left side. What goes with ${c} to weigh the same?` });
+  },
+  function tensAndOnes() {
+    const t = rand(2, 9); let o = rand(1, 9); while (o === t) o = rand(1, 9);
+    return ask("NPV", "Tens or Ones?", `Which number has ${o} ones and ${t} tens?`, t * 10 + o, [o * 10 + t, t + o, `${t}0${o}`], `${t} tens is ${t * 10}. Add ${o} ones: ${t * 10 + o}.`,
+      `Tricky bit: the ones were said first, but the tens are always written first.`, { kind: "placevalue", n: t * 10 + o, hide: true, title: "Tens and ones", caption: "Count the counters in each column and write the digits in that order." });
+  },
+  function beforeTen() {
+    const n = rand(2, 9) * 10;
+    return ask("NPV", "Just Before a Ten", `What number comes just before ${n}?`, n - 1, [n + 1, n + 9, n - 10], `One less than ${n} is ${n - 1}. You go back into the ${n - 10}s.`,
+      `Tricky bit: the tens digit changes too. It isn't ${n + 9}.`, { kind: "numberline", min: n - 5, max: n + 3, marks: [{ v: n, label: "start" }], jumps: [{ from: n, to: n - 1, label: "back 1" }], title: "Number line", caption: "Hop one space to the left." });
+  },
+  function coinTotal() {
+    const list = shuffle([pick([5, 10]), 2, ...pick([[2], [1], [2, 1], [5]])]), t = list.reduce((a, b) => a + b, 0);
+    return ask("MEA", "Counting Coins", `Tia has these coins: ${list.map(v => v + "p").join(", ")}. How much money is that?`, t + "p", [list.length + "p", t + 1 + "p", t - 1 + "p", t + 10 + "p"], `${list.join(" + ")} = ${t}, so she has ${t}p.`,
+      `Tricky bit: count what each coin is WORTH, not how many coins there are.`, { kind: "coins", list, title: "The coins", caption: "Start with the biggest coin and count on." });
+  },
+  function inTheQueue() {
+    const at = rand(3, 8), n = at + rand(1, 2), th = ["", "", "", "3rd", "4th", "5th", "6th", "7th", "8th"][at];
+    return ask("NPV", "Place in the Queue", `Leo is ${th} in the queue. How many people are in front of him?`, at - 1, [at, at + 1, n + 1], `If Leo is ${th}, there are ${at - 1} people before him.`,
+      `Tricky bit: don't count Leo himself.`, { kind: "queue", n, at, title: "The queue", caption: "Leo is yellow. Count only the people between him and the front." });
+  },
+  function moreThanStory() {
+    const e = rand(3, 9), d = rand(2, 6), t = e + d;
+    return ask("AS", `"More Than" Stories`, `Tom has ${t} shells. He has ${d} more than Eve. How many does Eve have?`, e, [t + d, t, d], `Eve has ${d} fewer than Tom: ${t} − ${d} = ${e}.`,
+      `Tricky bit: "more" is in the story, but TOM has more. Eve must have fewer than ${t}.`, { kind: "bar", whole: `Tom: ${t}`, parts: [e, d], labels: ["?", `${d} more`], title: "Tom and Eve", caption: `Tom's bar is the long one. Eve's is the same without the extra ${d}.` });
+  },
+  function zeroOrAll() {
+    const n = rand(5, 10), all = Math.random() < .5, a = all ? 0 : n;
+    return ask("AS", "Taking Away Nothing or Everything", `${n} − ${all ? n : 0} = ?`, a, [all ? n : 0, n - 1, 1, n * 2], all ? `Take away all ${n} and nothing is left: 0.` : `Take away nothing and you still have ${n}.`,
+      `Tricky bit: taking away 0 leaves everything. Taking away everything leaves 0.`, { kind: "tenframes", count: n, title: "Ten frame", caption: all ? `Cover up all ${n} counters. What is left?` : "Cover up no counters. What is left?" });
+  },
+],
+"Year 2": [
+  function sameBothSides() {
+    const a = rand(11, 19), b = rand(4, 9); let c = rand(3, 10); while (c === b) c = rand(3, 10); const t = a + b;
+    return ask("AS", "Both Sides Equal", `${a} + ${b} = □ + ${c}`, t - c, [t, t + c, a], `${a} + ${b} = ${t}, and ${t} − ${c} = ${t - c}.`,
+      `Tricky bit: the box isn't ${t}. Both sides together must be worth the same.`, { kind: "balance", left: `${a} + ${b}`, right: `? + ${c}`, title: "Balance scales", caption: `Work out the left side first. Then take off the ${c}.` });
+  },
+  function swapATen() {
+    const t1 = rand(4, 9), t2 = rand(1, t1 - 2), o1 = rand(0, 6), o2 = rand(o1 + 1, 9), a = t1 * 10 + o1, b = t2 * 10 + o2, d = a - b;
+    return ask("AS", "Not Enough Ones", `${a} − ${b} = ?`, d, [(t1 - t2) * 10 + o2 - o1, d + 10, a + b, d - 10], `Swap a ten for ten ones: ${o1 + 10} − ${o2} = ${o1 + 10 - o2}, and ${t1 - 1} tens − ${t2} tens = ${t1 - 1 - t2} tens. That makes ${d}.`,
+      `Tricky bit: you can't flip the ones and do ${o2} − ${o1}. Take ${o2} away from ${o1 + 10}.`, { kind: "placevalue", n: a, title: `Start with ${a}`, caption: `You need to take away ${o2} ones. Swap one ten for ten ones first.` });
+  },
+  function reallyAQuarter() {
+    const n = pick([3, 4]), eq = Math.random() < .5, f = "1/" + n, sizes = eq ? Array(n).fill(1) : n === 4 ? pick([[1, 2, 2, 3], [3, 1, 2, 2]]) : pick([[1, 2, 3], [3, 1, 2]]);
+    const yes = "Yes, the parts are equal", no = "No, the parts aren't equal";
+    return ask("FDRP", "Equal Parts", `The bar is cut into ${n} parts. Is ${f} of it orange?`, eq ? yes : no, [yes, no, `Yes, 1 part out of ${n} is orange`, "No, only 1 part is orange"].filter(o => !(eq && o.startsWith("Yes, 1"))).concat("No, it should be cut in half"),
+      eq ? `All ${n} parts are the same size, so one part is ${f}.` : `The ${n} parts are different sizes, so one part isn't ${f}.`, `Tricky bit: ${n} parts only make ${n === 4 ? "quarters" : "thirds"} if they are all the SAME size.`,
+      { kind: "cuts", sizes, title: "Look at the parts", caption: "Would every part fit exactly on top of the others?" }, { open: true });
+  },
+  function minuteHand() {
+    const p = pick([1, 2, 4, 5]), h = rand(1, 11), m = p * 5;
+    return ask("MEA", "The Minute Hand", `The long hand points to ${p}. How many minutes past the hour is it?`, m, [p, p * 10, m + 5, 60 - m], `Each number is 5 minutes: ${p} × 5 = ${m}.`,
+      `Tricky bit: the numbers show hours. For the long hand, count in 5s.`, { kind: "clock", h, m, title: "The clock", caption: "Start at 12 and count in 5s round to the long hand." });
+  },
+  function threeQuarters() {
+    const q = rand(2, 6), n = q * 4;
+    return ask("FDRP", "Three Quarters", `What is 3/4 of ${n}?`, q * 3, [q, n - 3, n / 2, n - 4], `One quarter of ${n} is ${q}. Three quarters is 3 × ${q} = ${q * 3}.`,
+      `Tricky bit: ${q} is only ONE quarter. You need three of them.`, { kind: "bar", whole: n, parts: [1, 1, 1, 1], labels: ["?", "?", "?", "?"], title: "Four equal parts", caption: "Find one part, then count three of them." });
+  },
+  function howManyCoins() {
+    const c = pick([2, 5, 10]), k = rand(3, 8), t = c * k;
+    return ask("MD", "How Many Coins?", `How many ${c}p coins make ${t}p?`, k, [t, t - c, t + c, k + 1], `Count in ${c}s to ${t}. That takes ${k} coins, because ${k} × ${c} = ${t}.`,
+      `Tricky bit: the answer is a number of coins, not an amount of money.`, { kind: "array", rows: k, cols: c, title: "One row for each coin", caption: `Each row is one ${c}p coin. How many rows make ${t}?` });
+  },
+  function readScale() { return scale([[10, 5], [20, 4], [50, 5], [40, 4], [20, 5]]); },
+  function twoSteps() {
+    const a = rand(14, 20), b = rand(5, 8), c = rand(2, 4), d = a - b + c;
+    return ask("AS", "Two-Step Stories", `Ava has ${a} stickers. She gives away ${b}, then gets ${c} more. How many now?`, d, [a - b - c, a - b, a + b + c], `${a} − ${b} = ${a - b}, then ${a - b} + ${c} = ${d}.`,
+      `Tricky bit: there are two jobs to do. Don't stop at ${a - b}.`, { kind: "numberline", min: a - b - 2, max: a + 1, marks: [{ v: a, label: "start" }], jumps: [{ from: a, to: a - b, label: `−${b}` }], title: "First jump", caption: `The first jump is drawn. Now jump ${c} forwards.` });
+  },
+],
+"Year 3": [
+  function readScale() { return scale([[100, 4], [100, 5], [200, 4], [200, 5], [500, 5], [1000, 4], [1000, 5]]); },
+  function acrossZero() {
+    const h = rand(4, 9), g = rand(1, h - 2), o = rand(0, 5), p = rand(o + 1, 9), t = rand(2, 8), a = h * 100 + o, b = g * 100 + t * 10 + p, d = a - b;
+    return ask("AS", "Subtracting Across a Zero", `${a} − ${b} = ?`, d, [(h - g) * 100 + t * 10 + p - o, d + 100, d + 10, d - 10], `Count up from ${b}: ${100 - t * 10 - p} gets you to ${(g + 1) * 100}, then ${a - (g + 1) * 100} more to ${a}. Altogether ${d}.`,
+      `Tricky bit: there are no tens to borrow from, so swap a hundred first. Never just flip the digits.`, { kind: "bar", whole: a, parts: [b, d], labels: [b, "?"], title: "Whole and part", caption: `Try counting up from ${b} to the next hundred, then on to ${a}.` });
+  },
+  function restOfWhole() {
+    const d = pick([5, 6, 7, 8, 10]), n = rand(2, d - 2), r = d - n;
+    return ask("FDRP", "Making One Whole", `${n}/${d} + □ = 1`, `${r}/${d}`, [`1/${d}`, `${n}/${d}`, `${r + 1}/${d}`, `${r}/${d + 1}`, `${r - 1}/${d}`], `One whole is ${d}/${d}, and ${d} − ${n} = ${r}, so you need ${r}/${d}.`,
+      `Tricky bit: 1 means one WHOLE, which is ${d}/${d}. It doesn't mean 1/${d}.`, { kind: "fracbars", bars: [{ den: d, num: n, label: `${n}/${d}` }], title: "One whole bar", caption: "How many pieces are still empty?" });
+  },
+  function timeOverHour() {
+    const h = rand(1, 10), m = pick([40, 45, 50, 55]), k = pick([25, 30, 35]), e = h * 60 + m + k;
+    return ask("MEA", "Crossing the Hour", `A film starts at ${h}:${m} and lasts ${k} minutes. When does it end?`, hm(e), [`${h}:${m + k}`, hm(e - 60), hm(e + 60), hm(e + 40 > (h + 2) * 60 ? e - 10 : e + 10)], `${60 - m} minutes takes you to ${h + 1}:00. The other ${k - 60 + m} minutes make ${hm(e)}.`,
+      `Tricky bit: there are 60 minutes in an hour, not 100. ${h}:${m + k} isn't a real time.`, { kind: "clock", h, m, title: "Start time", caption: `Jump to ${h + 1} o'clock first, then add the minutes that are left.` });
+  },
+  function timesTens() {
+    const a = pick([3, 4, 5, 8]), b = rand(3, 9), t = a * b;
+    return ask("MD", "Using a Known Fact", `${a} × ${b} = ${t}. What is ${a} × ${b * 10}?`, t * 10, [t, t + 10, t * 100, a + b * 10], `${b * 10} is ten times ${b}, so the answer is ten times ${t}: ${t * 10}.`,
+      `Tricky bit: ${b * 10} is ten TIMES bigger than ${b}, so don't just add 10.`, { kind: "array", rows: a, cols: b, title: "Each dot is worth 10", caption: `There are ${t} dots. Imagine every dot is a ten.` });
+  },
+  function outfits() {
+    const a = rand(2, 5), b = rand(3, 6);
+    return ask("MD", "How Many Ways?", `Zac has ${a} hats and ${b} scarves. How many different ways can he wear one hat and one scarf?`, a * b, [a + b, a * b - 1, b, a * b + a], `Each hat goes with all ${b} scarves: ${a} × ${b} = ${a * b}.`,
+      `Tricky bit: ${a + b} is how many THINGS he has. Every hat can go with every scarf, so multiply.`, { kind: "array", rows: a, cols: b, title: "Hats and scarves", caption: "Each row is a hat and each column is a scarf. Every dot is one outfit." });
+  },
+  function metresCm() {
+    const m = rand(1, 6), c = rand(2, 9), t = m * 100 + c;
+    return ask("MEA", "Metres and Centimetres", `How many centimetres is ${m} m ${c} cm?`, `${t} cm`, [`${m * 10 + c} cm`, `${m * 100 + c * 10} cm`, `${m * 1000 + c} cm`], `${m} m is ${m * 100} cm. Add ${c} cm: ${t} cm.`,
+      `Tricky bit: you can't just push the digits together. 1 m is 100 cm, so a zero holds the tens place.`, { kind: "bar", whole: "? cm", parts: [2, 1], labels: [`${m} m`, `${c} cm`], title: "Two pieces (not to scale)", caption: "Change the metres into centimetres first." });
+  },
+],
+"Year 4": [
+  function roundUpStory() {
+    const s = pick([4, 5, 6]), q = rand(3, 6), r = rand(1, s - 1), n = s * q + r;
+    return ask("MD", "What to Do With the Remainder", `${n} children go on a trip. Each car holds ${s} children. How many cars are needed?`, q + 1, [q, `${q} remainder ${r}`, q + 2], `${n} ÷ ${s} = ${q} remainder ${r}. The last ${r} still need a car, so ${q + 1} cars.`,
+      `Tricky bit: with ${q} cars, ${r} ${r === 1 ? "child is" : "children are"} left behind.`, { kind: "groups", total: n, size: s, title: "Fill the cars", caption: "Does the dashed group need a car too?" });
+  },
+  function longerDecimal() {
+    const t = rand(3, 9), a = `0.${t}`, b = `0.${rand(1, t - 1)}${rand(1, 9)}`;
+    return ask("FDRP", "Comparing Decimals", "Which number is larger?", a, [b, "They are equal", "Can't tell"], `Compare the tenths first: ${a} has ${t} tenths and ${b} has only ${b[2]}.`,
+      `Tricky bit: more digits doesn't mean bigger. ${a} is the same as ${a}0.`, { kind: "columns", nums: [a, b], title: "Line up the columns", caption: "Start at the left. Which has more tenths?" }, { visual: shuffle([a, b]).join(" vs ") });
+  },
+  function whichIsColder() {
+    const a = rand(5, 9), b = rand(1, a - 2);
+    return ask("NPV", "Comparing Negatives", "Which temperature is colder?", `-${a}°C`, [`-${b}°C`, "They are equal", "Can't tell"], `-${a} is further below zero than -${b}, so it is colder.`,
+      `Tricky bit: ${a} is bigger than ${b}, but -${a} is LOWER than -${b}.`, { kind: "thermo", lo: -9, hi: 3, marks: [], title: "Thermometer", caption: "Find both temperatures. Colder is further down." }, { visual: shuffle([`-${a}°C`, `-${b}°C`]).join(" vs ") });
+  },
+  function sideFromPerimeter() {
+    const s = rand(4, 12), p = s * 4;
+    return ask("MEA", "Working Back From Perimeter", `A square has a perimeter of ${p} cm. How long is one side?`, `${s} cm`, [`${p / 2} cm`, `${p * 4} cm`, `${p - 4} cm`], `A square has 4 equal sides: ${p} ÷ 4 = ${s} cm.`,
+      `Tricky bit: ${p} cm is all FOUR sides, so divide by 4, not by 2.`, { kind: "bar", whole: `${p} cm`, parts: [1, 1, 1, 1], labels: ["?", "?", "?", "?"], title: "Unroll the square", caption: "All four sides laid in one straight line." });
+  },
+  function timesZero() {
+    const a = rand(3, 9), b = rand(2, 6);
+    return ask("MD", "Multiplying by Zero", `${a} × 0 × ${b} = ?`, 0, [a * b, a + b, a], `${a} × 0 = 0, and 0 × ${b} is still 0.`,
+      `Tricky bit: you can't ignore the zero. No groups of anything is nothing.`, { kind: "ops", parts: [{ t: `${a} × 0`, grp: "look here" }, { t: "×" }, { t: b }], title: "One step at a time", caption: `What are ${a} lots of nothing?` });
+  },
+  function severalParts() {
+    const d = pick([3, 5, 6, 8]), n = rand(2, d - 1), q = rand(3, 7), t = d * q;
+    return ask("FDRP", "Fractions of Amounts", `What is ${n}/${d} of ${t}?`, n * q, [q, t - n, n * d, n * q + q], `One part is ${t} ÷ ${d} = ${q}. Then ${n} × ${q} = ${n * q}.`,
+      `Tricky bit: ${q} is only 1/${d}. Now multiply by ${n}.`, { kind: "bar", whole: t, parts: Array(d).fill(1), labels: Array(d).fill("?"), title: `${d} equal parts`, caption: `Find one part. You need ${n} of them.` });
+  },
+  function hoursToMinutes() {
+    const h = rand(2, 4), m = pick([5, 10, 15, 20, 25, 35, 40]), t = h * 60 + m;
+    return ask("MEA", "Hours Into Minutes", `How many minutes is ${h} hours ${m} minutes?`, t, [h * 100 + m, h * 60, h + m, h * 10 + m], `${h} × 60 = ${h * 60}, plus ${m} is ${t} minutes.`,
+      `Tricky bit: an hour is 60 minutes, not 100. It isn't ${h * 100 + m}.`, { kind: "bar", whole: "? minutes", parts: [...Array(h).fill(2), 1], labels: [...Array(h).fill("60"), m], title: "Hours in minutes (not to scale)", caption: "Each long part is one hour." });
+  },
+  function clock24() {
+    const h = rand(1, 9), m = pick([10, 20, 25, 35, 40, 50]);
+    return ask("MEA", "24-Hour Clock", `A train leaves at ${h + 12}:${m}. What is that on a 12-hour clock?`, `${h}:${m} pm`, [`${h + 2}:${m} pm`, `${h}:${m} am`, `${h + 2}:${m} am`], `Take away 12 from the hours: ${h + 12} − 12 = ${h}, so ${h}:${m} pm.`,
+      `Tricky bit: subtract 12, not 10. After 12:59 it is always pm.`, { kind: "clock", h, m, title: "The clock face", caption: "The day has gone past 12 noon and started again at 1." });
+  },
+  function crossThousand() {
+    const th = rand(2, 8) * 1000, up = Math.random() < .5, r = rand(1, 9) * 10, n = up ? th + 900 + r : th + r, a = up ? n + 100 : n - 100;
+    return ask("NPV", "Crossing a Thousand", `What is 100 ${up ? "more" : "less"} than ${num(n)}?`, num(a), [num(up ? n + 1000 : n - 1000), num(up ? n - 900 : n + 900), num(up ? n + 10 : n - 10)], `${num(n)} ${up ? "+" : "−"} 100 = ${num(a)}. The thousands digit changes too.`,
+      `Tricky bit: the hundreds digit is ${up ? 9 : 0}, so you have to ${up ? "carry into" : "borrow from"} the thousands.`, { kind: "numberline", min: th + (up ? 600 : -400), max: th + (up ? 1400 : 400), step: 100, labelEvery: 2, marks: [{ v: n }], title: "Number line", caption: `Each gap is 100. Move one gap to the ${up ? "right" : "left"}.` });
+  },
+],
+"Year 5": [
+  function largestDecimal() {
+    const t = rand(4, 9), a = `0.${t}`, w = [`0.${t - 1}${rand(5, 9)}`, `0.0${rand(5, 9)}${rand(1, 9)}`, `0.${t - 2}${rand(1, 9)}${rand(1, 9)}`];
+    return ask("FDRP", "Ordering Decimals", "Which of these is the largest?", a, w, `${a} has the most tenths, so it is the largest.`,
+      `Tricky bit: a longer decimal isn't a bigger one. Think of ${a} as ${a}00.`, { kind: "columns", nums: shuffle([a, ...w]), title: "Line up the columns", caption: "Compare the tenths first. Empty spaces are zeros." });
+  },
+  function percentOff() {
+    const pct = pick([10, 20, 25, 50]), k = 100 / pct, n = k * rand(3, 9) * (k > 4 ? 1 : 2), off = n / k;
+    return ask("FDRP", "Percentage Off", `A coat costs £${n}. It has ${pct}% off. What is the new price?`, `£${n - off}`, [`£${off}`, `£${n - pct}`, `£${n + off}`].filter(s => !s.includes("-")), `${pct}% of £${n} is £${off}. Then £${n} − £${off} = £${n - off}.`,
+      `Tricky bit: £${off} is what you SAVE, not what you pay. And ${pct}% isn't £${pct}.`, { kind: "bar", whole: `£${n}`, parts: Array(k).fill(1), labels: ["off", ...Array(k - 1).fill("?")], title: `Each part is ${pct}%`, caption: "One part comes off. How much is left?" });
+  },
+  function onALine() {
+    const a = pick([35, 42, 55, 68, 74, 81, 105, 118, 126, 137, 145]);
+    return ask("GEO", "Angles on a Straight Line", `Two angles make a straight line. One is ${a}°. What is the other?`, `${180 - a}°`, [`${360 - a}°`, `${a}°`, a < 90 ? `${90 - a}°` : `${a - 90}°`, `${190 - a}°`], `Angles on a straight line add up to 180°: 180 − ${a} = ${180 - a}.`,
+      `Tricky bit: a straight line is a HALF turn, 180°. A full turn is 360°.`, { kind: "lineangle", a, title: "A straight line", caption: "The two angles together make half a turn." });
+  },
+  function relatedDenominators() {
+    const [x, y, ans, bad, w2, w3] = pick([["3/4", "1/8", "7/8", "4/12", "4/8", "5/8"], ["1/2", "3/8", "7/8", "4/10", "4/8", "5/8"], ["2/3", "1/6", "5/6", "3/9", "3/6", "2/6"], ["1/5", "3/10", "5/10", "4/15", "4/10", "7/10"], ["2/5", "3/10", "7/10", "5/15", "5/10", "9/10"], ["1/3", "2/9", "5/9", "3/12", "3/9", "7/9"]]);
+    const [n1, d1] = x.split("/").map(Number), [n2, d2] = y.split("/").map(Number), up = n1 * d2 / d1;
+    return ask("FDRP", "Different Denominators", `${x} + ${y} = ?`, ans, [bad, w2, w3], `Change ${x} into ${up}/${d2}. Then ${up}/${d2} + ${n2}/${d2} = ${ans}.`,
+      `Tricky bit: you can't add the bottoms (${bad}). Make the pieces the same size first.`, { kind: "fracbars", bars: [{ den: d1, num: n1, label: x }, { den: d2, num: n2, label: y, color: "var(--purple)" }, { den: d2, num: 0, label: "how many of these altogether?" }], title: "Same-size pieces", caption: `How many of the smaller pieces fit in ${x}?` });
+  },
+  function looksPrime() {
+    const [n, f] = pick([[51, 3], [57, 3], [87, 3], [91, 7], [39, 3], [49, 7]]), w = shuffle([2, 23, 29, 31, 37, 41, 43, 47, 53, 59]).slice(0, 3);
+    return ask("MD", "Not Really Prime", "Which of these is NOT a prime number?", n, w, `${n} = ${f} × ${n / f}, so it has more than two factors.`,
+      `Tricky bit: ${n} looks prime. Test it by dividing by 3 and 7. (2 IS prime: its only factors are 1 and 2.)`, { kind: "array", rows: f, cols: n / f, title: "A rectangle of counters", caption: "A prime can't make a rectangle like this. How many counters are there?" });
+  },
+  function zeroInMetres() {
+    const m = rand(1, 8), c = rand(2, 9), t = m * 100 + c;
+    return ask("MEA", "Decimals of a Metre", `How many centimetres is ${m}.0${c} m?`, `${t} cm`, [`${m}${c} cm`, `${m}${c}0 cm`, `${m}0${c}0 cm`], `${m}.0${c} × 100 = ${t}, so it is ${t} cm.`,
+      `Tricky bit: .0${c} m is ${c} cm, not ${c}0 cm. The zero matters.`, { kind: "columns", nums: [`${m}.0${c}`], title: "Place value", caption: "One hundredth of a metre is 1 cm." });
+  },
+  function whatRoundsTo() {
+    const k = rand(3, 8) * 1000;
+    return ask("NPV", "What Rounds To It?", `Which number rounds to ${num(k)} to the nearest 1,000?`, num(k - 500), [num(k - 501), num(k + 500), num(k + 501)], `${num(k - 500)} is exactly halfway, and halfway rounds up to ${num(k)}.`,
+      `Tricky bit: numbers can round UP to ${num(k)} from below. ${num(k + 500)} rounds up to ${num(k + 1000)}.`, { kind: "numberline", min: k - 1000, max: k + 1000, step: 100, labelEvery: 10, marks: [{ v: k - 500, color: "var(--accent2)" }, { v: k + 500, color: "var(--accent2)" }], title: "The halfway points", caption: "The yellow dots are halfway. A number exactly on halfway rounds up." });
+  },
+  function lShape() {
+    const W = rand(6, 10), H = rand(5, 8), w = rand(2, W - 3), h = rand(2, H - 2), a = W * H - w * h;
+    return ask("MEA", "Area of an L-Shape", "What is the area of the orange shape?", `${a} cm²`, [`${W * H} cm²`, `${W * H + w * h} cm²`, `${2 * (W + H)} cm²`, `${a + w} cm²`], `The whole rectangle is ${W} × ${H} = ${W * H}. The missing corner is ${w} × ${h} = ${w * h}. ${W * H} − ${w * h} = ${a} cm².`,
+      `Tricky bit: ${W} × ${H} counts the missing corner too. Take it off.`, { kind: "lshape", W, H, w, h, title: "An L-shape", caption: "Imagine the whole rectangle, then cut out the dashed corner." }, { open: true });
+  },
+],
+"Year 6": [
+  function leftToRight() {
+    const b = rand(3, 7), c = rand(2, 6), a = b + c + rand(3, 9), d = a - b + c;
+    return ask("AS", "Take Away Then Add", `${a} − ${b} + ${c} = ?`, d, [a - b - c, a + b + c, a - b], `Work left to right: ${a} − ${b} = ${a - b}, then + ${c} = ${d}.`,
+      `Tricky bit: + does NOT come before −. They are equal partners, so go left to right.`, { kind: "ops", parts: [{ t: `${a} − ${b}`, grp: "do first" }, { t: "+" }, { t: c }], title: "What goes first?", caption: "Only + and − here, so start on the left." });
+  },
+  function squareFirst() {
+    const n = rand(2, 6), a = rand(2, 5), t = a * n * n;
+    return ask("ALG", "Powers Come First", `${a} × ${n}² = ?`, t, [(a * n) ** 2, a * n * 2, a + n * n, n * n], `${n}² = ${n * n}, then ${a} × ${n * n} = ${t}.`,
+      `Tricky bit: only the ${n} is squared. Don't do ${a} × ${n} first.`, { kind: "ops", parts: [{ t: a }, { t: "×" }, { t: `${n} × ${n}`, grp: "do first" }], title: "What goes first?", caption: `${n}² is a quick way to write ${n} × ${n}.` });
+  },
+  function reversePercent() {
+    const pct = pick([10, 20, 25, 50]), k = 100 / pct, p = rand(3, 12), n = p * k;
+    return ask("FDRP", "Finding the Whole", `${pct}% of a number is ${p}. What is the number?`, n, [p + pct, n - p, n + p, p * pct], `${pct}% fits into 100% ${k} times, so the number is ${p} × ${k} = ${n}.`,
+      `Tricky bit: ${p} is the PART. The whole number must be bigger than ${p}.`, { kind: "bar", whole: "?", parts: Array(k).fill(1), labels: [p, ...Array(k - 1).fill("?")], title: `Each part is ${pct}%`, caption: `One part is ${p}. All the parts are equal.` });
+  },
+  function missingFromMean() {
+    const m = rand(5, 9), a = rand(2, m), b = rand(3, m - 1), c = 3 * m - a - b;
+    return ask("STA", "Missing Number From a Mean", `The mean of three numbers is ${m}. Two of them are ${a} and ${b}. What is the third?`, c, [m, 3 * m, a + b, m * 3 - a], `The total must be 3 × ${m} = ${3 * m}. Then ${3 * m} − ${a} − ${b} = ${c}.`,
+      `Tricky bit: the missing number isn't the mean. Find the TOTAL first.`, { kind: "bar", whole: `3 × ${m}`, parts: [a, b, c], labels: [a, b, "?"], title: "The total", caption: "Three lots of the mean makes the total. What fills the gap?" });
+  },
+  function ratioToFraction() {
+    const [r, b] = pick([[1, 2], [1, 3], [2, 3], [3, 4], [1, 4], [3, 5], [2, 5]]), t = r + b;
+    return ask("FDRP", "Ratio or Fraction?", `Red and blue beads are in the ratio ${r} : ${b}. What fraction of the beads are red?`, `${r}/${t}`, [`${r}/${b}`, `${b}/${t}`, `1/${t + 1}`, `${b}/${t + 1}`], `There are ${r} + ${b} = ${t} parts, and ${r} ${r === 1 ? "is" : "are"} red: ${r}/${t}.`,
+      `Tricky bit: ${r}/${b} compares red with blue. A fraction compares red with ALL the beads.`, { kind: "ratio", parts: [r, b], total: "beads", unit: "", title: "The beads", caption: "The orange parts stand for red beads. What fraction of the whole bar is that?" });
+  },
+  function scaledArea() {
+    const k = rand(2, 5), w = ["", "", "doubled", "made 3 times longer", "made 4 times longer", "made 5 times longer"][k], o = v => `${v} times bigger`;
+    return ask("MEA", "Scaling a Square", `Every side of a square is ${w}. What happens to its area?`, o(k * k), [o(k), o(k * 4), o(k + 2), o(k * k + 1)], `It gets ${k} times longer AND ${k} times wider: ${k} × ${k} = ${k * k}.`,
+      `Tricky bit: the area grows in two directions, so it isn't just ${k} times bigger.`, { kind: "squares", n: k, title: "The new square", caption: "Each small square is the size of the old one. How many fit?" });
+  },
+  function writeExpression() {
+    const n = rand(2, 9), v = pick(["n", "x", "y"]), [q, a, w, p] = pick([
+      [`${n} less than ${v}`, `${v} − ${n}`, [`${n} − ${v}`, `${n}${v}`, `${v} + ${n}`], { whole: v, parts: [2, 1], labels: ["?", n], caption: `Start with ${v}, then take ${n} off.` }],
+      [`${v} divided by ${n}`, `${v} ÷ ${n}`, [`${n} ÷ ${v}`, `${v} − ${n}`, `${n}${v}`], { whole: v, parts: Array(n).fill(1), labels: Array(n).fill("?"), caption: `${v} is shared into ${n} equal parts.` }]]);
+    return ask("ALG", "Writing Expressions", `Which one means "${q}"?`, a, w, `Start with ${v}: ${a}.`, `Tricky bit: order matters for − and ÷. Don't just write it in the order you read it.`, { kind: "bar", title: `The whole bar is ${v}`, ...p });
+  },
+  function tinyTimes() {
+    const a = rand(2, 9), b = rand(2, 9), t = v => String(+v.toFixed(4)), ans = t(a * b / 100);
+    return ask("FDRP", "Multiplying Decimals", `0.${a} × 0.${b} = ?`, ans, [t(a * b / 10), t(a * b / 1000), t((a + b) / 10), a * b], `${a} × ${b} = ${a * b}, and tenths × tenths makes hundredths: ${ans}.`,
+      `Tricky bit: tenths of tenths are hundredths, so the answer is SMALLER than both numbers.`, { kind: "area", d1: 10, n1: a, d2: 10, n2: b, title: "Tenths of tenths", caption: "The square is 1 whole, cut into 100. The orange part is the answer." });
+  },
+  function fractionDivide() {
+    const [n, d] = pick([[1, 2], [1, 3], [1, 4], [2, 3], [3, 4], [1, 5]]), k = pick([2, 3, 4].filter(v => n === 1 || v % n && !(n === 2 && v === 4))), a = `${n}/${d * k}`;
+    return ask("FDRP", "Dividing a Fraction", `${n}/${d} ÷ ${k} = ?`, a, [`${n * k}/${d}`, `${n}/${d + k}`, `${n * k}/${d * k + 1}`, `${n + 1}/${d * k}`], `Cut each piece into ${k}: the pieces are now ${d * k}ths, so the answer is ${a}.`,
+      `Tricky bit: sharing makes it smaller, so make the BOTTOM number bigger.`, { kind: "area", d1: d, n1: n, d2: k, n2: 1, title: `${n}/${d} shared into ${k}`, caption: `The columns show ${n}/${d}. One row is one share: the orange part.` });
+  },
+  function reflectPoint() {
+    const x = rand(1, 6), y = pick([1, 2, 3, 4, 5, 6].filter(v => v !== x)), ax = pick(["x", "y"]), p = (a, b) => `(${a}, ${b})`, a = ax === "y" ? p(-x, y) : p(x, -y);
+    return ask("GEO", "Reflecting Points", `The point ${p(x, y)} is reflected in the ${ax}-axis. Where does it go?`, a, [p(-x, y), p(x, -y), p(-x, -y), p(y, x)].filter(v => v !== a), `The ${ax}-axis is the mirror, so only the ${ax === "y" ? "x" : "y"} number changes sign: ${a}.`,
+      `Tricky bit: reflecting in the ${ax}-axis changes the OTHER number, not the ${ax} one.`, { kind: "coords", x, y, title: "The grid", caption: `The ${ax}-axis is the ${ax === "y" ? "upright" : "flat"} dark line. Fold the grid along it.` });
+  },
+],
+};
+// Reading a scale where the gaps aren't worth 1 (shared by Years 2 and 3)
+function scale(list) {
+  const [max, gaps] = pick(list), k = rand(1, gaps - 1), step = max / gaps, a = k * step;
+  return ask("MEA", "Reading a Scale", "What number is the dot on?", a, [k, k * 10, max - a, a + step, k * 100, a + 1], `There are ${gaps} equal gaps from 0 to ${max}, so each gap is ${step}. ${k} × ${step} = ${a}.`,
+    `Tricky bit: don't guess that each mark is 1 or 10. Count the GAPS and share ${max} between them.`, { kind: "numberline", min: 0, max, step, labelEvery: gaps, marks: [{ v: a }], title: "The scale", caption: `How many gaps are there between 0 and ${max}? What is each one worth?` }, { open: true });
+}
+for (const y in CHALLENGE) for (const f of CHALLENGE[y]) { f.hard = true; BANKS[y].push(f); }
+
 /* ─── Years: rod colour, ink on it, rod length ─── */
 const YEARS = [
   ["Reception", "#cf3329", "#fff", "Teen numbers, one less, doubles, odd and even"],
@@ -1153,6 +1507,7 @@ const DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12"
 
 /* ─── Topics and progress ─── */
 const topics = y => BANKS[y].map(f => { const q = f(); return { id: f.name, f, type: q.type, strand: STRANDS[q.strand] || q.strand }; });
+const hardIds = y => BANKS[y].filter(f => f.hard).map(f => f.name);
 const levels = y => store.get("skill:" + y, {});
 const secureCount = y => { const l = levels(y); return BANKS[y].filter(f => (l[f.name] || 0) >= SECURE).length; };
 function bump(y, id, by) { const l = levels(y); l[id] = Math.max(0, Math.min(SECURE, (l[id] || 0) + by)); store.set("skill:" + y, l); }
@@ -1195,14 +1550,17 @@ function openYear(y) {
   $("yearH").textContent = y;
   $("yearP").textContent = `${secureCount(y)} of ${BANKS[y].length} topics secure.` + (best !== null ? ` Best 10-question round: ${best} out of 10.` : "");
   $("mixB").textContent = `Start a mixed round of ${set.len}`;
+  const hard = hardIds(y).length; $("hardB").textContent = `Start a challenge round of ${set.len}`;
+  $("hardP").textContent = `Challenge rounds use only the ${hard} harder topics, the ones that catch people out.`;
   $("strands").innerHTML = Object.entries(by).map(([s, ts]) => `<section><h2>${s}</h2>${ts.map(t => {
     const v = l[t.id] || 0;
-    return `<button class="topic" data-t="${t.id}"><span>${esc(t.type)}</span><small>${v >= SECURE ? "secure" : v ? "getting there" : "practise"}</small><span class="lv" style="flex:none" aria-hidden="true">${[1, 2, 3].map(k => `<i class="${v >= k ? "on" : ""}"></i>`).join("")}</span></button>`;
+    return `<button class="topic" data-t="${t.id}"><span>${esc(t.type)}${t.f.hard ? '<small class="ch">Challenge</small>' : ""}</span><small>${v >= SECURE ? "secure" : v ? "getting there" : "practise"}</small><span class="lv" style="flex:none" aria-hidden="true">${[1, 2, 3].map(k => `<i class="${v >= k ? "on" : ""}"></i>`).join("")}</span></button>`;
   }).join("")}</section>`).join("");
   resetUI(false); show("year", y);
 }
 $("strands").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) start([b.dataset.t], Math.min(set.len, 10), "topic"); });
 $("mixB").addEventListener("click", () => start(null, set.len, "mix"));
+$("hardB").addEventListener("click", () => start(hardIds(year), set.len, "hard"));
 $("yearBack").addEventListener("click", home);
 function resetUI(ask) {
   $("reset").innerHTML = ask ? `Clear all ${year} progress on this device? <button class="link" data-r="yes">Yes, clear it</button><button class="link" data-r="no">Keep it</button>`
@@ -1251,7 +1609,7 @@ function draw() {
   $("vis").innerHTML = vs.length > 1 ? vs.map(v => `<b>${fmt(v)}</b>`).join("<small>or</small>") : (q.visual || "").split(", ").map(v => `<b class="${v === "?" ? "q" : ""}">${esc(v)}</b>`).join("");
   const p = typeof q.pic === "object" ? q.pic : { title: q.picTitle, caption: q.picCaption };
   $("art").innerHTML = renderPic(q.pic); $("picT").textContent = p.title; $("picC").innerHTML = fmt(p.caption);
-  picture(set.autoPics || t.tries.length > 0); $("sayMsg").textContent = "";
+  picture(set.autoPics || !!q.open || t.tries.length > 0); $("sayMsg").textContent = "";
   $("opts").className = "opts" + (q.options.some(o => o.length > 15) ? " long" : "");
   $("opts").innerHTML = q.options.map((o, i) => `<button class="opt" data-i="${i}"><span>${"ABCD"[i]}</span><span>${fmt(o)}</span></button>`).join("");
   mark(); $("q").focus({ preventScroll: true });
@@ -1313,7 +1671,7 @@ function finish() {
   $("doneB").onclick = e => {
     const d = e.target.dataset.d; if (!d) return; year = past.year;
     if (d === "weak") start(weak, Math.max(4, Math.min(10, weak.length * 2)), "weak");
-    else if (d === "again") past.mode === "mix" ? start(null, n, "mix") : start([...new Set(past.items.map(t => t.id))], n, past.mode);
+    else if (d === "again") past.mode === "mix" ? start(null, n, "mix") : past.mode === "hard" ? start(hardIds(year), n, "hard") : start([...new Set(past.items.map(t => t.id))], n, past.mode);
     else d === "year" ? openYear(year) : home();
   };
   show("done", past.year); round = null; tune(a === n ? "win" : "first");
@@ -1321,7 +1679,7 @@ function finish() {
 
 /* ─── Reading aloud ─── */
 const PARTS = { 2: "half", 3: "third", 4: "quarter", 5: "fifth", 6: "sixth", 8: "eighth", 9: "ninth", 10: "tenth", 12: "twelfth" };
-const spoken = s => String(s).replace(/\d+[²³] \((.*?)\)/g, "$1").replace(/cm²/g, "square centimetres").replace(/\bcm\b/g, "centimetres").replace(/°C?/g, " degrees")
+const spoken = s => String(s).replace(/\((-?\d+), (-?\d+)\)/g, "$1, $2").replace(/\d+[²³] \((.*?)\)/g, "$1").replace(/cm²/g, "square centimetres").replace(/\bcm\b/g, "centimetres").replace(/°C?/g, " degrees")
   .replace(/(\d+) (?=\d+\/\d)/g, "$1 and ").replace(/(\d+)\/(\d+)/g, (m, a, b) => PARTS[b] ? `${a} ${a === "1" ? PARTS[b] : b === "2" ? "halves" : PARTS[b] + "s"}` : `${a} over ${b}`)
   .replace(/½/g, " and a half").replace(/□/g, "what number").replace(/(\d) : (\d)/g, "$1 to $2").replace(/\s+vs\s+/g, ", or ").replace(/(^|[\s(])[−-](\d)/g, "$1 minus $2").replace(/−/g, " minus ").replace(/×/g, " times ").replace(/÷/g, " divided by ").replace(/=\s*\?/g, "equals what?").replace(/=/g, " equals ").replace(/, \?/g, ", then what?");
 const canSay = "speechSynthesis" in window; $("sayB").hidden = !canSay;
