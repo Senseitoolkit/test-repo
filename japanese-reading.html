@@ -126,16 +126,19 @@ ruby rt{font-size:.46em;color:var(--rt);font-weight:500;letter-spacing:0;user-se
 .f-off .txt{line-height:1.95}
 .ln{position:relative;padding:2px 46px 2px 12px;margin:0 -12px .35em;border-radius:12px;transition:background .2s}
 .ln.cur.playing{background:var(--bg2)}
+.txt rt{position:relative;z-index:1}
+body .rd:not(.f-off) .flow:not(.focus) .ln.cur.playing{padding-block-start:.5em}
 .ln.flash{background:var(--goodbg)}
 .w{cursor:pointer;border-radius:5px;padding:.08em 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.pt{border-radius:5px;padding:.08em 0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .w:hover{background:var(--bg2)}
 .w.key{text-decoration:underline dotted var(--gold) 2px;text-underline-offset:.28em}
 .w.s1{background:var(--learn);text-decoration:none}
 .w.s2{text-decoration:none}
 .nocol .w.key,.nocol .w.s1{background:none;text-decoration:none}
-.w.on,.w.say{background:var(--red)!important;color:var(--red-ink);text-decoration:none}
-body .rd:not(.f-off) .w.on:has(rt),body .rd:not(.f-off) .w.say:has(rt){padding-block-start:.46em}
-.w.on rt,.w.say rt{color:var(--red-ink)}
+.w.on,.say{background:var(--red)!important;color:var(--red-ink);text-decoration:none}
+body .rd:not(.f-off) .w.on:has(rt),body .rd:not(.f-off) .say:has(rt){padding-block-start:.46em}
+.w.on rt,.say rt{color:var(--red-ink)}
 .sp{margin-left:.38em}
 .lt{position:absolute;right:2px;top:3px;display:flex;flex-direction:column;font-size:0;line-height:0}
 .lt>*{cursor:pointer;width:40px;height:29px;border-radius:8px;color:var(--muted);font:700 13px var(--round);display:inline-flex;align-items:center;justify-content:center;letter-spacing:0}
@@ -194,7 +197,11 @@ body .rd:not(.f-off) .w.on:has(rt),body .rd:not(.f-off) .w.say:has(rt){padding-b
 .play{position:fixed;left:0;right:0;bottom:0;z-index:35;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .play .wrap{display:flex;align-items:center;gap:4px;height:64px}
 .play .go{width:48px;height:48px;border-radius:50%;background:var(--red);color:var(--red-ink);display:grid;place-items:center;margin:0 4px}
-.play .go svg{fill:currentColor;stroke:none}
+.play .go svg,#rtm svg{fill:currentColor;stroke:none}
+.play .go span{display:none}
+.rtm{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 22px}#rtm{min-height:50px;font-size:17px;display:inline-flex;align-items:center;gap:8px}#rto{min-height:50px}
+.sh{font-size:18px;margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+@media(min-width:700px){.play .go{width:auto;border-radius:24px;padding:0 20px 0 14px;display:inline-flex;align-items:center;gap:8px;font-weight:700}.play .go span{display:inline}}
 .play .pos{font-size:14px;color:var(--muted);margin:0 auto 0 8px;white-space:nowrap}
 .play .rate{min-width:56px;height:44px;font-weight:700;border-radius:10px}
 .play .rate:hover{background:var(--bg2)}
@@ -296,7 +303,7 @@ const put=(k,v)=>{if(canSave)try{localStorage.setItem(k,JSON.stringify(v))}catch
 const K_PREF='kotoba_prefs_v1',K_WORD='kotoba_words_v1',K_DAY='kotoba_days_v1';
 const old=get(BOOK.key,{});
 let PROG=old.progress||{};
-const PREF=Object.assign({furi:old.state&&old.state.furigana===false?'off':'all',fs:(old.state&&old.state.readFontPx)||25,theme:'auto',font:'round',view:'full',rate:.9,voice:'',goal:300,colour:true,tap:'word',space:false,allen:false},get(K_PREF,{}));
+const PREF=Object.assign({furi:old.state&&old.state.furigana===false?'off':'all',fs:(old.state&&old.state.readFontPx)||25,theme:'auto',font:'round',view:'full',rate:.9,voice:'',goal:300,colour:true,tap:'word',space:false,allen:false,rdEn:false,rdHi:true,rdGap:'none',rdNext:false,voiceEn:''},get(K_PREF,{}));
 let WORDS=get(K_WORD,{}), DAYS=get(K_DAY,{}), LAST=typeof old.last==='number'?old.last:null;
 const saveBook=()=>put(BOOK.key,{state:{furigana:PREF.furi!=='off',readFontPx:PREF.fs},progress:PROG,last:LAST});
 const savePref=()=>{put(K_PREF,PREF);saveBook()};
@@ -357,19 +364,46 @@ const ctxOf=(i,l,e)=>{const L=P[i].L[l],t=plain(L.s),x=L.w.find(y=>y[2]===e);ret
 function findCtx(i,e){const l=P[i].L.findIndex(L=>L.w.some(x=>x[2]===e));return l<0?null:ctxOf(i,l,e)}
 
 /* ---------- audio: the device's own Japanese voice ---------- */
-const SY=window.speechSynthesis;let voices=[],utt=null,tok=0;
-function loadV(){voices=SY?SY.getVoices().filter(v=>/^ja/i.test(v.lang)):[]}
+const SY=window.speechSynthesis;let voices=[],enVoices=[],utt=null,tok=0,lock=null;
+// natural-sounding voices first, so the default is the best one on the device
+const good=v=>/natural|premium|enhanced|siri/i.test(v.name+v.voiceURI)?0:/google|online/i.test(v.name)?1:/compact|eloquence/i.test(v.voiceURI)?3:2;
+function loadV(){const a=SY?[...SY.getVoices()].sort((x,y)=>good(x)-good(y)):[];voices=a.filter(v=>/^ja/i.test(v.lang));enVoices=a.filter(v=>/^en/i.test(v.lang))}
 if(SY){loadV();SY.addEventListener&&SY.addEventListener('voiceschanged',loadV)}
-function speak(t,{end,word}={}){
+function speak(t,{end,word,en,start}={}){
   if(!SY){toast('This browser cannot read text aloud.');return false}
-  loadV();if(!voices.length&&SY.getVoices().length){toast('No Japanese voice found. Add one in your device’s speech settings.');return false}
-  const id=++tok;SY.cancel();utt=new SpeechSynthesisUtterance(t);utt.lang='ja-JP';utt.rate=PREF.rate;
-  const v=voices.find(v=>v.voiceURI===PREF.voice)||voices[0];if(v)utt.voice=v;
-  if(word)utt.onboundary=e=>id===tok&&word(e.charIndex);
-  utt.onend=()=>id===tok&&end&&end();utt.onerror=e=>{if(id===tok&&end&&e.error!=='canceled'&&e.error!=='interrupted')stopPlay()};
-  setTimeout(()=>id===tok&&SY.speak(utt),SY.speaking?60:0);return true;
+  loadV();if(!en&&!voices.length&&SY.getVoices().length){toast('No Japanese voice found. Add one in your device’s speech settings.');return false}
+  unsay();const id=++tok,busy=SY.speaking||SY.pending;SY.cancel();const u=utt=new SpeechSynthesisUtterance(t);u.lang=en?'en-US':'ja-JP';u.rate=en?1:PREF.rate;
+  const L=en?enVoices:voices,v=L.find(v=>v.voiceURI===(en?PREF.voiceEn:PREF.voice))||L[0];if(v){u.voice=v;u.lang=v.lang.replace('_','-')}
+  let on=false;const live=()=>id===tok;
+  u.onstart=()=>{on=true;if(live()&&start)start(v?v.voiceURI:'')};
+  if(word)u.onboundary=e=>live()&&word(e.charIndex);
+  u.onend=()=>{on=true;if(live()&&end)end()};
+  u.onerror=e=>{on=true;if(live()&&e.error!=='canceled'&&e.error!=='interrupted'){stopPlay();toast('The voice stopped. Try again, or choose another voice in Listening options.')}};
+  const go=()=>{if(!live())return;SY.resume&&SY.resume();SY.speak(u);setTimeout(()=>{if(live()&&!on&&!SY.speaking){stopPlay();toast('No sound started. Check that this device has a Japanese voice installed.')}},6000)};
+  busy?setTimeout(go,60):go();return true;
 }
-function hush(){tok++;if(SY)SY.cancel()}
+async function wake(on){try{if(on){if(!lock&&navigator.wakeLock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null});if(!R||!R.play)wake(false)}}else if(lock){const l=lock;lock=null;await l.release()}}catch(e){lock=null}}
+/* highlight each word while it is spoken: follows the voice's own word events when it sends them, otherwise timed from the readings */
+let hiT=0;const sends={},pace=get('kotoba_pace_v1',{});
+function unsay(){clearInterval(hiT);$$('.say').forEach(e=>e.classList.remove('say'))}
+function mark(l,c){
+  const ln=$$('.ln')[l];if(!ln)return;let u=null;for(const e of $$('[data-a]',ln))if(+e.dataset.a<=c)u=e;else break;
+  if(!u||u.classList.contains('say'))return;$$('.say').forEach(e=>e.classList.remove('say'));u.classList.add('say');
+  const b=u.getBoundingClientRect();if(b.top<70||b.bottom>innerHeight-80||b.left<0||b.right>innerWidth)u.scrollIntoView({block:'center',inline:'center',behavior:'smooth'});
+}
+function timing(L){const t=[];let n=0;const beat=c=>/[ゃゅょぁぃぅぇぉャュョァィゥェォ「」『』（）\s]/.test(c)?0:/[、：・]/.test(c)?2:/[。！？…]/.test(c)?4:/[ぁ-ヿ]/.test(c)?1:2;
+  L.s.forEach(([b,r])=>{const w=r?[...r].reduce((a,c)=>a+beat(c),0)/b.length:0;for(const c of b){t.push(n);n+=r?w:beat(c)}});
+  const z=/[。！？…」]+$/.exec(plain(L.s));if(z)n=t[z.index]+1;return{t,n}}
+function speakLine(l,end){
+  const L=P[R.i].L[l],T=timing(L),hi=PREF.rdHi;let t0=0,key='',vk='';
+  return speak(plain(L.s),{
+    start:v=>{t0=performance.now();vk=v;key=v+'|'+PREF.rate;if(!hi)return;mark(l,0);if(sends[v])return;
+      const ms=pace[key]||128/PREF.rate;clearInterval(hiT);
+      hiT=setInterval(()=>{const m=(performance.now()-t0)/ms;let c=0;while(c+1<T.t.length&&T.t[c+1]<=m)c++;mark(l,c)},50)},
+    word:c=>{if(!hi)return;if(c>0){sends[vk]=true;clearInterval(hiT)}if(sends[vk])mark(l,c)},
+    end:()=>{unsay();if(t0&&T.n>4){const x=(performance.now()-t0)/T.n;if(x>30&&x<500){pace[key]=pace[key]?pace[key]*.6+x*.4:x;put('kotoba_pace_v1',pace)}}end&&end()}});
+}
+function hush(){unsay();tok++;if(SY)SY.cancel()}
 
 /* ---------- library ---------- */
 const F={q:'',lv:'all',st:'all',so:'book'};
@@ -418,15 +452,17 @@ function list(){
 let R=null;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function lineHTML(p,l){
-  const L=p.L[l],at=new Map(L.w.map(x=>[x[0],x])),V=new Set(p.v);let pos=0,end=-1,h='',first=true;
-  const open=()=>{const x=at.get(pos);if(!x)return;const w=W[x[2]],s=wst(w);
+  const L=p.L[l],at=new Map(L.w.map(x=>[x[0],x])),V=new Set(p.v);let pos=0,end=-1,h='',first=true,pt=false;
+  // particles and other text between words get their own span, so the read-aloud highlight never skips
+  const shut=()=>{if(pt){h+='</span>';pt=false}};
+  const open=c=>{const x=at.get(pos);if(!x){if(end<0){if(/[、。！？「」『』（）…：・\s]/.test(c))shut();else if(!pt){h+='<span class="pt" data-a="'+pos+'">';pt=true}}return}shut();const w=W[x[2]],s=wst(w);
     if(PREF.space&&!first&&!/^(する|いる|ある|こと|さん|ない|しまう|くる|いく|くれる|みる)$/.test(w[0]))h+='<span class="sp"></span>';
     first=false;h+='<span class="w'+(V.has(x[2])?' key':'')+(s?' s'+s:'')+'" data-e="'+x[2]+'" data-l="'+l+'" data-a="'+x[0]+'" data-b="'+x[1]+'">';end=x[1]};
   L.s.forEach(([b,r])=>{
-    if(r){open();h+='<ruby>'+kjs(b)+'<rt>'+r+'</rt></ruby>';pos+=b.length;if(pos===end){h+='</span>';end=-1}}
-    else for(const c of b){open();h+=esc(c);pos+=c.length;if(pos===end){h+='</span>';end=-1}}
+    if(r){open(b);h+='<ruby>'+kjs(b)+'<rt>'+r+'</rt></ruby>';pos+=b.length;if(pos===end){h+='</span>';end=-1}}
+    else for(const c of b){open(c);h+=esc(c);pos+=c.length;if(pos===end){h+='</span>';end=-1}}
   });
-  return '<div class="ln" data-n="'+l+'">'+h+'<span class="lt"><button data-say="'+l+'" aria-label="Listen to sentence '+(l+1)+'">'+ic.say+'</button>⁠<a role="button" tabindex="0" data-en="'+l+'" aria-label="English for sentence '+(l+1)+'">EN</a></span><div class="en">'+esc(L.e)+'</div></div>';
+  shut();return '<div class="ln" data-n="'+l+'">'+h+'<span class="lt"><button data-say="'+l+'" aria-label="Listen to sentence '+(l+1)+'">'+ic.say+'</button>⁠<a role="button" tabindex="0" data-en="'+l+'" aria-label="English for sentence '+(l+1)+'">EN</a></span><div class="en">'+esc(L.e)+'</div></div>';
 }
 const textHTML=p=>{const h=p.L.map((_,l)=>(p.br&&p.br.includes(l)?'<br>':'')+lineHTML(p,l));if(!p.pg)return h.join('');
   return p.pg.map((s,n)=>'<div class="pg">'+h.slice(s,p.pg[n+1]).join('')+'</div>').join('')};
@@ -441,6 +477,7 @@ function reader(){
   const i=R.i,p=P[i],fav=(PROG[i]||{}).fav;
   $('#app').innerHTML='<div class="rd f-'+PREF.furi+'"><article><div class="rhead '+p.lv+'"><div class="hd" style="display:flex;gap:10px;align-items:flex-start"><h1 style="flex:1">'+rb(p.t)+'</h1><button class="ib" id="fav" aria-pressed="'+!!fav+'" aria-label="Bookmark this passage">'+ic.star+'</button></div><p class="muted">'+esc(p.te)+'</p><div class="mt"><span class="lv">'+p.lv+'</span><span>'+mins(p)+' min</span><span>'+p.n+' characters</span><span>'+p.L.length+' sentences</span></div></div>'
   +'<div class="modes"><div class="seg" role="group" aria-label="Layout" data-k="view">'+seg([['full','Full text'],['focus','One at a time'],['vert','Vertical']],PREF.view)+'</div><div class="seg" role="group" aria-label="What a tap looks up" data-k="tap">'+seg([['word','Tap a word'],['kanji','Tap a kanji']],PREF.tap)+'</div><div class="seg" role="group" aria-label="Furigana" data-k="furi">'+seg([['all','Furigana'],['new','New words'],['tap','On tap'],['off','Off']],PREF.furi)+'</div></div>'
+  +'<div class="rtm"><button class="btn pri" id="rtm"></button><button class="btn" id="rto">Listening options</button></div>'
   +(resumeAt()?'<div class="resume"><button class="btn sm" id="resume">Continue from sentence '+(resumeAt()+1)+'</button></div>':'')
   +'<div class="txt" lang="ja">'+textHTML(p)+'</div>'
   +'<div class="fnav"><button class="btn" id="fp">Previous</button><button class="btn pri" id="fn"></button></div><div class="btns" style="margin-top:14px"><button class="btn sm" id="allen" aria-pressed="'+PREF.allen+'">'+(PREF.allen?'Hide English':'Show all English')+'</button><button class="btn sm" id="restk">Mark the rest as known</button></div>'
@@ -450,12 +487,12 @@ function reader(){
   +'<div class="nav"><a class="btn" href="#read/'+near(i,-1)+'">Previous</a><a class="btn" href="#">Library</a><a class="btn" href="#read/'+near(i,1)+'">Next passage</a></div></article>'
   +'<aside class="pan" id="pan" aria-live="polite"></aside></div>';
   txtCls();idle();qs();setCur(0,false);setWordIcons();
-  $('#player').innerHTML='<div class="play"><div class="wrap"><button class="ib" id="pv" aria-label="Previous sentence">'+ic.prev+'</button><button class="go" id="pp" aria-label="Listen">'+ic.play+'</button><button class="ib" id="nx" aria-label="Next sentence">'+ic.next+'</button><span class="pos" id="pos"></span><button class="ib" id="lp" aria-pressed="false" aria-label="Repeat sentence">'+ic.loop+'</button><button class="rate" id="rt" aria-label="Speaking speed">'+PREF.rate+'×</button></div></div>';
+  $('#player').innerHTML='<div class="play"><div class="wrap"><button class="ib" id="pv" aria-label="Previous sentence">'+ic.prev+'</button><button class="go" id="pp"></button><button class="ib" id="nx" aria-label="Next sentence">'+ic.next+'</button><span class="pos" id="pos"></span><button class="ib" id="lp" aria-pressed="false" aria-label="Repeat sentence">'+ic.loop+'</button><button class="rate" id="rt" aria-label="Speaking speed">'+PREF.rate+'×</button></div></div>';
   setCur(0,false);
   $('#fp').onclick=()=>step(-1);$('#fn').onclick=()=>{if(R.cur<p.L.length-1)step(1);else{stopPlay();$('.qz').scrollIntoView({behavior:'smooth'})}};
-  $('#pv').onclick=()=>step(-1);$('#nx').onclick=()=>step(1);$('#pp').onclick=()=>R.play?stopPlay():startPlay();
+  $('#pv').onclick=()=>step(-1);$('#nx').onclick=()=>step(1);$('#pp').onclick=$('#rtm').onclick=()=>R.play?stopPlay():startPlay();$('#rto').onclick=()=>settings(true);playUI();
   $('#lp').onclick=e=>{R.loop=!R.loop;e.currentTarget.setAttribute('aria-pressed',R.loop);toast(R.loop?'Repeating one sentence':'Repeat off')};
-  $('#rt').onclick=()=>{const r=[.6,.75,.9,1,1.2];PREF.rate=r[(r.indexOf(PREF.rate)+1)%r.length];$('#rt').textContent=PREF.rate+'×';savePref();if(R.play)startPlay()};
+  $('#rt').onclick=()=>setRate(RATES[(RATES.indexOf(PREF.rate)+1)%RATES.length]);
   const t=$('.txt');t.addEventListener('wheel',e=>{if(PREF.view==='vert'&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){const b=t.scrollLeft;t.scrollLeft-=e.deltaY;if(t.scrollLeft!==b)e.preventDefault()}},{passive:false});
   $('#fav').onclick=e=>{const r=PROG[i]||(PROG[i]={});r.fav=!r.fav;saveBook();e.currentTarget.setAttribute('aria-pressed',r.fav);toast(r.fav?'Bookmarked':'Bookmark removed')};
   if($('#resume'))$('#resume').onclick=e=>{const n=R.from;e.currentTarget.parentNode.remove();setCur(n);const x=$$('.ln')[n];x.classList.add('flash');setTimeout(()=>x.classList.remove('flash'),2200)};
@@ -474,17 +511,30 @@ addEventListener('scroll',()=>{if(!R||!P[R.i].pg||PREF.view!=='full')return;cons
 function setCur(l,scroll=true){
   R.cur=l;keepPlace(l);$$('.ln').forEach((e,n)=>{e.classList.toggle('cur',n===l);e.classList.toggle('playing',R.play)});
   if($('#fn')){$('#fp').disabled=!l;$('#fn').textContent=l<P[R.i].L.length-1?'Next sentence':'Go to the questions'}
-  if($('#pos'))$('#pos').textContent=(l+1)+' / '+P[R.i].L.length;
+  playUI();if($('#pos'))$('#pos').textContent=(l+1)+' / '+P[R.i].L.length;
   if(scroll){const e=$$('.ln')[l],b=e.getBoundingClientRect();if(PREF.view==='vert'||b.top<80||b.bottom>innerHeight-90)e.scrollIntoView({block:PREF.view==='vert'?'nearest':'center',inline:'center',behavior:'smooth'})}
 }
 function step(d){const n=R.cur+d;if(n<0||n>=P[R.i].L.length)return;if(PREF.view==='focus')closePan();setCur(n);if(R.play)startPlay()}
 function startPlay(){
-  const p=P[R.i],l=R.cur,sp=$$('.ln')[l];
-  const ok=speak(plain(p.L[l].s),{word:c=>{$$('.w.say').forEach(e=>e.classList.remove('say'));const w=$$('.w',sp).find(e=>+e.dataset.a<=c&&c<+e.dataset.b);if(w)w.classList.add('say')},
-    end:()=>{$$('.w.say').forEach(e=>e.classList.remove('say'));if(!R||!R.play)return;if(R.loop)return startPlay();if(l+1<p.L.length){setCur(l+1);startPlay()}else{stopPlay();setCur(0,false)}}});
-  R.play=!!ok;$('#pp').innerHTML=ok?ic.stop:ic.play;$('#pp').setAttribute('aria-label',ok?'Pause':'Listen');setCur(l,!!ok);
+  const p=P[R.i],l=R.cur,t0=Date.now();
+  const next=()=>{if(!R||!R.play)return;if(R.loop)return startPlay();if(l+1<p.L.length){setCur(l+1);startPlay()}else endPlay()};
+  const gap=ja=>{const id=tok,ms=PREF.rdGap==='repeat'?ja*1.15+500:PREF.rdGap==='short'?900:0;ms?setTimeout(()=>id===tok&&next(),ms):next()};
+  const ok=speakLine(l,()=>{if(!R||!R.play)return;const ja=Date.now()-t0;PREF.rdEn&&p.L[l].e?speak(p.L[l].e,{en:true,end:()=>gap(ja)}):gap(ja)});
+  R.play=!!ok;playUI();setCur(l,!!ok);wake(!!ok);
 }
-function stopPlay(){hush();if(!R)return;R.play=false;$$('.w.say').forEach(e=>e.classList.remove('say'));if($('#pp')){$('#pp').innerHTML=ic.play;$('#pp').setAttribute('aria-label','Listen');setCur(R.cur,false)}}
+function endPlay(){
+  const n=near(R.i,1);
+  if(PREF.rdNext&&n!==R.i){stopPlay();autoGo=true;location.hash='read/'+n;return}
+  stopPlay();setCur(0,false);toast('End of the passage');
+}
+let autoGo=false;const RATES=[.6,.75,.9,1,1.2];
+function setRate(x){PREF.rate=x;savePref();if($('#rt'))$('#rt').textContent=x+'×';if(R&&R.play)startPlay()}
+function playUI(){
+  const on=!!(R&&R.play);
+  if($('#pp')){$('#pp').innerHTML=(on?ic.stop:ic.play)+'<span>'+(on?'Pause':'Read to me')+'</span>';$('#pp').setAttribute('aria-label',on?'Pause':'Read to me')}
+  if($('#rtm'))$('#rtm').innerHTML=(on?ic.stop:ic.play)+'<span>'+(on?'Pause':R&&R.cur?'Keep reading to me':'Read to me')+'</span>';
+}
+function stopPlay(){hush();wake(false);if(!R)return;R.play=false;if($('#pp')){setCur(R.cur,false);playUI()}}
 function showWord(el){
   unmark();el.classList.add('on');wordPan(+el.dataset.e,+el.dataset.l,+el.dataset.a,+el.dataset.b);
 }
@@ -605,21 +655,28 @@ function progress(){
 }
 
 /* ---------- settings ---------- */
-function settings(){
+function settings(listen){
   const d=$('#set');loadV();
   d.innerHTML='<h2>Reading settings<button class="ib" id="cs" aria-label="Close">'+ic.x+'</button></h2>'
   +'<div class="set"><div class="l">Text size</div><div class="seg"><button id="sm" aria-label="Smaller">A−</button><button disabled id="fsv" style="cursor:default">'+PREF.fs+'</button><button id="bg" aria-label="Larger" style="font-size:18px">A+</button></div></div>'
   +[['theme','Colors',[['auto','Auto'],['paper','Paper'],['white','White'],['night','Night']]],['font','Japanese typeface',[['round','Rounded'],['mincho','Mincho'],['gothic','Gothic']]],['furi','Furigana',[['all','Always'],['new','New words'],['tap','On tap'],['off','Off']]]].map(([k,t,o])=>'<div class="set"><div class="l">'+t+'</div><div class="seg" data-k="'+k+'">'+seg(o,PREF[k])+'</div></div>').join('')
   +'<div class="set"><label class="ck"><input type="checkbox" data-c="space"'+(PREF.space?' checked':'')+'>Spaces between words</label><label class="ck"><input type="checkbox" data-c="colour"'+(PREF.colour?' checked':'')+'>Mark vocabulary and saved words</label></div>'
-  +(voices.length>1?'<div class="set"><label for="vo">Voice</label><select class="sel" id="vo" style="width:100%">'+voices.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(v.voiceURI===PREF.voice?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div>':'')
-  +'<div class="set muted" style="font-size:14px;line-height:2"><kbd>Space</kbd> listen <kbd>←</kbd> <kbd>→</kbd> sentence <kbd>E</kbd> English <kbd>F</kbd> furigana <kbd>K</kbd> word or kanji</div>';
+  +'<div id="setl"><h3 class="sh">Read to me</h3><div class="set"><div class="l">Speed</div><div class="seg" id="srt">'+seg(RATES.map(x=>[x,x+'×']),PREF.rate)+'</div></div>'
+  +'<div class="set"><div class="l">Pause after each sentence</div><div class="seg" id="sgap">'+seg([['none','None'],['short','Short'],['repeat','Time to repeat it']],PREF.rdGap)+'</div></div>'
+  +'<div class="set"><label class="ck"><input type="checkbox" data-c="rdHi"'+(PREF.rdHi?' checked':'')+'>Highlight each word as it is read</label><label class="ck"><input type="checkbox" data-c="rdEn"'+(PREF.rdEn?' checked':'')+'>Read the English after each sentence</label><label class="ck"><input type="checkbox" data-c="rdNext"'+(PREF.rdNext?' checked':'')+'>Carry on to the next passage</label></div>'
+  +[['vo','Japanese voice',voices,'voice','こんにちは。'],['ve','English voice',enVoices,'voiceEn','Hello.']].map(([d,t,v,k])=>v.length>1?'<div class="set"><label for="'+d+'">'+t+'</label><select class="sel" id="'+d+'" style="width:100%">'+v.map(v=>'<option value="'+esc(v.voiceURI)+'"'+(v.voiceURI===PREF[k]?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></div>':'').join('')+'</div>'
+  +'<div class="set muted" style="font-size:14px;line-height:2"><kbd>Space</kbd> read to me <kbd>←</kbd> <kbd>→</kbd> sentence <kbd>E</kbd> English <kbd>F</kbd> furigana <kbd>K</kbd> word or kanji</div>';
   $('#cs').onclick=()=>d.close();
   const sz=x=>{PREF.fs=Math.min(43,Math.max(16,PREF.fs+x));$('#fsv').textContent=PREF.fs;applyLook();savePref()};$('#sm').onclick=()=>sz(-3);$('#bg').onclick=()=>sz(3);
-  $$('[data-c]',d).forEach(c=>c.onchange=()=>{PREF[c.dataset.c]=c.checked;savePref();redraw()});
-  if($('#vo'))$('#vo').onchange=e=>{PREF.voice=e.target.value;savePref();speak('こんにちは。')};
+  $$('[data-c]',d).forEach(c=>c.onchange=()=>{PREF[c.dataset.c]=c.checked;savePref();if(!c.dataset.c.startsWith('rd'))redraw()});
+  if($('#vo'))$('#vo').onchange=e=>{PREF.voice=e.target.value;savePref();stopPlay();speak('こんにちは。')};
+  if($('#ve'))$('#ve').onchange=e=>{PREF.voiceEn=e.target.value;savePref();stopPlay();speak('Hello.',{en:true})};
+  const pick=(id,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;f(b.dataset.v);savePref();$$(id+' button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+  pick('#srt',v=>setRate(+v));pick('#sgap',v=>PREF.rdGap=v);
   if(!d.open)d.showModal();
+  if(listen===true){$('#setl').scrollIntoView();$('#srt [aria-pressed=true]').focus({preventScroll:true})}
 }
-$('#openSet').onclick=settings;
+$('#openSet').onclick=()=>settings();
 $('#set').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 function redraw(){if(!R)return;const t=$('.txt'),p=P[R.i];t.innerHTML=textHTML(p);txtCls();setCur(R.cur,false)}
 function pref(k,v){PREF[k]=v;savePref();$$('.seg[data-k="'+k+'"] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
@@ -636,7 +693,7 @@ document.addEventListener('click',e=>{
   if(b=q('[data-kj]'))return showKanji(b.dataset.kj);
   if(b=q('[data-w]'))return wordPan(+b.dataset.w);
   if((b=q('.txt .w')))return b.classList.contains('on')?closePan():showWord(b);
-  if(b=q('[data-say]')){setCur(+b.dataset.say,false);if(R.play)stopPlay();return void speak(plain(P[R.i].L[R.cur].s))}
+  if(b=q('[data-say]')){setCur(+b.dataset.say,false);if(R.play)stopPlay();return void speakLine(R.cur)}
   if(b=q('[data-en]'))return PREF.view==='vert'||(P[R.i].pg&&PREF.view==='full')?showLine(+b.dataset.en):void b.closest('.ln').classList.toggle('show');
   if(b=q('[data-sw]'))return void(R&&R.play&&stopPlay(),speak(W[+b.dataset.sw][0]));
   if(b=q('[data-swt]'))return void speak(b.dataset.swt);
@@ -661,12 +718,12 @@ document.addEventListener('keydown',e=>{
   else if(k==='escape')closePan();
 });
 function route(){
-  hush();const h=location.hash.slice(1),m=h.match(/^read\/(\d+)$/);R=null;if(h!=='words')RV=null;$('#player').innerHTML='';
+  hush();wake(false);const h=location.hash.slice(1),m=h.match(/^read\/(\d+)$/);R=null;if(h!=='words')RV=null;$('#player').innerHTML='';
   const rd=m&&P[+m[1]];document.body.classList.toggle('reading',!!rd);
   $$('.tab').forEach(t=>{const on=rd?t.dataset.t==='lib':t.dataset.t===(h||'lib');on?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current')});
   document.title=rd?plain(rd.t)+' | Kotoba':BOOK.title;
   if(rd)openP(+m[1]);else if(h==='words')words();else if(h==='progress')progress();else lib();
-  scrollTo(0,0);
+  scrollTo(0,0);const go=autoGo;autoGo=false;if(go&&rd)startPlay();
 }
 addEventListener('hashchange',route);addEventListener('pagehide',hush);
 $('#saveNote').textContent=canSave?'Your progress is saved in this browser.':'This browser is blocking storage, so progress will not be kept.';
